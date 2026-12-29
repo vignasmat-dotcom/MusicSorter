@@ -239,6 +239,8 @@ export function dialog({ title, body, actions = [], cls = "", onclose, sub }) {
   const first = main.querySelector("input:not([type=checkbox], [type=range]), textarea") || foot.querySelector(".primary:not(:disabled)") || foot.querySelector("button"); first?.focus({ preventScroll: true });
   return api_;
 }
+/* Plusieurs réponses possibles : rend la `value` du bouton, ou "" si on ferme. */
+export const choose = (title, text, answers) => new Promise((ok) => { let done = ""; dialog({ title, body: h("div.stack", text.map((t) => h("p", t))), cls: "small", onclose: () => ok(done), actions: answers.map((a) => ({ label: a.label, primary: a.primary, danger: a.danger, onclick: () => { done = a.value; } })) }); });
 export const confirm = (title, text, label = "Continuer", { danger = false } = {}) => new Promise((ok) => {
   let done = false;
   dialog({ title, cls: "small", body: h("p.confirm", ...[text].flat().map((x) => (x instanceof Node ? x : h("span.block", x)))), onclose: () => !done && ok(false),
@@ -288,10 +290,10 @@ export function choices(anchor, items, onpick, { placeholder = "Chercher…", va
     const pick = (v) => { if (multi) { chosen.has(v) ? chosen.delete(v) : chosen.add(v); onpick([...chosen]); draw(); } else { close(); onpick(v); } };
     const draw = () => {
       const q = fold(inp.value.trim());
-      let hits = q ? items.filter((it) => fold(it.label).includes(q)) : items;
-      if (q) hits = [...hits].sort((a, b) => fold(b.label).startsWith(q) - fold(a.label).startsWith(q));
+      const other = (it) => (q.length > 1 && it.also?.find((x) => fold(x) === q)) || (q.length > 2 && it.also?.find((x) => fold(x).startsWith(q))) || "", rank = (it) => { const l = fold(it.label); return l === q ? 0 : l.startsWith(q) ? 1 : l.includes(q) ? 2 : other(it) ? (fold(other(it)) === q ? 1.5 : 3) : 9; };
+      const hits = q ? items.map((it) => [rank(it), it]).filter((x) => x[0] < 9).sort((a, b) => a[0] - b[0]).map((x) => x[1]) : items, by = (it) => (q && !fold(it.label).includes(q) ? other(it) : "");
       fill(list, hits.slice(0, 300).map((it, i) => h("button" + (i === 0 && q ? ".on" : ""), { role: "option", "aria-selected": String(multi ? chosen.has(it.v) : it.v === value), onclick: () => pick(it.v) },
-        it.swatch && h("i.swatch", { style: { background: it.swatch } }), h("span.grow", it.label), it.hint != null && h("small", String(it.hint)), (multi ? chosen.has(it.v) : it.v === value) && icon("check"))),
+        it.swatch && h("i.swatch", { style: { background: it.swatch } }), h("span.grow", it.label, by(it) && h("em", ` ${by(it)}`)), it.hint != null && h("small", String(it.hint)), (multi ? chosen.has(it.v) : it.v === value) && icon("check"))),
         free && q && !items.some((it) => fold(it.label) === q) && h("button.on", { onclick: () => pick(inp.value.trim()) }, icon("plus"), h("span.grow", `Utiliser « ${inp.value.trim()} »`)),
         !hits.length && !free && h("p.empty-small", "Rien trouvé"));
       if (!q && !multi) $('[aria-selected="true"]', list)?.scrollIntoView({ block: "center" });

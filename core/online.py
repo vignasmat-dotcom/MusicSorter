@@ -3,14 +3,11 @@ AcoustID (empreinte audio) et Last.fm. Aucun de ces services n'exige de compte, 
 Last.fm (clés gratuites, facultatives)."""
 from __future__ import annotations
 
-import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 import shutil
-import subprocess
 import sys
 from dataclasses import dataclass, field
-from pathlib import Path
 
 from . import covers
 from .config import APP_DIR, Settings
@@ -21,6 +18,7 @@ from .model import Track
 from . import artists as A, extraits, identity
 from .audius import Audius
 from .pubs import release_rank
+from .reconnaissance import AcoustID, AudD, Reconnaissance, nameless
 from .spotify import Spotify
 from .textutil import clean_title, norm, similarity, strip_accents
 from .youtube import YouTube
@@ -86,6 +84,10 @@ class Match:
     approx: bool = False        # même titre et artiste, mais pas la même version (remix, bootleg)
     soft: bool = False          # titre écrit par un internaute : complète, mais ne remplace pas le tien
     video: str = ""             # identifiant de la vidéo YouTube
+    heard: str = ""             # l'extrait est-il le même son que le fichier ? « oui », « non », « ? » ; "" : pas écouté
+    at: float = 0.0             # où commence l'extrait dans le fichier (s)
+    speed: float = 1.0          # vitesse du fichier par rapport à l'extrait
+    found_by: str = ""          # service qui a reconnu ce son
 
 
 def artist_similarity(q: str, c: str) -> float:
@@ -644,54 +646,6 @@ def find_fpcalc() -> str | None:
     return shutil.which("fpcalc")
 
 
-class AcoustID:
-    URL = "https://api.acoustid.org/v2/lookup"
-
-    def __init__(self, http: HttpClient, key: str):
-        self.http = http
-        self.key = (key or "").strip()
-        self.fpcalc = find_fpcalc()
-
-    @property
-    def available(self) -> bool:
-        return bool(self.key and self.fpcalc)
-
-    def lookup(self, path: Path) -> Match | None:
-        if not self.available:
-            return None
-        kwargs = {"creationflags": 0x08000000} if sys.platform.startswith("win") else {}
-        try:
-            out = subprocess.run([self.fpcalc, "-json", str(path)], capture_output=True,
-                                 text=True, timeout=90, **kwargs)
-            data = json.loads(out.stdout)
-            fp, dur = data["fingerprint"], int(round(float(data["duration"])))
-        except Exception:
-            return None
-        js = self.http.post_json(self.URL, {"client": self.key, "duration": dur, "fingerprint": fp,
-                                            "meta": "recordings releasegroups compress",
-                                            "format": "json"})
-        if not js or js.get("status") != "ok":
-            return None
-        for res in sorted(js.get("results") or [], key=lambda r: -float(r.get("score") or 0)):
-            if float(res.get("score") or 0) < 0.8:
-                break
-            for rec in res.get("recordings") or []:
-                if not rec.get("title"):
-                    continue
-                artist = "".join(a.get("name", "") + a.get("joinphrase", "")
-                                 for a in rec.get("artists") or []).strip()
-                m = Match("AcoustID", title=rec["title"], artist=artist,
-                          duration=float(rec.get("duration") or 0), score=float(res["score"]))
-                m.ids["mb_recording"] = rec.get("id")
-                rgs = rec.get("releasegroups") or []
-                rgs = sorted(rgs, key=lambda g: (g.get("type") != "Album", bool(g.get("secondarytypes"))))
-                if rgs:
-                    m.album = rgs[0].get("title", "")
-                    m.ids["mb_releasegroup"] = rgs[0].get("id")
-                return m
-        return None
-
-
 # ======================================================================================
 class LastFM:
     URL = "https://ws.audioscrobbler.com/2.0/"
@@ -899,7 +853,9 @@ class Enricher:
         self.deezer = Deezer(self.http, settings.cover_size, mapper.keyword_style)
         self.itunes = ITunes(self.http, settings.itunes_country, settings.cover_size)
         self.mb = MusicBrainz(self.http, settings.cover_size, mapper.canonical)
-        self.acoustid = AcoustID(self.http, settings.acoustid_key)
+        self.acoustid = AcoustID(self.http, settings.acoustid_key, find_fpcalc())
+        self.audd = AudD(self.http, settings.audd_token, self.deezer)
+        self.sound = Reconnaissance(self)
         self.lastfm = LastFM(self.http, settings.lastfm_key)
         self.discogs = Discogs(self.http, settings.discogs_token, settings.cover_size)
         self.wikidata = Wikidata(self.http)
@@ -968,18 +924,13 @@ class Enricher:
         s = self.s
         matches: list[Match] = []
         q_artist, q_title = t.artist, t.title
+        t._asked = (q_artist, q_title)                                   # type: ignore[attr-defined]
 
-        # 1) Empreinte audio : quand on ne connaît pas vraiment le morceau
-        if self.acoustid.available and ("title" in t.from_filename or not t.artist):
-            m = self._try("AcoustID", self.acoustid.lookup, t.path)
-            if m:
-                matches.append(m)
-                q_artist, q_title = m.artist or q_artist, m.title or q_title
-
-        if not q_title:
+        if not q_title or nameless(t):                    # « Piste 01 » : chercher ce nom-là ne donnerait que des homonymes
+            t._matches, t._cands = [], []                 # type: ignore[attr-defined]
             return matches
 
-        # 2) Deezer : bon morceau, pochette HD, album, année, label, genre
+        # 1) Deezer : bon morceau, pochette HD, album, année, label, genre
         cands: list[Match] = []
         if s.use_deezer:
             full = not self.style_is_clear(t)
@@ -989,7 +940,7 @@ class Enricher:
                 t._pending = not dz.detailed and not dz.approx           # type: ignore[attr-defined]
         t._cands = cands                                                 # type: ignore[attr-defined]
 
-        # 3) Discogs (avec ton jeton) : les styles précis des sorties
+        # 2) Discogs (avec ton jeton) : les styles précis des sorties
         if self.discogs.available and s.use_discogs and self._need_style(t, matches):
             best = next((m for m in matches if m.artist and not m.approx), None)
             dg = self._try("Discogs", self.discogs.search, best.artist if best else q_artist,
@@ -1323,17 +1274,16 @@ class Enricher:
         return a.source == b.source and norm(a.title) == norm(b.title) and norm(a.artist) == norm(b.artist) and \
             norm(a.album) == norm(b.album) and abs((a.duration or 0) - (b.duration or 0)) <= 2
 
-    def alternatives(self, t: Track, limit: int = 40, q: str = "") -> list[Match]:
-        """Les résultats retenus par l'analyse (marqués `used`) et les autres candidats de tous les sites,
-        du plus probable au moins probable. `q` : chercher ce texte-là à la place."""
-        artist, title = real_artist(t.artist), clean_title(t.title or t.path.stem)
-        used = [m for m in getattr(t, "_matches", []) or [] if m.title]
-        cands: list[Match] = [] if q else list(getattr(t, "_cands", None) or [])
-        s, dur, jobs = self.s, t.duration, []
+    def sites(self, t: Track, q: str = "", enough: bool = True) -> list[tuple]:
+        """Où chercher : (site, fonction, *paramètres). `enough` : pas de nouvelle question à Deezer s'il a déjà assez répondu."""
+        artist, title, s, dur, jobs = real_artist(t.artist), clean_title(t.title or t.path.stem), self.s, t.duration, []
+        cands = getattr(t, "_cands", None) or []
+        if not q and nameless(t):
+            return []                                     # « Piste 01 » : rien à demander avec ce nom-là
         if q:
             sp = re.split(r"\s+[-–—]\s+", q, maxsplit=1)
             qa, qt = sp if len(sp) == 2 else ("", q)
-        if s.use_deezer and (q or len(cands) < 5):
+        if s.use_deezer and (q or len(cands) < 5 or not enough):
             jobs.append(("Deezer", self.deezer.anything, q, dur) if q else ("Deezer", self.deezer.candidates, artist, title, dur))
         if s.use_itunes:
             jobs.append(("iTunes", self.itunes.candidates, qa, qt, dur) if q else ("iTunes", self.itunes.candidates, artist, title, dur))
@@ -1343,6 +1293,14 @@ class Enricher:
             jobs.append(("Audius", self.audius.anything, q, dur) if q else ("Audius", self.audius.candidates, artist, title, dur))
         if s.use_spotify and self.spotify.available:
             jobs.append(("Spotify", self.spotify.anything, q, dur) if q else ("Spotify", self.spotify.candidates, artist, title, dur))
+        return jobs
+
+    def alternatives(self, t: Track, limit: int = 40, q: str = "") -> list[Match]:
+        """Les résultats retenus par l'analyse (marqués `used`) et les autres candidats de tous les sites,
+        du plus probable au moins probable. `q` : chercher ce texte-là à la place."""
+        used = [m for m in getattr(t, "_matches", []) or [] if m.title]
+        cands: list[Match] = [] if q else list(getattr(t, "_cands", None) or [])
+        jobs = self.sites(t, q)
         apart: list[Match] = []                                            # Spotify veut ses résultats à part, avec son nom
         if jobs:                                                           # tous les sites en même temps
             with ThreadPoolExecutor(max_workers=len(jobs)) as ex:

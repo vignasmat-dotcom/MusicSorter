@@ -19,7 +19,7 @@ from contextlib import nullcontext
 from dataclasses import asdict, fields
 from pathlib import Path
 
-from core import ambiance, analysis, bords, calme, covers, djtools, extraits, files, history, identity, learn, longues, marks, media, memo, mixer, news, oreille, pubs, quality
+from core import ambiance, analysis, bords, calme, covers, djtools, files, history, identity, learn, longues, marks, media, memo, mixer, news, oreille, pubs, quality
 from core import regles, rekordbox, reorg, samesound, smart, structure, sync, tags, versions, voix, waves
 from core import majour, mashup as mashups, travail
 from core.cleaner import apply_renames, needs_cleaning, plan_renames
@@ -31,17 +31,18 @@ from core.http import HttpCache, HttpClient
 from core.library import Away, Library, duplicate_groups, isolate_duplicates, row_quality
 from core.model import (ST_DONE, ST_DUP_DONE, ST_DUPLICATE, ST_ERROR, ST_PENDING, ST_READY, ST_UNCHANGED, ST_VIDEO,
                         ST_WORKING, Track)
-from core.online import Deezer, real_artist
+from core.online import Deezer
 from core.organizer import main_artist
 from core.pipeline import Pipeline, _inside, artist_keys, export_rekordbox, fresh_style, resolve_style, review, style_doubt, summary
 from core.textutil import accord, safe_component
 
 from .miseajour import MiseAJour
+from .resultats import Resultats
 from .reprise import Reprise, short
 
 STATUS = {ST_PENDING: "wait", ST_WORKING: "work", ST_READY: "ready", ST_DUPLICATE: "dup", ST_DUP_DONE: "dupdone",
           ST_ERROR: "error", ST_DONE: "done", ST_UNCHANGED: "same", ST_VIDEO: "video"}
-SECRETS = ("acoustid_key", "lastfm_key", "discogs_token", "spotify_id", "spotify_secret")
+SECRETS = ("acoustid_key", "audd_token", "lastfm_key", "discogs_token", "spotify_id", "spotify_secret")
 REPLAN = {"sort_by", "sort_then", "name_format", "template", "artist_min", "dest_dir", "organize", "detect_duplicates",
           "unknown_genre", "version_folders", "version_plain", "color_mode", "comment_mode", "replace_colors", "doubts_apart"}
 
@@ -60,7 +61,7 @@ class Job:
         self._last = 0.0
 
 
-class Studio(Reprise, MiseAJour):
+class Studio(Reprise, Resultats, MiseAJour):
     def __init__(self, emit=lambda ev: None):
         self._emit = emit
         # mémoire de l'interface (volume, vues, tri, mix en cours) : la page change d'adresse à chaque
@@ -91,7 +92,6 @@ class Studio(Reprise, MiseAJour):
         self._mix_turn: object = None
         self._mash_lock = threading.Lock()
         self.renders: dict[str, tuple] = {}
-        self.extraits = extraits.Extraits(self._enricher)
         self._live: dict[str, str] = {}                                 # ce qu'on écoute, par étagère
         self._gone: dict[int, Path] = {}                # sortis de la liste : celui qu'on écoute continue de jouer
         self.desktop = None                            # fenêtre et boîtes de dialogue (app/desktop.py)
@@ -107,6 +107,7 @@ class Studio(Reprise, MiseAJour):
         self._base = ("", "")                          # (dossier de la bibliothèque, tel qu'il commence les chemins)
         self._setup_work()
         self._setup_update()
+        self._setup_results()
         threading.Thread(target=self._flusher, daemon=True, name="envois").start()
 
     # ==================================================================================
@@ -294,6 +295,10 @@ class Studio(Reprise, MiseAJour):
             why = "" if t.is_video or t.status in (ST_ERROR, ST_PENDING, ST_WORKING) else t.doubt or style_doubt(t, self.s, self.mapper)
             if needs_cleaning(t.path) if getattr(t, "_clean_need", None) is None else t._clean_need:
                 d["messy"] = True
+        if getattr(t, "_sound", ""):
+            d["snd"] = t._sound                                               # son comparé à l'extrait du résultat : « oui », « non »
+        if getattr(t, "_idea", ""):
+            d["idea"] = t._idea                                               # reconnu au son, mais le fichier porte un autre nom
         if why:
             d["doubt"] = why                                                  # pourquoi il mérite un coup d'œil
         if getattr(t, "_heard", None) and not t.edited and (why or getattr(t, "_by_ear", False)):
@@ -374,6 +379,7 @@ class Studio(Reprise, MiseAJour):
             "app": APP_NAME, "version": VERSION, "settings": self.settings_json(), "tracks": tracks, "source": self.source,
             "library": [self.tj(t) for t in self.lib], "libRoot": self.lib_root,
             "styles": styles, "families": {n: self.mapper.family_of(n) for n in styles}, "broad": [n for n in styles if self.mapper.is_generic(n)],
+            "also": {n: v for n, v in self.mapper.also.items() if v},
             "ranges": {k: list(v) for k, v in G.BPM_RANGES.items()},
             "sortLevels": list(SORT_LEVELS), "nameFormats": list(NAME_FORMATS), "templates": TEMPLATES, "templateFields": TEMPLATE_FIELDS,
             "cueKinds": [{"id": k, "label": structure.KIND_LABELS[k], "color": "#%02x%02x%02x" % tuple(structure.KIND_COLORS[k])} for k in CUE_KINDS],
@@ -1616,23 +1622,6 @@ class Studio(Reprise, MiseAJour):
     def api_detail(self, uid: int) -> dict:
         return self.detail(self.get(uid))
 
-    def api_matches(self, uid: int, q: str = "") -> dict:
-        """Autres résultats trouvés en ligne pour ce morceau (homonymes compris). `q` : chercher ce texte."""
-        t = self.get(uid)
-        enr = self._enricher()
-        alts = enr.alternatives(t, q=" ".join(str(q or "").split())[:120])
-        t._alts = alts                                                   # type: ignore[attr-defined]
-        if not alts and enr.http_offline:
-            raise UserError("Pas de connexion internet pour l'instant.")
-        sp, tubes = enr.spotify, [m for m in alts if m.video]
-        return {"items": [{"i": i, "source": m.source, "artist": m.artist, "title": m.title, "album": m.album, "year": m.year,
-                           "dur": m.duration, "score": round(m.score, 2), "thumb": m.thumb or (m.cover_urls[0] if m.cover_urls else ""),
-                           "preview": m.preview, "link": m.link, "used": m.used, "approx": m.approx, "style": enr.style_of(m), "label": m.label, "official": m.source != "YouTube" or not m.soft,
-                           "whole": [] if m.video else enr.youtube.among(m, tubes)}
-                          for i, m in enumerate(alts)],
-                "q": " ".join(f"{real_artist(t.artist)} {t.title or t.path.stem}".split()), "youtube": enr.youtube.available,
-                "spotify": {"ready": sp.ready, "why": sp.why if sp.ready and self.s.use_spotify else ""}}
-
     def api_spotify_connect(self, id: str = "", secret: str = "") -> dict:              # noqa: A002
         """Enregistre et essaie la clé Spotify. {"ok", "why"}"""
         i, s = "".join((id or "").split()), "".join((secret or "").split())
@@ -1644,50 +1633,6 @@ class Studio(Reprise, MiseAJour):
             return {"ok": False, "why": why}
         self.api_settings_set({"spotify_id": i, "spotify_secret": s, "use_spotify": True})
         return {"ok": not why, "why": why}
-
-    def excerpt(self, source: str, id: str, artist: str = "", title: str = "", dur: float = 0):          # noqa: A002
-        """Extrait de 30 s, redemandé au site à chaque fois : (son, type) ou None."""
-        return self.extraits.get(source, id, artist, title, dur)
-
-    def excerpt_wave(self, source: str, id: str, artist: str = "", title: str = "", dur: float = 0):     # noqa: A002
-        try:
-            return self.extraits.wave(source, id, artist, title, dur)
-        except Exception as e:
-            log_error("Forme d'onde d'un extrait", e)
-            return None
-
-    def api_video(self, artist: str = "", title: str = "", dur: float = 0, whole: bool = False) -> dict:
-        """La vidéo YouTube d'un morceau : {"id", "title", …} ou {}. `whole` : seulement cette version précise, en entier
-        (les autres vidéos possibles sont dans "more") ; sinon, la plus proche."""
-        if not self.s.use_youtube or not title:
-            return {}
-        if whole:
-            vs = self._enricher().youtube.whole(artist, title, float(dur or 0))
-            return {"id": vs[0]["id"], "title": vs[0]["title"], "more": [v["id"] for v in vs[1:]]} if vs else {}
-        m = self._enricher().youtube.search(artist, title, float(dur or 0))
-        return {"id": m.video, "title": f"{m.artist} - {m.title}".strip(" -"), "approx": m.approx} if m else {}
-
-    def api_use(self, uid: int, index: int, parts: list) -> dict:
-        t = self.get(uid)
-        alts = getattr(t, "_alts", None) or []
-        if not 0 <= int(index) < len(alts):
-            raise UserError("Rouvre l'onglet Résultats puis choisis à nouveau.")
-        if self.busy():
-            raise UserError("Attends la fin de l'opération en cours.")
-        self._need_disk([t])
-        enr, m, src = self._enricher(), alts[int(index)], ""
-        if m.source == "Spotify":                                        # ses infos ne se copient pas : on prend celles du même
-            m = enr.twin(m)                                              # enregistrement sur un autre site
-            if m is None:
-                raise UserError("Celui-là n'existe que sur Spotify, qui interdit de copier ses infos. Tu peux les écrire toi-même : touche F2.")
-            src = {"iTunes": "Apple Music"}.get(m.source, m.source)
-        done = enr.use_match(t, m, set(parts or ["cover", "album", "style"]))
-        if t.cover_file and (self.s.embed_cover_on_analysis or getattr(t, "_from_library", False)):
-            (self.pipe or Pipeline(self.s.copy())).embed_cover(t)
-        if "style" in (parts or []) and t.genre:
-            self._learn([t], t.genre)
-        self._commit([t])
-        return {"done": done, "track": self.detail(t), "from": src}
 
     def api_deep(self, uids: list) -> dict:
         """Recherche approfondie du style et des infos."""

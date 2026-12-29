@@ -95,10 +95,11 @@ def prune() -> int:
     """Garde le cache raisonnable et retire l'ancien format."""
     n = 0
     try:
-        files = sorted(_dir().glob("*.w3"), key=lambda f: f.stat().st_mtime)
-        for f in files[:max(0, len(files) - CACHE_MAX)]:
-            f.unlink(missing_ok=True)
-            n += 1
+        for kind in ("*.w3", "*.pts"):                 # les ondes, et les empreintes sonores (4 à 10 Ko chacune)
+            files = sorted(_dir().glob(kind), key=lambda f: f.stat().st_mtime)
+            for f in files[:max(0, len(files) - CACHE_MAX)]:
+                f.unlink(missing_ok=True)
+                n += 1
         old = data_dir() / "formes_d_onde"
         if old.is_dir():
             for f in old.glob("*.npz"):

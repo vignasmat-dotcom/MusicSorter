@@ -1,5 +1,6 @@
 /* Panneau de droite : tout sur le morceau choisi. Infos, autres résultats, et avec quoi le mixer. */
-import { $, h, fill, icon, api, act, bus, time, bpm, plural, toast, segmented, animated, day, transition, calmly } from "./lib.js";
+import { $, h, fill, icon, api, act, bus, time, bpm, plural, toast, segmented, animated, day, transition, calmly, choose } from "./lib.js";
+import { forgetWave } from "./wave.js";
 import { S, memo, track, styleColor, fam, prefer } from "./store.js";
 import { cover, remote, shopMenu, stars, keyPill, energy, quality, chip, rate, labelPicker, pickStyle, setStyle, confirmStyle, usable, editDialog, trackMenu } from "./parts.js";
 import { play, preview, P, toggle, previewing } from "./player.js";
@@ -69,7 +70,7 @@ async function infos(t, g) {
     others(t), rules.length > 0 && h("div.kv.col", h("span", rules.length > 1 ? "Tes règles" : "Ta règle"), rules.map((r) => h("button.link.left.rl-mini", { "data-tip": "Modifier cette règle", onclick: () => editRule(r) }, sentence(r)))),
     h("div.kv.col", h("span", "Fichier"), h("button.link.left", { "data-tip": d.path, onclick: act(() => api("open", { uid: t.uid })) }, icon("folder"), d.file)),
     d.sources?.length > 0 && h("p.srcs", "Infos trouvées avec : " + d.sources.join(", ")), ads && h("p.srcs", `Pub de pack enlevée : ${ads}.`),
-    h("div.row.wrap", h("button.btn.small", { onclick: () => editDialog([t.uid]) }, icon("edit"), "Modifier"), h("button.btn.small", { onclick: (e) => trackMenu(e.currentTarget, [t.uid]) }, icon("dots"), "Plus")));
+    h("div.row.wrap", h("button.btn.small", { onclick: () => editDialog([t.uid]) }, icon("edit"), "Modifier"), h("button.btn.small", { "data-tip": "Refait toute l’analyse : son, nom, style, pochette", onclick: () => redo([t.uid]) }, icon("sync"), "Réanalyser"), h("button.btn.small", { onclick: (e) => trackMenu(e.currentTarget, [t.uid]) }, icon("dots"), "Plus")));
 }
 
 /* Les autres versions du même titre, ta préférée en premier. */
@@ -80,37 +81,91 @@ function others(t) {
 bus.on("families", () => { if (uids.length === 1 && tab === "infos" && (fam.has(uids[0]) || $(".vers", box))) content(track(uids[0]), ++gen); });
 
 /* ------------------------------------------------------------------ Résultats : choisir le bon morceau */
-let shown = null; bus.on("pick", ({ uid, url }) => { if (shown?.uid === uid && current() === uid && tab === "resultats") return shown.take(url); show([uid], "resultats"); toast("Retrouve-le dans la liste, puis clique sur « C’est lui ».", "info"); });
+/* Ce que l'analyse sait déjà s'affiche tout de suite ; les sites s'ajoutent à mesure qu'ils répondent (événement « results »),
+   puis le son de chaque extrait est comparé à ton fichier. Une carte garde sa place dans la page tant que la souris est dessus. */
+const SITES = { iTunes: "Apple Music" }, site = (s) => SITES[s] || s, spot = (m) => m.source === "Spotify", tube = (m) => m.source === "YouTube";
+const PARTS = { cover: "Pochette", album: "Album, année, label", style: "Style", identity: "Titre et artiste" };
+let V = null;                                          // la vue ouverte : { uid, q, r, only, cards, … }
+bus.on("results", (d) => { if (V && d.uid === V.uid && d.search === V.q && V.root.isConnected) showResults(d); });
+bus.on("pick", ({ uid, id }) => { const m = V?.uid === uid && V.root.isConnected && V.r?.items.find((x) => x.id === id); if (m) return useMatch(m); show([uid], "resultats"); toast("Retrouve-le dans la liste, puis clique sur « C’est lui ».", "info"); });
 const pause_ = (ms) => new Promise((ok) => setTimeout(ok, ms));
-async function resultats(t, g, q = "") {
-  fill(body, h("p.hint", S.settings.use_youtube ? `Je cherche sur Deezer, Apple Music, YouTube${S.settings.has_spotify_secret && S.settings.use_spotify ? ", Spotify" : ""} et Audius…` : "Recherche des autres résultats…"), h("div.skeleton.cards", h("i"), h("i"), h("i")));
-  if (!q) await pause_(220); if (g !== gen) return;                // on ne cherche en ligne que si on s'arrête dessus
-  let r; try { r = await api("matches", { uid: t.uid, q }, { quiet: true, only: "panneau" }); } catch (e) { if (g === gen) fill(body, h("p.note", icon("info"), e.message)); return; }
-  if (g !== gen) return;
+
+async function resultats(t, g, q = "", again = false) {
   const parts = new Set(memo.get("useparts", ["cover", "album", "style"]));
-  const P2 = { cover: "Pochette", album: "Album, année, label", style: "Style", identity: "Titre et artiste" };
-  const checks = h("div.checks", Object.entries(P2).map(([k, l]) => h("button.check", { "aria-pressed": String(parts.has(k)), onclick: (e) => { parts.has(k) ? parts.delete(k) : parts.add(k); e.currentTarget.setAttribute("aria-pressed", String(parts.has(k))); memo.set("useparts", [...parts]); } }, icon("check"), l)));
-  const use = act(async (m, card) => { if (!parts.size) return toast("Coche au moins une info à reprendre.", "error"); card?.classList.add("busy"); try { const x = await api("use", { uid: t.uid, index: m.i, parts: [...parts] }); toast(x.done.length ? `Repris${x.from ? ` depuis ${x.from}` : ""} : ${x.done.join(", ")}` : "Ces infos étaient déjà en place.", "ok"); } finally { card?.classList.remove("busy"); } if (current() === t.uid) render(); });
-  const tube = (m) => m.source === "YouTube", spot = (m) => m.source === "Spotify", src = { iTunes: "Apple Music" };
-  const son_ = (m) => ({ url: m.preview, title: m.title, artist: m.artist, cover: spot(m) ? m.thumb : remote(m.thumb), source: m.source, link: m.link, dur: m.dur, whole: m.whole, mine: m.used && !m.approx, uid: t.uid, pick: m.used ? "" : m.preview }), seen = () => [...r.items.filter((m) => !spot(m)), ...r.items.filter(spot)].filter((m) => m.preview && (!only || m.source === only)).map(son_), listen = (m) => preview(m.preview, () => sync(), { ...son_(m), list: seen() });
-  shown = { uid: t.uid, take: (url) => { const m = r.items.find((x) => x.preview === url); if (m) use(m, null); } };
-  const card = (m) => { const c = h("div.res" + (m.used ? ".used" : "") + (tube(m) ? ".tube" : ""), h("button.res-art", { "aria-label": tube(m) ? "Écouter sur YouTube" : "Écouter", disabled: !m.preview, onclick: () => listen(m) }, m.thumb ? h("img", { src: remote(m.thumb), alt: "", loading: "lazy", onerror: (e) => e.target.remove() }) : icon("music"), m.preview && h("span.pl", { "data-p": m.preview }, icon("play"))),
-    h("div.res-txt", h("b", m.title), h("span", m.artist), h("small", [m.album, m.year].filter(Boolean).join(" · ")), h("small.dim", [src[m.source] || m.source, m.style, m.dur ? time(m.dur) + (Math.abs(m.dur - t.dur) <= 3 ? " (même\u00a0durée)" : "") : ""].filter(Boolean).join(" · "))),
-    m.used ? h("span.okc.used-tag", icon("check"), "utilisé") : h("button.btn.small", { onclick: () => use(m, c) }, "C’est lui")); return c; };
-  const sync = () => plays(body);
-  /* Filtrer par site, et chercher avec d'autres mots. */
-  const by = [...new Set(r.items.map((m) => m.source))].sort((a, b) => (a === "Spotify") - (b === "Spotify")), list = h("div.stack"); let only = "";
-  /* Spotify : à part, avec son nom, sa pochette intacte et le lien vers la page du morceau. */
-  const scard = (m) => { const c = h("div.res.spot", h("img.sp-art", { src: m.thumb, alt: "", loading: "lazy", onerror: (e) => (e.target.style.visibility = "hidden") }), h("div.res-txt", h("b", m.title), h("span", m.artist), h("small", [m.album, m.year].filter(Boolean).join(" · ")), h("small.dim", m.dur ? time(m.dur) + (Math.abs(m.dur - t.dur) <= 3 ? " (même\u00a0durée)" : "") : "")),
-    h("div.sp-act", h("button.ico.small.res-art", { "aria-label": "Écouter sur Spotify", onclick: () => listen(m) }, h("span.pl", { "data-p": m.preview }, icon("play"))), h("button.ico.small", { "aria-label": "Ouvrir dans Spotify", "data-tip": "Ouvrir dans Spotify", onclick: act(() => api("web", { url: m.link })) }, icon("link")), h("button.btn.small", { "data-tip": "Prend les infos du même morceau sur Deezer ou Apple Music", onclick: () => use(m, c) }, "C’est lui"))); return c; };
-  const draw = () => { const A = r.items.filter((m) => !spot(m) && (!only || m.source === only)), B = r.items.filter((m) => spot(m) && (!only || only === "Spotify")); fill(list, A.length > 0 && h("div.results", A.map(card)), B.length > 0 && h("div.results.sp-list", h("p.sp-h", h("b", "Spotify"), h("span", "infos fournies par Spotify")), B.map(scard))); sync(); };
-  const plus = !r.spotify?.ready && h("button.chip.plus", { "data-tip": "Chercher aussi sur Spotify", onclick: () => spotifyDialog(() => resultats(t, ++gen, q)) }, icon("plus"), "Spotify");
-  const sites = (by.length > 1 || plus) && h("div.chips.sites", (by.length > 1 ? ["", ...by] : by).map((s) => h("button.chip", { "aria-pressed": String(!s), onclick: (e) => { only = s; e.currentTarget.parentNode.querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget))); draw(); } }, s ? src[s] || s : "Tous", h("small", String(s ? r.items.filter((m) => m.source === s).length : r.items.length)))), plus);
-  const box_ = h("input", { type: "search", value: q || r.q, "aria-label": "Chercher avec d’autres mots", spellcheck: "false" }), again = () => { const v = box_.value.trim(); if (v) resultats(t, ++gen, v); };
-  const form = h("form.row.res-q", { onsubmit: (e) => { e.preventDefault(); again(); } }, h("label.field.grow", icon("search"), box_), h("button.btn.small", { type: "submit" }, "Chercher"));
-  fill(body, h("p.hint", "Mauvais morceau, mauvaise pochette ? Écoute et choisis le bon. Ce qui sera repris :"), checks, form, sites, r.items.length ? list : h("p.empty-small", "Rien trouvé. Essaie avec moins de mots."), !r.youtube && S.settings.use_youtube && h("p.note", icon("info"), "YouTube ne répond plus pour l’instant. Réessaie dans un quart d’heure."), r.spotify?.why && h("p.note", icon("info"), h("span", r.spotify.why, " ", h("button.link", { onclick: () => spotifyDialog(() => resultats(t, ++gen, q)) }, "Revoir la clé"))),
-    h("div.row.wrap", h("button.btn.small.ghost", { onclick: act(() => api("deep", { uids: [t.uid] })) }, icon("spark"), "Chercher plus loin"), h("button.btn.small.ghost", { onclick: (e) => shopMenu(e.currentTarget, box_.value.trim() || r.q) }, icon("link"), "Ouvrir ailleurs"))); draw();
+  const v = V = { uid: t.uid, q, r: null, only: "", cards: new Map(), parts, open: new Set(), root: h("div.stack.res-v"), over: false };
+  v.verdict = h("div.res-say"); v.sites = h("div.chips.sites"); v.list = h("div.results", { onpointerenter: () => { v.over = true; }, onpointerleave: () => { v.over = false; if (v.late) { v.late = false; showResults(v.r); } } }); v.spots = h("div.results.sp-list"); v.empty = h("p.empty-small", { hidden: true }); v.notes = h("div");
+  v.box = h("input", { type: "search", value: q, placeholder: "Artiste et titre", "aria-label": "Chercher avec d’autres mots", spellcheck: "false" });
+  const search = (e) => { e.preventDefault(); const x = v.box.value.trim(); if (x) resultats(t, ++gen, x === v.name ? "" : x, x === v.name); };
+  const checks = h("div.checks", Object.entries(PARTS).map(([k, l]) => h("button.check", { "aria-pressed": String(parts.has(k)), onclick: (e) => { parts.has(k) ? parts.delete(k) : parts.add(k); e.currentTarget.setAttribute("aria-pressed", String(parts.has(k))); memo.set("useparts", [...parts]); } }, icon("check"), l)));
+  fill(v.root, v.verdict, h("form.row.res-q", { onsubmit: search }, h("label.field.grow", icon("search"), v.box), h("button.btn.small", { type: "submit" }, "Chercher")), v.sites, v.list, v.empty, v.spots, v.notes,
+    h("details.res-take", { open: memo.get("resparts", false) || undefined, ontoggle: (e) => memo.set("resparts", e.currentTarget.open) }, h("summary", "« C’est lui » reprend…"), checks),
+    h("div.row.wrap", h("button.btn.small", { "data-tip": "Refait toute l’analyse de ce morceau : son, nom, style, pochette", onclick: () => redo([t.uid]) }, icon("sync"), "Réanalyser"), h("button.btn.small.ghost", { onclick: act(() => api("deep", { uids: [t.uid] })) }, icon("spark"), "Chercher plus loin"), h("button.btn.small.ghost", { onclick: (e) => shopMenu(e.currentTarget, v.box.value.trim() || v.name) }, icon("link"), "Ouvrir ailleurs")));
+  fill(v.list, [0, 1, 2].map(() => h("div.res.ghost-r", h("i"), h("i")))); fill(body, v.root);
+  if (!q && !again) await pause_(90); if (g !== gen) return;               // on ne cherche en ligne que si on s'arrête dessus
+  let r; try { r = await api("matches", { uid: t.uid, q, again }, { quiet: true, only: "panneau" }); } catch (e) { if (g === gen) fill(body, h("p.note", icon("info"), e.message)); return; }
+  if (g === gen && V === v) showResults(r);
 }
+const soundOf = (m) => ({ id: m.id, url: m.preview, title: m.title, artist: m.artist, cover: spot(m) ? m.thumb : remote(m.thumb), source: m.source, link: m.link, dur: m.dur, whole: m.whole, heard: m.heard, at: m.at, speed: m.speed, mine: m.used && !m.approx, uid: V.uid, pick: m.used ? "" : m.id });
+const visible = (r) => r.items.filter((m) => !V.only || m.source === V.only);
+const listen = (m) => preview(m.preview, () => {}, { ...soundOf(m), list: visible(V.r).filter((x) => x.preview).map(soundOf) });
+
+function showResults(r) {
+  const v = V, t = track(v.uid); if (!t) return; v.r = r; v.name = r.q; if (!v.q && !v.box.value && document.activeElement !== v.box) v.box.value = r.q;
+  /* ce que le son en dit, en une phrase */
+  const used = r.items.find((m) => m.used), good = r.items.find((m) => m.heard === "oui"), busy = r.busy.length > 0;
+  const say = t.idea ? ["ear", "", `Au son, on dirait « ${t.idea} ».`] : used?.heard === "oui" ? ["check", "good", "Vérifié au son : c’est exactement ce morceau."] : good && !used ? ["check", "good", "Un résultat a exactement le même son que ton fichier : c’est le premier."] : good && used ? ["eye", "warnc", "Un autre résultat a exactement le même son que ton fichier : c’est lui, le bon."]
+    : used?.heard === "non" && !r.listening ? ["eye", "warnc", "Le résultat utilisé n’a pas le même son que ton fichier. Écoute avant de lui faire confiance."] : r.listening ? ["ear", "", "Je compare le son des extraits à ton fichier…"]
+    : !busy && !good && (!used || t.doubt) ? ["ear", "", "Encore un doute ? Lance le morceau, fais-le écouter à Shazam sur ton téléphone, puis tape le nom ci-dessous."] : null;
+  fill(v.verdict, say && h("p.say" + (say[1] ? "." + say[1] : ""), icon(say[0]), h("span.grow", say[2]), t.idea && h("span.row", h("button.btn.small", { onclick: act(async () => { await api("idea", { uid: t.uid, ok: true }); toast("Nom repris.", "ok"); }) }, icon("check"), "C’est ça"), h("button.btn.small.ghost", { onclick: act(() => api("idea", { uid: t.uid, ok: false })) }, "Non"))));
+  /* un site par pastille : combien de résultats, ou en train de répondre */
+  const n = (s) => r.items.filter((m) => m.source === s).length, names = [...new Set([...r.items.map((m) => m.source), ...r.busy])].sort((a, b) => (a === "Spotify") - (b === "Spotify")); if (v.only && !names.includes(v.only)) v.only = "";
+  const chip_ = (s, label, count, wait) => h("button.chip" + (wait ? ".wait" : ""), { "aria-pressed": String(v.only === s), onclick: () => { v.only = s; showResults(v.r); } }, label, h("small", wait ? "…" : String(count)));
+  fill(v.sites, names.length > 1 && chip_("", "Tous", r.items.length), names.map((s) => chip_(s, site(s), n(s), r.busy.includes(s))), !r.spotify?.ready && h("button.chip.plus", { "data-tip": "Chercher aussi sur Spotify", onclick: () => spotifyDialog(() => resultats(track(v.uid), ++gen, v.q, true)) }, icon("plus"), "Spotify"));
+  /* les cartes : celles qui changent sont refaites, les autres ne bougent pas */
+  const L = visible(r), B = L.filter(spot), seen = new Set(L.map((m) => m.id)), A = folded(L.filter((m) => !spot(m)));
+  const put = (box, items) => {
+    if (v.over && box === v.list && [...box.children].some((c) => c.dataset.id)) { v.late = true; const have = [...box.children].map((c) => c.dataset.id); items = [...have.map((id) => items.find((m) => m.id === id)).filter(Boolean), ...items.filter((m) => !have.includes(m.id))]; }   // la souris est dessus : rien ne saute
+    const want = items.map((m) => { const sig = JSON.stringify([m, t.dur, r.listening && !m.heard, used?.heard === "oui"]), old = v.cards.get(m.id); if (old?.sig === sig) return old.el; const el = (spot(m) ? spotCard : card)(m, t, r); el.dataset.id = m.id; v.cards.set(m.id, { sig, el }); return el; });
+    [...box.children].forEach((c) => { if (!want.includes(c)) c.remove(); }); want.forEach((c, i) => { if (box.children[i] !== c) box.insertBefore(c, box.children[i] || null); });
+  };
+  put(v.list, A); v.spots.hidden = !B.length; if (B.length) { if (!v.sphead) v.sphead = h("p.sp-h", h("b", "Spotify"), h("span", "infos fournies par Spotify")); v.sphead.remove(); put(v.spots, B); v.spots.prepend(v.sphead); }
+  for (const id of [...v.cards.keys()]) if (!seen.has(id) && !r.items.some((m) => m.id === id)) v.cards.delete(id);
+  if (!A.length && busy) fill(v.list, [0, 1].map(() => h("div.res.ghost-r", h("i"), h("i"))));
+  v.empty.hidden = L.length > 0 || busy; v.empty.textContent = r.q ? "Rien trouvé. Essaie avec moins de mots." : "Ce fichier n’a pas de nom utile. Écris ce que tu sais au-dessus, ou colle une clé AcoustID (gratuite) dans Réglages › Internet pour le reconnaître au son.";
+  if (/^(piste|track|audio|titre)?[\s_-]*\d*$/i.test(r.q.trim()) && !L.length) v.empty.textContent = `« ${r.q} » ne dit pas ce que c’est. Écris le vrai titre au-dessus${S.settings.has_acoustid_key || S.settings.has_audd_token ? "." : ", ou ajoute une clé AcoustID (gratuite) dans Réglages › Internet : je le reconnaîtrai au son."}`;
+  fill(v.notes, !r.youtube && S.settings.use_youtube && h("p.note", icon("info"), "YouTube ne répond plus pour l’instant. Réessaie dans un quart d’heure."), r.silent.length > 0 && h("p.note", icon("info"), `Pas de réponse de ${r.silent.map(site).join(", ")}.`), r.why?.map((w) => h("p.note", icon("info"), w)), r.spotify?.why && h("p.note", icon("info"), h("span", r.spotify.why, " ", h("button.link", { onclick: () => spotifyDialog(() => resultats(track(v.uid), ++gen, v.q, true)) }, "Revoir la clé"))));
+  plays(v.root);
+}
+/* Le même titre sorti sur dix compilations : une seule carte, les autres albums se déplient. */
+function folded(L) {
+  const G = new Map(); for (const m of L) { const k = `${m.source}|${m.title}|${m.artist}|${m.heard === "non"}`.toLowerCase(); (G.get(k) || G.set(k, []).get(k)).push(m); }
+  return [...G].flatMap(([k, g]) => { const head = { ...(g.find((m) => m.used) || g[0]) }; if (g.length < 2) return [head]; head.more = g.length - 1; head.key = k; head.open = V.open.has(k); return head.open ? [head, ...g.filter((m) => m.id !== head.id)] : [head]; });
+}
+const long = (m, t) => m.dur ? time(m.dur) + (Math.abs(m.dur - t.dur) <= 3 ? " (même\u00a0durée)" : "") : "";
+const verdict = (m, r) => m.heard === "oui" ? h("span.same.yes", { "data-tip": m.speed && Math.abs(m.speed - 1) > 0.004 ? `Ton fichier est joué ${Math.abs((m.speed - 1) * 100).toFixed(1)} % plus ${m.speed > 1 ? "vite" : "lentement"}` : "L’extrait se retrouve exactement dans ton fichier" }, icon("check"), "même son") : m.heard === "non" ? h("span.same.no", { "data-tip": "L’extrait n’est pas dans ton fichier : autre version, ou autre morceau" }, "autre son") : r.listening && ["Deezer", "iTunes", "Audius"].includes(m.source) && m.preview ? h("span.same.wait", icon("ear")) : null;
+function card(m, t, r) {
+  const c = h("div.res" + (m.used ? ".used" : "") + (tube(m) ? ".tube" : "") + (m.heard === "non" ? ".far" : ""), h("button.res-art", { "aria-label": tube(m) ? "Écouter sur YouTube" : "Écouter", disabled: !m.preview, onclick: () => listen(m) }, m.thumb ? h("img", { src: remote(m.thumb), alt: "", loading: "lazy", onerror: (e) => e.target.remove() }) : icon("music"), m.preview && h("span.pl", { "data-p": m.preview }, icon("play"))),
+    h("div.res-txt", h("b", m.title), h("span", m.artist), h("small", [m.album, m.year].filter(Boolean).join(" · ")), h("small.dim", [site(m.source), m.style, long(m, t)].filter(Boolean).join(" · ")), m.more > 0 && h("button.link.small.left", { onclick: () => { V.open.has(m.key) ? V.open.delete(m.key) : V.open.add(m.key); V.over = false; showResults(V.r); } }, m.open ? "Replier" : `${plural(m.more, "autre album", "autres albums")}`)),
+    h("div.res-do", verdict(m, r), m.used ? h("span.okc.used-tag", icon("check"), "utilisé") : h("button.btn.small" + (m.heard === "oui" && !r.items.some((x) => x.used && x.heard === "oui") ? ".primary" : ""), { onclick: () => useMatch(m, c) }, "C’est lui"))); return c;
+}
+/* Spotify : à part, avec son nom, sa pochette intacte et le lien vers la page du morceau. */
+function spotCard(m, t) {
+  const c = h("div.res.spot", h("img.sp-art", { src: m.thumb, alt: "", loading: "lazy", onerror: (e) => (e.target.style.visibility = "hidden") }), h("div.res-txt", h("b", m.title), h("span", m.artist), h("small", [m.album, m.year].filter(Boolean).join(" · ")), h("small.dim", long(m, t))),
+    h("div.sp-act", h("button.ico.small.res-art", { "aria-label": "Écouter sur Spotify", onclick: () => listen(m) }, h("span.pl", { "data-p": m.preview }, icon("play"))), h("button.ico.small", { "aria-label": "Ouvrir dans Spotify", "data-tip": "Ouvrir dans Spotify", onclick: act(() => api("web", { url: m.link })) }, icon("link")), m.used ? h("span.okc.used-tag", icon("check"), "utilisé") : h("button.btn.small", { "data-tip": "Prend les infos du même morceau sur Deezer ou Apple Music", onclick: () => useMatch(m, c) }, "C’est lui"))); return c;
+}
+const useMatch = act(async (m, c) => {
+  const v = V; if (!v.parts.size) return toast("Coche au moins une info à reprendre.", "error"); c?.classList.add("busy");
+  try { const x = await api("use", { uid: v.uid, id: m.id, parts: [...v.parts] }); toast(x.done.length ? `Repris${x.from ? ` depuis ${x.from}` : ""} : ${x.done.join(", ")}` : "Ces infos étaient déjà en place.", "ok"); } finally { c?.classList.remove("busy"); }
+});
+/* Tout refaire, comme si le morceau venait d'arriver. */
+export const redo = act(async (ids) => {
+  const mine = ids.map(track).filter((t) => t?.edited).length; let keep = true;
+  if (mine) { const a = await choose("Réanalyser", [`${plural(ids.length, "morceau", "morceaux")}. ${mine > 1 ? `Tu en as corrigé ${mine}` : "Tu l’as corrigé"} à la main.`], [{ label: "Repartir de zéro", value: "zero" }, { label: "Garder mes corrections", value: "keep", primary: true }]); if (!a) return; keep = a === "keep"; }
+  await api("reanalyze", { uids: ids, keep }); if (ids.length === 1) box?.querySelector(".side-in")?.classList.add("redoing");
+});
+bus.on("redo", ({ uids: L }) => redo(L));
+bus.on("redone", ({ uids: L }) => { for (const u of L) forgetWave(u); if (V && L.includes(V.uid)) V = null; if (uids.length === 1 && L.includes(uids[0])) render(); });
+bus.on("job", (j) => { if (j.id === "approfondir" && j.state !== "run") box?.querySelector(".redoing")?.classList.remove("redoing"); });
 
 /* ------------------------------------------------------------------ Se mixe avec */
 async function mixe(t, g) {
@@ -128,16 +183,20 @@ function many() {
   gen++;
   fill(box, h("div.side-in", h("button.ico.side-x", { "aria-label": "Fermer le panneau", onclick: () => bus.emit("unselect") }, icon("x")), h("div.fan", ts.slice(0, 5).map((t, i) => h("span", { style: { "--i": i, "--n": Math.min(5, ts.length) } }, cover(t, 9)))),
     h("div.side-head", h("h2", plural(ts.length, "morceau", "morceaux")), h("p", [time(ts.reduce((a, t) => a + t.dur, 0)), bs.length && `${bpm(bs[0])}–${bpm(bs[bs.length - 1])} BPM`].filter(Boolean).join(" · ")), h("div.side-marks", stars(r, (n) => rate(ids, n), "big"), h("div.chips", labs.slice(0, 8).map((l) => chip(l, () => act(() => api("mark", { uids: ids, remove: [l] }))())), h("button.chip.add", { onclick: (e) => labelPicker(e.currentTarget, ids) }, icon("plus"), "étiquette")))),
-    h("div.stack", h("button.btn", { onclick: (e) => pickStyle(e.currentTarget, "", (g) => setStyle(ids, g)) }, icon("tag"), "Changer le style"), h("button.btn", { onclick: () => editDialog(ids) }, icon("edit"), "Modifier ensemble"), h("button.btn", { onclick: () => bus.emit("mixwith", { uids: ids }) }, icon("shuffle"), ok.length === 2 ? "Essayer la transition" : "Mixer ces morceaux"), h("button.btn", { onclick: (e) => trackMenu(e.currentTarget, uids) }, icon("dots"), "Plus"))));
+    h("div.stack", h("button.btn", { onclick: (e) => pickStyle(e.currentTarget, "", (g) => setStyle(ids, g)) }, icon("tag"), "Changer le style"), h("button.btn", { onclick: () => editDialog(ids) }, icon("edit"), "Modifier ensemble"), h("button.btn", { onclick: () => redo(ids) }, icon("sync"), "Réanalyser"), h("button.btn", { onclick: () => bus.emit("mixwith", { uids: ids }) }, icon("shuffle"), ok.length === 2 ? "Essayer la transition" : "Mixer ces morceaux"), h("button.btn", { onclick: (e) => trackMenu(e.currentTarget, uids) }, icon("dots"), "Plus"))));
 }
 
 /* Refait seulement si quelque chose de visible a changé. */
 const face = () => uids.map((u) => JSON.stringify(track(u), (k, v) => (k.startsWith("_") || k === "vs" ? undefined : v))).join(); let last = "";
-bus.on("tracks", (ids) => { if (uids.length && uids.some((u) => ids.has(u))) { const f = face(); if (f === last) return; last = f; const left = uids.filter((u) => track(u)); if (!left.length) return bus.emit("unselect"); uids = left; if (tab === "resultats" && uids.length === 1 && $(".results", box)) headOnly(); else render(); } });
+bus.on("tracks", (ids) => { if (uids.length && uids.some((u) => ids.has(u))) { const f = face(); if (f === last) return; last = f; const left = uids.filter((u) => track(u)); if (!left.length) return bus.emit("unselect"); uids = left; if (tab === "resultats" && uids.length === 1 && $(".res-v", box)) headOnly(); else render(); } });
 bus.on("rules", () => { if (uids.length === 1 && tab === "infos") render(); });
 bus.on("playstate", () => { const b = $(".side-play", box); if (b && uids.length === 1) fill(b, icon(P.uid === uids[0] && P.playing ? "pause" : "play")); });
 /* Boutons d'écoute : lecture ou pause, et la carte en cours est éclairée. */
 const plays = (el) => el?.querySelectorAll(".pl").forEach((e) => { const on = previewing() === e.dataset.p; fill(e, icon(on ? "pause" : "play")); e.closest(".res")?.classList.toggle("on", on); });
 bus.on("preview", () => plays(box));
-function headOnly() { const t = track(uids[0]), a = $(".side-art", box); if (t && a) a.firstChild.replaceWith(cover(t, 20)); }
+function headOnly() {
+  const t = track(uids[0]), a = $(".side-art", box), hd = $(".side-head", box); if (!t || !a) return; a.firstChild.replaceWith(cover(t, 20)); a.style.setProperty("--c", styleColor(t.genre));
+  if (hd) { $("h2", hd).textContent = t.title || t.file; $("p", hd).textContent = t.artist || "Artiste inconnu"; const c = $(".c-style", hd); if (c) { c.style.setProperty("--c", styleColor(t.genre)); $("span", c).textContent = t.genre || S.settings.unknown_genre; } }
+  const old = $(".dbt", box), d = doubt(t); if (old && d) old.replaceWith(d); else if (old) old.remove(); if (V?.r && V.uid === t.uid && V.root.isConnected) showResults(V.r);
+}
 export { day };

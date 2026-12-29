@@ -1,0 +1,6 @@
+fpcalc.exe (Chromaprint 1.5.1), de Lukáš Lalinský : https://acoustid.org/chromaprint
+Fichier d'origine, non modifié : https://github.com/acoustid/chromaprint/releases/tag/v1.5.1
+
+Chromaprint est sous licence MIT ; ce programme contient aussi des parties de FFmpeg (https://ffmpeg.org),
+sous licence LGPL 2.1 ou ultérieure (https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html).
+Leur code source est disponible aux adresses ci-dessus. MusicSorter s'en sert comme d'un programme séparé.

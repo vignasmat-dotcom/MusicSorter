@@ -56,6 +56,12 @@ KEYWORD_STOP = {
     "american", "americana", "nashville", "carnival", "carnaval", "latin", "latino", "arabic", "celtic",
     "hawaiian", "gypsy", "balkan", "tzigane", "cuban", "greek", "persian", "punjabi", "slowed", "sped up",
     "freestyle", "new beat", "balearic", "bubbling", "freeform", "abstract", "standards", "crooner", "crooners", "traditional pop", "live set", "radio show",
+    "mambo", "rumba", "batida", "banda", "benga", "valse", "halloween", "anniversaire", "karaoke", "eurovision", "chutney", "copla",
+    "wonky", "cabaret", "nordic", "portuguese", "ethiopian", "israeli", "armenian", "polynesian", "tahitian", "neapolitan", "napoletana",
+    "devotional", "fanfare", "novelty", "ethereal", "hillbilly", "maritime", "go go", "cha cha cha", "descarga", "pachanga", "charanga",
+    "guajira", "hymnes", "slowcore", "deep soul", "deep funk", "classic soul", "classic funk", "epic music", "epic orchestral", "binaural",
+    "light music", "space age", "music hall", "tarantella", "gamelan", "wave music", "soul music", "funk music", "american rap",
+    "native american", "folk pop", "dark pop", "country dance", "line dance",
 }
 # Étiquettes fourre-tout des classements et « pools » : une famille, pas un style précis
 BROAD_TAGS = {
@@ -117,6 +123,8 @@ class GenreMapper:
         self.artist_style: dict[str, str] = {}       # « warface » -> Rawstyle
         self.covers: dict[str, list[str]] = {}       # Retro House -> [House, Trance…] : les sites ne le connaissent pas
         self.fresh: dict[str, str] = {}              # style -> version où il est arrivé
+        self.came: dict[str, list[str]] = {}         # Melodic House -> [Melodic Techno] : où ses morceaux allaient avant
+        self.also: dict[str, list[str]] = {}         # style -> ses autres noms (pour le trouver en tapant « gabber »)
         self.exact_names: set[str] = set()
         self.load()
 
@@ -136,6 +144,8 @@ class GenreMapper:
         self.artist_style.clear()
         self.covers.clear()
         self.fresh.clear()
+        self.came.clear()
+        self.also.clear()
         self.bpm = dict(BPM_RANGES)
         entries: list[tuple[str, list[str], dict]] = []
         for name, spec in (data.get("styles") or {}).items():
@@ -172,6 +182,9 @@ class GenreMapper:
                 self.covers[name] = [x for x in spec["recouvre"] if x != name]
             if spec.get("depuis"):
                 self.fresh[name] = str(spec["depuis"])
+            if spec.get("vient_de"):
+                self.came[name] = list(spec["vient_de"])
+            self.also[name] = [a.lstrip("=") for a in aliases]
             for a in spec.get("artistes") or []:
                 k = artist_key(a)
                 if k:

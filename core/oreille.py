@@ -27,7 +27,8 @@ _READ = {"Electronic---Tribal": "Tribal House", "Electronic---Italodance": "Euro
          "Electronic---Freestyle": "Nu Disco & Disco", "Electronic---New Beat": "EBM", "Hip Hop---Bass Music": "Breaks & UK Bass",
          "Rock---Hardcore": "Punk", "Hip Hop---RnB/Swing": "R&B", "Funk / Soul---Rhythm & Blues": "R&B", "Funk / Soul---Swingbeat": "R&B"}
 _SKIP = {"Electronic---Electro", "Hip Hop---Electro", "Hip Hop---Miami Bass", "Electronic---Abstract", "Electronic---Experimental",
-         "Electronic---Leftfield", "Electronic---Noise", "Electronic---Latin", "Rock---No Wave", "Rock---Experimental", "Rock---Noise"}
+         "Electronic---Leftfield", "Electronic---Noise", "Electronic---Latin", "Rock---No Wave", "Rock---Experimental", "Rock---Noise",
+         "Non-Music---Dialogue", "Non-Music---Story", "Non-Music---Poetry", "Non-Music---Interview", "Stage & Screen---Theme", "Electronic---Ghetto"}
 _WIDE = {"House": 0.8, "Techno": 0.85}       # « House » tout court : un style plus précis presque aussi probable passe devant
 
 _LOCK = threading.Lock()

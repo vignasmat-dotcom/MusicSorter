@@ -179,7 +179,7 @@ class TestNames(unittest.TestCase):
 
     def test_pool_styles(self):
         m = GenreMapper()
-        for text, want in (("Latino House & Guaracha", "Latin House"), ("Guaracha House", "Latin House"), ("Bass House", "Bass House")):
+        for text, want in (("Latino House & Guaracha", "Latin House"), ("Guaracha House", "Aleteo & Guaracha"), ("Bass House", "Bass House")):
             self.assertEqual(m.resolve([text])[0], want, text)
 
 
@@ -226,7 +226,10 @@ class TestStudio(Base):
         self.net = Net()
         self.enr = enricher(self.net)
         self.st._enricher = lambda: self.enr
-        self.st.extraits = extraits.Extraits(self.st._enricher)
+        from unittest.mock import PropertyMock, patch
+        p = patch.object(type(self.st), "seeker", new_callable=PropertyMock, return_value=self.enr)
+        p.start()
+        self.addCleanup(p.stop)
 
     def test_server_plays_the_excerpt(self):
         from app.server import serve
@@ -303,7 +306,7 @@ class TestStudio(Base):
 
     def test_free_search(self):
         t = self.st.tracks[0]
-        r = self.st.api_matches(t.uid, "Pat B - Conjo")
+        r = self.st.api_matches(t.uid, "Pat B - Conjo", wait=True)
         self.assertEqual((r["q"], r["youtube"]), ("Ana Un", True))
         self.assertIn("Conjo", [x["title"] for x in r["items"]])
         self.assertFalse(any(re.search(r"https?://[^/]*(dzcdn|itunes)", x["preview"]) for x in r["items"] if x["source"] == "Deezer"))
@@ -316,7 +319,7 @@ class TestInterface(unittest.TestCase):
     ui = Path(__file__).resolve().parent.parent / "app" / "ui"
 
     def test_player_is_the_official_one(self):
-        js = (self.ui / "js" / "hear.js").read_text(encoding="utf-8")
+        js = (self.ui / "js" / "ailleurs.js").read_text(encoding="utf-8")
         srv = (self.ui.parent / "server.py").read_text(encoding="utf-8")
         self.assertIn("https://www.youtube-nocookie.com", js)
         self.assertIn("frame-src https://www.youtube-nocookie.com", srv)

@@ -2,7 +2,7 @@
 import { $, h, fill, icon, api, act, bus, num, plural, time, day, when, dialog, transition, segmented, animated, calmly } from "../lib.js";
 import { S, set } from "../store.js";
 import { remote, SHOPS } from "../parts.js";
-import { preview, previewing, previewPart, stopPreview } from "../player.js";
+import { preview, previewing, previewPart, stopPreview, dock } from "../player.js";
 
 let root, els = {}, fresh = new Set(), known = new Set(), only = "all", tracksOf = new Map(), eye;
 const TYPE = { single: "Single", ep: "EP", album: "Album", compile: "Compilation" };
@@ -52,6 +52,7 @@ function open(x) {
   const d = dialog({ title: x.titre, sub: `${x.artistes.join(", ")} · ${day(x.date)}`, cls: "nw-dlg", onclose: stopPreview,
     body: h("div.nw-in", h("img", { src: remote(x.grande || x.pochette), alt: "" }), h("div.stack", list, h("p.hint", "Où l’écouter en entier ou l’acheter :"), h("div.row.wrap", h("button.btn.small", { onclick: act(() => api("web", { url: x.lien })) }, icon("link"), "Deezer"), Object.entries(SHOPS).map(([n, u]) => h("button.btn.small", { onclick: act(() => api("web", { url: u + q })) }, icon("link"), n))))) });
   load(x).then((ts) => { fill(list, ts.length ? ts.map((t, i) => h("div.nt-row", h("button.ico.small.nt-play", { "data-p": t.extrait, disabled: !t.extrait, "aria-label": "Écouter l’extrait", onclick: () => preview(t.extrait, undefined, { ...sound(x, t), list: ts.filter((y) => y.extrait).map((y) => sound(x, y)) }) }, icon("play")), h("span.mono.dim", String(i + 1)), h("div.names", h("b", t.titre), h("small", t.artiste)), h("span.mono.dim", time(t.duree)))) : h("p.empty-small", "La liste des morceaux n’est pas encore publiée.")); states(); }).catch(() => fill(list, h("p.note", icon("info"), "Impossible de charger les morceaux pour l’instant.")));
+  if (previewing()) dock();                           // l'extrait déjà lancé : la platine suit dans la fenêtre
   return d;
 }
 export { only, transition, animated };

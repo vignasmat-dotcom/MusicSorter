@@ -1,4 +1,34 @@
 {
+ "7.0.0": {
+  "titre": "MusicSorter écoute la musique pour trouver le bon morceau.",
+  "points": [
+   [
+    "ear",
+    "Vérifié au son",
+    "Il compare ton fichier à l’extrait de chaque résultat, comme Shazam. Un autre morceau au même titre est écarté."
+   ],
+   [
+    "disc",
+    "Une seule platine",
+    "Un résultat s’écoute sur le lecteur du bas, avec son onde. Le bouton A/B compare avec ton fichier."
+   ],
+   [
+    "sync",
+    "Résultats refaits",
+    "Ils arrivent site par site, sans doublons. « Réanalyser » reprend un morceau depuis zéro."
+   ],
+   [
+    "tag",
+    "Plus de 260 nouveaux styles",
+    "Disco, Funk, Soul, Melodic House, Tecktonik, Aleteo, UK Hardcore, Variété française… Trouvables aussi par leurs autres noms."
+   ],
+   [
+    "search",
+    "Les fichiers sans nom",
+    "« Piste 01 » peut être reconnu avec une clé AcoustID gratuite : Réglages › Internet."
+   ]
+  ]
+ },
  "6.9.0": {
   "titre": "Retro House est là, avec d’autres styles qui manquaient.",
   "points": [

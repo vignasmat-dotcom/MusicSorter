@@ -34,7 +34,7 @@ class TestNames(unittest.TestCase):
     def test_retro_house(self):
         for x in ("Retro House", "RETRO", "rétro house", "House/Retro House", "Real Retro House Classix"):
             self.assertEqual(M.canonical(x), "Retro House", x)
-        for x, y in {"Retro Soul": "Soul & Funk", "Retrowave": "Synthwave", "House": "House", "Trance Classics": "Trance"}.items():
+        for x, y in {"Retro Soul": "Soul", "Retrowave": "Synthwave", "House": "House", "Trance Classics": "Trance"}.items():
             self.assertEqual(M.canonical(x), y)                           # « retro » tout seul seulement
 
     def test_the_others(self):

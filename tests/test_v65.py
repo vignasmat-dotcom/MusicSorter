@@ -7,14 +7,14 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import numpy as np
 import soundfile as sf
 
-from core import extraits, sync
+from core import sync
 from core.config import Settings
 from core.genres import GenreMapper
 from core.model import Track
@@ -191,26 +191,28 @@ class TestStudio(Base):
         self.net = Net([item(), item(2, "Que Spotify", "Personne", isrc="")])
         self.enr = Enricher(Settings(spotify_id=ID, spotify_secret=SECRET), GenreMapper(), self.net)
         self.st._enricher = lambda: self.enr
-        self.st.extraits = extraits.Extraits(self.st._enricher)
+        p = patch.object(type(self.st), "seeker", new_callable=PropertyMock, return_value=self.enr)
+        p.start()
+        self.addCleanup(p.stop)
 
     def test_choosing_a_spotify_result(self):
         from app.studio import UserError
         t = self.st.tracks[0]
-        r = self.st.api_matches(t.uid, "Pat B Conjo")
+        r = self.st.api_matches(t.uid, "Pat B Conjo", wait=True)
         self.assertTrue(r["spotify"]["ready"])
-        x = {x["title"]: x["i"] for x in r["items"] if x["source"] == "Spotify"}
+        x = {x["title"]: x["id"] for x in r["items"] if x["source"] == "Spotify"}
         done = self.st.api_use(t.uid, x["Conjo"], ["album"])
         self.assertEqual((done["from"], t.album), ("Deezer", "USB 3.0 (Deezer)"))  # les infos viennent de Deezer, pas de Spotify
         was = (t.album, t.title, t.cover_file)
-        self.st.api_matches(t.uid, "Que Spotify")
+        r = self.st.api_matches(t.uid, "Que Spotify", wait=True)
         with self.assertRaises(UserError) as e:
-            self.st.api_use(t.uid, next(i for i, m in enumerate(t._alts) if m.title == "Que Spotify"), ["album", "cover", "identity"])
+            self.st.api_use(t.uid, next(m["id"] for m in r["items"] if m["title"] == "Que Spotify"), ["album", "cover", "identity"])
         self.assertIn("interdit de copier", str(e.exception))
         self.assertEqual((t.album, t.title, t.cover_file), was)
 
     def test_results_say_where_the_whole_track_is(self):
         t = self.st.tracks[0]
-        r = self.st.api_matches(t.uid, "Pat B - Conjo")
+        r = self.st.api_matches(t.uid, "Pat B - Conjo", wait=True)
         tube = next(x for x in r["items"] if x["source"] == "YouTube")
         self.assertEqual(tube["whole"], [])
         v = self.st.api_video("Pat B", "Conjo", 134, whole=True)
@@ -263,7 +265,7 @@ class TestInterface(unittest.TestCase):
     ui = Path(__file__).resolve().parent.parent / "app" / "ui"
 
     def test_official_players_only(self):
-        js = (self.ui / "js" / "hear.js").read_text(encoding="utf-8")
+        js = (self.ui / "js" / "ailleurs.js").read_text(encoding="utf-8")
         srv = (self.ui.parent / "server.py").read_text(encoding="utf-8")
         self.assertIn("frame-src https://www.youtube-nocookie.com https://open.spotify.com;", srv)
         self.assertIn("e.origin !==", js)                                          # on n'écoute que ces deux-là

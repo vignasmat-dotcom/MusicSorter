@@ -42,7 +42,7 @@ export function styleItems(used = true) {
   const n = new Map();
   for (const t of everyone()) if (t.genre) n.set(t.genre, (n.get(t.genre) || 0) + 1);
   const mine = [...n.keys()].sort((a, b) => n.get(b) - n.get(a)), rest = S.styles.filter((s) => !n.has(s)).sort(cmpText);
-  return (used ? [...mine, ...rest] : [...S.styles].sort(cmpText)).map((s) => ({ v: s, label: s, hint: n.get(s) ? String(n.get(s)) : "", swatch: styleColor(s) }));
+  return (used ? [...mine, ...rest] : [...S.styles].sort(cmpText)).map((s) => ({ v: s, label: s, hint: n.get(s) ? String(n.get(s)) : "", swatch: styleColor(s), also: S.also[s] }));
 }
 /* `heard` : ce que l'oreille propose pour ce morceau, montré en premier. */
 export function pickStyle(anchor, value, onpick, heard) {
@@ -94,6 +94,7 @@ export function trackMenu(anchor, uids, ctx = {}) {
     one && usable(one) && { label: "Ajouter au mix", icon: "shuffle", onclick: () => bus.emit("mixadd", { uids: ids }) },
     { sep: 1 },
     vids.length > 0 && { label: vids.length > 1 ? `Convertir ${vids.length} vidéos en MP3` : "Convertir en MP3", icon: "video", onclick: act(() => api("videos", { uids: vids.map((t) => t.uid) })) },
+    ts.some((t) => !t.video) && { label: "Réanalyser", icon: "sync", onclick: () => bus.emit("redo", { uids: ts.filter((t) => !t.video).map((t) => t.uid) }) },
     ok.length > 0 && { label: "Chercher plus loin en ligne", icon: "spark", onclick: act(() => api("deep", { uids: ids })) },
     ok.length > 0 && { label: "Mettre une autre pochette…", icon: "image", onclick: act(async () => { const { paths } = await api("pick", { kind: "image", title: "Choisir une pochette" }); if (paths[0]) await api("cover", { uids: ids, path: paths[0] }); }) },
     ok.length > 0 && { label: "Faire une règle…", icon: "rule", onclick: () => bus.emit("rule", { uids: ids }) },

@@ -1,16 +1,13 @@
 /* Ce qui joue, dit à Windows : titre, artiste et pochette arrivent dans les commandes multimédias (réglage du son,
-   écran de verrouillage, touches du clavier) et dans tout ce qui les lit, comme les fonds d'écran Wallpaper Engine.
-   Deux lecteurs se partagent l'annonce : les extraits (« son ») passent devant la platine (« deck »). */
+   écran de verrouillage, touches du clavier) et dans tout ce qui les lit, comme les fonds d'écran Wallpaper Engine. */
 import { h } from "./lib.js";
 
-const M = "mediaSession" in navigator && window.MediaMetadata ? navigator.mediaSession : null, SIDE = 512;
-const slots = { son: null, deck: null }, arts = new Map();                 // dernières pochettes préparées
-const front = () => slots.son || slots.deck;
-let shown = "", turn = 0;
+const M = "mediaSession" in navigator && window.MediaMetadata ? navigator.mediaSession : null, SIDE = 512, arts = new Map();      // dernières pochettes préparées
+let now = null, shown = "", turn = 0;
 
-/* `x` : { title, artist, album, cover, color, playing, cmd }, ou null quand le lecteur se ferme. */
-export function announce(slot, x) {
-  if (!M) return; slots[slot] = x; const f = front(); M.playbackState = f ? (f.playing ? "playing" : "paused") : "none";
+/* `f` : { title, artist, album, cover, color, playing, cmd }, ou null quand le lecteur se ferme. */
+export function announce(f) {
+  if (!M) return; now = f; M.playbackState = f ? (f.playing ? "playing" : "paused") : "none";
   const sig = f ? JSON.stringify([f.title, f.artist, f.album, f.cover, f.color]) : ""; if (sig === shown) return; shown = sig; tell(f);
 }
 async function tell(f) {
@@ -42,4 +39,4 @@ function plain(c) { const p = h("i", { style: { color: c || "var(--accent)", dis
 if (M) for (const [name, run] of Object.entries({
   play: (c) => c.play(), pause: (c) => c.pause(), stop: (c) => c.pause(), previoustrack: (c) => c.step(-1), nexttrack: (c) => c.step(1),
   seekbackward: (c, d) => c.jump(-(d.seekOffset || 10)), seekforward: (c, d) => c.jump(d.seekOffset || 10), seekto: (c, d) => c.seek(d.seekTime),
-})) try { M.setActionHandler(name, (d) => { const c = front()?.cmd; if (c) run(c, d || {}); }); } catch { /* pas connu de ce navigateur */ }
+})) try { M.setActionHandler(name, (d) => { const c = now?.cmd; if (c) run(c, d || {}); }); } catch { /* pas connu de ce navigateur */ }

@@ -15,7 +15,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, quote, unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 import numpy as np
 
@@ -259,14 +259,11 @@ class Handler(BaseHTTPRequestHandler):
             if parts[0] == "audio" and len(parts) == 2:
                 p = self.server.studio.audio_path(int(parts[1].split(".")[0]))
                 return self._sound(self.server.file_sound(p)) if p and p.exists() else self._send(404)
-            if parts[0] == "onde" and len(parts) == 3 and parts[1] in ("deezer", "apple"):
+            if parts[0] == "onde" and len(parts) == 3 and parts[1] in ("deezer", "apple", "audius"):
                 b = self.server.studio.excerpt_wave(parts[1], q.get("u", "") if parts[1] == "apple" else parts[2], q.get("a", ""), q.get("t", ""), float(q.get("d") or 0))
                 return self._send(200, b, "application/octet-stream") if b else self._send(404)
-            if parts[0] == "extrait" and len(parts) == 3 and parts[1] in ("deezer", "audius"):
-                if parts[1] == "audius":                     # le morceau entier, servi par Audius lui-même
-                    return self._send(302, Location=f"https://api.audius.co/v1/tracks/{quote(parts[2], safe='')}/stream?app_name=MusicSorter") \
-                        if re.fullmatch(r"\w{2,16}", parts[2]) else self._send(404)
-                r = self.server.studio.excerpt(parts[1], parts[2], q.get("a", ""), q.get("t", ""), float(q.get("d") or 0))
+            if parts[0] == "extrait" and len(parts) == 3 and parts[1] in ("deezer", "audius", "apple"):    # (Audius : le morceau entier)
+                r = self.server.studio.excerpt(parts[1], q.get("u", "") if parts[1] == "apple" else parts[2], q.get("a", ""), q.get("t", ""), float(q.get("d") or 0))
                 return self._bytes(*r) if r else self._send(404)
             if parts[0] == "mix" and len(parts) == 2:
                 m = self.server.studio.heard("mixes", parts[1].split(".")[0])

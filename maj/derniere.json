@@ -1,28 +1,38 @@
 {
  "app": "MusicSorter",
- "version": "6.9.0",
- "date": "2026-12-29",
+ "version": "7.0.0",
+ "date": "2026-12-30",
  "moteur": 1,
- "fichier": "MusicSorter-6.9.0.msmaj",
- "taille": 6415078,
- "sha256": "db13aa33d724ffc344b6038117a14914b916b7291ada893a5cc45066e7e4b486",
+ "fichier": "MusicSorter-7.0.0.msmaj",
+ "taille": 8023706,
+ "sha256": "bc85be0daa2fc1312e1b05d9639c6ef4ab6bd58d976f9641ce73cdb2bbf50451",
  "nouveautes": {
-  "titre": "Retro House est là, avec d’autres styles qui manquaient.",
+  "titre": "MusicSorter écoute la musique pour trouver le bon morceau.",
   "points": [
    [
+    "ear",
+    "Vérifié au son",
+    "Il compare ton fichier à l’extrait de chaque résultat, comme Shazam. Un autre morceau au même titre est écarté."
+   ],
+   [
+    "disc",
+    "Une seule platine",
+    "Un résultat s’écoute sur le lecteur du bas, avec son onde. Le bouton A/B compare avec ton fichier."
+   ],
+   [
+    "sync",
+    "Résultats refaits",
+    "Ils arrivent site par site, sans doublons. « Réanalyser » reprend un morceau depuis zéro."
+   ],
+   [
     "tag",
-    "Retro House",
-    "Reconnu dans les étiquettes, les titres, les dossiers, les compilations et chez les artistes de l’époque Bonzai."
+    "Plus de 260 nouveaux styles",
+    "Disco, Funk, Soul, Melodic House, Tecktonik, Aleteo, UK Hardcore, Variété française… Trouvables aussi par leurs autres noms."
    ],
    [
-    "plus",
-    "38 autres styles",
-    "New Beat, Hardtek, Raggatek, Makina, Dream House, Italodance, Tekstyle, Rave, Hip House…"
-   ],
-   [
-    "swap",
-    "Déjà rangés ?",
-    "S’il y en a dans House ou Trance, la Bibliothèque te propose de les déplacer."
+    "search",
+    "Les fichiers sans nom",
+    "« Piste 01 » peut être reconnu avec une clé AcoustID gratuite : Réglages › Internet."
    ]
   ]
  },

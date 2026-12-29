@@ -19,7 +19,7 @@ RATE_LIMITS = {
     "itunes.apple.com": (18, 61.0),       # ~20 requêtes / minute
     "musicbrainz.org": (1, 1.05),         # 1 requête / seconde (règle MusicBrainz)
     "coverartarchive.org": (3, 1.0),
-    "api.acoustid.org": (3, 1.05),
+    "api.acoustid.org": (3, 1.05), "api.audd.io": (3, 1.0),
     "ws.audioscrobbler.com": (4, 1.0),
     "api.discogs.com": (55, 61.0),        # 60 requêtes / minute avec jeton
     "www.wikidata.org": (4, 1.0),
@@ -112,6 +112,8 @@ class HttpClient:
         self.cache = cache
         self.timeout = timeout
         self.stop = stop
+        self.fresh = False                                 # True : redemande tout aux sites (« Réanalyser »)
+        self.urgent = False                                # True : tu attends devant l'écran, on passe devant l'analyse
         self._fails = 0
         self._offline_until = 0.0
         self.offline_reason = ""
@@ -143,7 +145,7 @@ class HttpClient:
         self._sleep(slot - now)
 
     def _request(self, method: str, url: str, **kw):
-        host, tries, now = urlparse(url).netloc, kw.pop("_tries", 3), kw.pop("_now", False)
+        host, tries, now = urlparse(url).netloc, kw.pop("_tries", 3), kw.pop("_now", False) or self.urgent
         for attempt in range(tries):
             if self.offline or (self.stop is not None and self.stop.is_set()):
                 return None
@@ -189,7 +191,7 @@ class HttpClient:
                         headers: dict | None = None, now: bool = False):
         """Comme get_json, mais renvoie aussi le code HTTP (0 = pas de réponse)."""
         key = url + ("?" + urlencode(sorted((params or {}).items())) if params else "")
-        if use_cache and self.cache:
+        if use_cache and self.cache and not self.fresh:
             hit = self.cache.get(key)
             if isinstance(hit, dict):
                 return 200, hit
@@ -229,9 +231,10 @@ class HttpClient:
             js = None
         return r.status_code, js if isinstance(js, dict) else None
 
-    def post_json(self, url: str, data: dict):
-        r = self._request("POST", url, data=data)
-        if r is None or r.status_code != 200:
+    def post_json(self, url: str, data: dict, files: dict | None = None, any_code: bool = False):
+        """`any_code` : rend aussi la réponse d'un refus (clé invalide, quota…)."""
+        r = self._request("POST", url, data=data, **({"files": files} if files else {}))
+        if r is None or r.status_code != 200 and not any_code:
             return None
         try:
             return r.json()

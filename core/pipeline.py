@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Callable
 
-from . import ambiance, analysis, artists as A, calme, covers, files, history, identity, learn, marks, media, memo, oreille, pubs, quality, regles
+from . import ambiance, analysis, artists as A, calme, covers, empreinte, files, history, identity, learn, marks, media, memo, oreille, pubs, quality, regles
 from . import rekordbox, samesound
 from . import structure, tags, voix, waves
 from .config import AUDIO_EXTENSIONS, DUPLICATES_DIR, META_DIR, PLAYLISTS_DIR, Settings, data_dir
@@ -26,6 +26,7 @@ from .model import (ST_DONE, ST_DUP_DONE, ST_DUPLICATE, ST_ERROR, ST_READY, ST_U
                     ST_WORKING, Track)
 from .online import Enricher, prepare_identity, real_artist
 from .organizer import _unique, plan
+from .reconnaissance import SURE
 
 LogFn = Callable[[str], None]
 ProgressFn = Callable[[int, int, str], None]
@@ -90,6 +91,7 @@ class Pipeline:
         self._marked: Path | None = None
         self.roots: list[str] = [settings.source_dir] if settings.source_dir else []
         self.also: list[Track] = []                # reste du lot, quand on reprend une analyse coupée
+        self.redo = False                          # True : tout réécouter, même ce qui est déjà connu
 
     def conversion_action(self):
         """Action « Conversion en MP3 » de l'historique (une par analyse)."""
@@ -215,7 +217,7 @@ class Pipeline:
             and not any(c.get("manual") for c in t.cues or []) \
             and (not t.cues or s.reanalyze or structure.outdated(t.cues))
         akey = memo.audio_key(t.path)
-        known = memo.get(akey)
+        known = {} if self.redo else memo.get(akey)
         if known and self._from_memo(t, known, akey, need_key, need_bpm, need_energy, will_cue):
             return                                        # déjà écouté (même renommé ou déplacé)
         audio = feats = probe = None
@@ -256,6 +258,11 @@ class Pipeline:
             t.sound = samesound.sign(raw)
         except Exception as e:
             log_error(f"Forme d'onde {t.path}", e)
+        if s.check_sound:
+            try:                                      # empreinte, pour vérifier au son les résultats trouvés en ligne
+                empreinte.save(akey, empreinte.points(*audio))
+            except Exception as e:
+                log_error(f"Empreinte {t.path}", e)
         if s.style_by_ear:
             try:
                 t.ear = oreille.portrait(*audio) or "-"
@@ -790,11 +797,108 @@ class Pipeline:
             self._enricher.http.stop = self.stop
         return self.stop
 
+    def _changed(self, t: Track) -> bool:
+        """Une info est venue après coup : style, pochette et ligne de la liste suivent. True si le style a changé."""
+        was = t.genre
+        if t.edited or t.status not in (ST_READY, ST_DUPLICATE):
+            return False                                    # rangé ou corrigé à la main entre-temps
+        if self.s.embed_cover_on_analysis and self.s.fetch_covers and t.cover_file:
+            self.embed_cover(t)                             # (avant d'enregistrer : la taille du fichier change)
+        if not self.restyle(t):
+            self.on_track(t)
+        return t.genre != was
+
+    def check_sound(self, tracks: list[Track], deep: bool = False) -> dict:
+        """Compare le son des fichiers à celui des résultats trouvés : confirme, corrige les homonymes, et cherche le nom
+        des morceaux qui n'en ont pas. Les plus douteux d'abord. {"oui", "autre", "non", "nommé", "idée"} -> nombre."""
+        s, out = self.s, {}
+        if not (s.check_sound and s.online_lookup) or self.enricher.http_offline:
+            return out
+        r = self.enricher.sound
+
+        def sure(t: Track) -> bool:
+            m = next((m for m in getattr(t, "_matches", None) or [] if m.title), None)
+            return m is not None and not m.approx and m.score >= SURE
+        todo = [t for t in tracks if t.status == ST_READY and not t.edited and not t.is_video and (t.duration or 0) <= analysis.LONG_TRACK
+                and not getattr(t, "_sound", "") and (deep or not sure(t)) and (getattr(t, "_matches", None) or getattr(t, "_cands", None) or r.can_identify)]
+        todo.sort(key=lambda t: t.match_score or 0)
+        if not todo:
+            return out
+        done, lock = [0], threading.Lock()
+
+        def one(t: Track) -> None:
+            if self.stop.is_set():
+                return
+            what = ""
+            try:
+                what = r.confirm(t, deep)
+                if what not in ("oui", "autre") and r.can_identify and not (what == "" and sure(t)):
+                    what = r.name_it(t) or what
+            except Exception as e:
+                log_error(f"Vérification au son {t.path}", e)
+            with lock:
+                out[what] = out.get(what, 0) + 1
+                done[0] += 1
+                n = done[0]
+            if what in ("autre", "non", "nommé", "idée"):
+                if what in ("autre", "nommé"):
+                    marks.load(t)
+                    self.log(f"♪ Reconnu à son empreinte : {t.path.name} → {t.display_name}")
+                self._changed(t)
+            else:
+                self.on_track(t)
+            if n % 3 == 0 or n == len(todo):
+                self.progress(n, len(todo), "Vérification au son")
+        self.progress(0, len(todo), "Vérification au son")
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            list(ex.map(one, todo))
+        return out
+
+    def redo_one(self, t: Track, keep: bool = True) -> Track:
+        """Refait TOUTE l'analyse d'un morceau, sans rien reprendre de la précédente. Renvoie un nouveau morceau (même numéro) ;
+        `keep` : tes corrections restent. À appeler sur un Pipeline à part, avec redo=True."""
+        lib = getattr(t, "_from_library", False)
+        new = self.begin(t.path)
+        if new.status != ST_WORKING:
+            return new
+        new.uid = t.uid
+        if lib or t.status in (ST_DONE, ST_DUP_DONE):       # les tags du fichier sont les nôtres : notre ancien avis n'est pas une preuve
+            raw = t.genre_raw if self.mapper.canonical(t.genre_raw or "") != t.genre else ""
+            new.existing["genre"], new.genre, new.genre_raw = raw, raw, raw
+            new._folder_style = ""                                       # type: ignore[attr-defined]
+        self.online(new)
+        self.listen(new)
+        self.finish(new)
+        if new.status != ST_READY:
+            return new
+        self.check_sound([new], deep=True)
+        if self.s.online_lookup and (self.is_vague(new) or not any(m.title and not m.approx for m in getattr(new, "_matches", None) or [])):
+            self.deep_search(new)
+        if self.is_vague(new) or shaky(new, self.s, self.mapper):
+            self.hear([new])
+        if keep and t.edited:                               # ce que tu as écrit toi-même
+            for f in ("title", "artist", "albumartist", "album", "year", "label", "remixer", "comment", "color", "color_locked", "comment_locked", "folder", "mood"):
+                setattr(new, f, getattr(t, f))
+            if getattr(t, "_style_locked", False):
+                new.genre, new.genre_raw, new._style_locked = t.genre, t.genre_raw, True      # type: ignore[attr-defined]
+            if any(c.get("manual") for c in t.cues or []):
+                new.cues = t.cues
+            if t.cover_source and ("choisie" in t.cover_source or t.cover_source == "ton image"):
+                new.cover_file, new.cover_source = t.cover_file, t.cover_source
+            new.edited, new.from_filename = True, set()
+        new.rating, new.labels = t.rating, list(t.labels)
+        return new
+
     def refine(self, tracks: list[Track]) -> int:
-        """Recherches lentes, par lots, pour les seuls morceaux au style encore flou ou introuvables.
+        """Vérification au son, puis recherches lentes, par lots, pour les seuls morceaux au style encore flou ou introuvables.
         On peut déjà ranger pendant ce temps (ou l'arrêter)."""
         s = self.s
-        if not (s.online_lookup and s.deep_search):
+        if not s.online_lookup:
+            return 0
+        got = self.check_sound(tracks)
+        if got.get("autre") or got.get("nommé"):
+            self.log(f"♪ {got.get('autre', 0) + got.get('nommé', 0)} morceau(x) corrigé(s) en comparant le son.")
+        if not s.deep_search or self.stop.is_set():
             return 0
         live = [t for t in tracks if t.status == ST_READY and not t.edited and not t.is_video]
         todo = [t for t in live if self.is_vague(t) or getattr(t, "_pending", False)
@@ -805,15 +909,7 @@ class Pipeline:
         styled = [0]
 
         def changed(t: Track) -> None:
-            was = t.genre
-            if t.edited or t.status not in (ST_READY, ST_DUPLICATE):
-                return                                      # rangé ou corrigé à la main entre-temps
-            if s.embed_cover_on_analysis and s.fetch_covers and t.cover_file:
-                self.embed_cover(t)                         # (avant d'enregistrer : la taille du fichier change)
-            if not self.restyle(t):
-                self.on_track(t)
-            if t.genre != was:
-                styled[0] += 1
+            styled[0] += self._changed(t)
         self.enricher.refine(todo, self.is_vague, changed, lambda i, n: self.progress(i, n, "Précisions"))
         if not self.stop.is_set():
             self.share_artist_styles(live)
@@ -1261,7 +1357,7 @@ def fresh_style(t: Track, mapper: GenreMapper) -> tuple[str, str]:
         return "", ""                                 # (ce que tu as choisi toi-même ne se discute pas)
 
     def fits(st: str | None) -> bool:
-        return bool(st) and st in mapper.fresh and (t.genre in mapper.covers.get(st, ()) or mapper.akin(st, t.genre) or mapper.is_generic(t.genre))
+        return bool(st) and st in mapper.fresh and (t.genre in mapper.covers.get(st, ()) or t.genre in mapper.came.get(st, ()) or mapper.akin(st, t.genre) or mapper.is_generic(t.genre))
     for raw in (t.genre_raw, t.existing.get("rb_genre"), t.existing.get("genre")):
         for piece in GenreMapper._pieces(raw or ""):
             st = mapper.canonical(piece)
@@ -1420,6 +1516,8 @@ def doubt_of(t: Track, s: Settings, mapper: GenreMapper) -> str:
     """Raison d'aller dans « À vérifier » : seulement si le style (ou l'artiste) décide du dossier."""
     if not (s.doubts_apart and s.organize):
         return ""
+    if getattr(t, "_idea", "") and not t.edited:
+        return f"au son, on dirait « {t._idea} »"
     folders = s.full_template.rpartition("/")[0]
     if re.search(r"\{(?:style|genre)\b", folders):
         why = style_doubt(t, s, mapper)

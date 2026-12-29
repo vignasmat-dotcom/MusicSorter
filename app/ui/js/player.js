@@ -1,17 +1,19 @@
-/* Le lecteur : une platine. Plateau qui tourne, CUE et PLAY lumineux, temps de la mesure, niveau de sortie ;
+/* Le lecteur : UNE platine pour tout, tes morceaux comme les résultats trouvés en ligne. Plateau qui tourne, CUE et PLAY lumineux, temps de la mesure, niveau de sortie ;
    agrandie, l'onde défile sous la tête de lecture et chaque repère a son pad. */
 import { $, h, add, fill, icon, api, act, bus, time, bpm, clamp, raf, menu, toast, animated, lively } from "./lib.js";
 import { S, memo, track, keyColor, styleColor } from "./store.js";
 import { loadWave, drawWave, sharp, palette, Strip } from "./wave.js";
 import { cover, platter } from "./parts.js";
 import { passages } from "./sons.js";
-import { stopPreview } from "./hear.js";
+import * as hear from "./hear.js";
 import { announce } from "./encours.js";
 export { preview, previewing, previewPart, stopPreview } from "./hear.js";
 
 const audio = new Audio();
 audio.preload = "auto";
-export const P = { uid: 0, kind: "", queue: [], wave: null, cues: [], dur: 0, big: false, title: "", artist: "", get pos() { return audio.currentTime || 0; }, get playing() { return !audio.paused && !audio.ended; }, end: 0, cue: 0 };
+let media = audio;                                       // ce qui joue : un son servi par l'appli, ou le lecteur d'un site (ailleurs.js)
+/* `item` : le résultat écouté ; `wait` : son en route ; `clip` : extrait de 30 s ; `twin` : ton morceau, si c'est le même son. */
+export const P = { uid: 0, kind: "", queue: [], wave: null, cues: [], dur: 0, big: false, title: "", artist: "", item: null, wait: false, clip: false, twin: 0, note: "", site: "", dead: false, get pos() { return media.currentTime || 0; }, get playing() { return !media.paused && !media.ended; }, end: 0, cue: 0 };
 let ctx = null, ears = [], bins = null, el = {}, zoom = 6, pendingSeek = null;
 
 /* ------------------------------------------------------------------ niveau de sortie, à gauche et à droite */
@@ -46,37 +48,50 @@ export function playUrl({ kind, id, src, dur, title, artist, at = 0, stopAt = 0,
   Object.assign(P, { cues, voice, end: stopAt, cue: 0 });
   open({ kind, uid: 0, id, src, dur, title, artist, at, cv, paintWith, parts });
 }
-function open({ kind, uid, id, src, dur, title, artist, at, cv, paintWith, parts = null }) {
-  stopPreview();
-  Object.assign(P, { kind, uid, id: id ?? uid, dur, title, artist, wave: null, coverSrc: cv, paintWith, parts });
-  audio.src = src; pendingSeek = at || null;
-  audio.volume = volume(); wire(); build(); resume();
+function open({ kind, uid, id, src, dur, title, artist, at, cv, paintWith, parts = null, item = null, far = null, clip = false, note = "", site = "" }) {
+  const was = P.kind; if (media !== audio) media.destroy(); if (!far) media = audio;
+  if (far || !src) { audio.pause(); if (audio.getAttribute("src")) { audio.removeAttribute("src"); audio.load(); } }
+  Object.assign(P, { kind, uid, id: id ?? uid, dur, title, artist, wave: null, coverSrc: cv, paintWith, parts, item, clip, note, site, twin: 0, dead: false, wait: !!item });
+  if (kind === "result" ? was !== "result" : was === "result") bus.emit("preview", ""); if (kind !== "result" && !hear.comparing()) hear.forgetCompare();
+  if (far) { media = far; follow(far); } else if (src) audio.src = src; pendingSeek = far ? null : at || null;
+  media.volume = volume(); dock(); build(); if (src && !far) resume(); else { wake(); lights(); }
   bus.emit("playing", P); outside();
 }
+/* Un résultat trouvé en ligne, sur la même platine. Sans `src` ni `far`, elle s'affiche déjà et attend le son. */
+export function openResult(item, { src = "", far = null, dur = 0, at = 0, clip = false, note = "", site = "" } = {}) {
+  Object.assign(P, { cues: [], voice: [], end: 0, cue: 0 });
+  open({ kind: "result", uid: 0, id: item.id || item.url, src, far, dur: dur || item.dur || 0, title: item.title || "Extrait", artist: item.artist || "", at, cv: item.cover || "", item, clip, note, site });
+}
+/* Une info arrive après coup : l'onde, les repères du même morceau, un mot à dire. */
+export function dress(x) { if (P.kind !== "result") return; const re = "twin" in x || "note" in x || "dead" in x; Object.assign(P, x); if (x.dead) P.wait = false; if (re) { who = ""; build(); } paint(); lights(); bus.emit("preview", hear.previewing()); }
 /* Annoncé à Windows. Dans un mix : le morceau qu'on entend, pas le nom du mix. */
 const cmd = { play: () => resume(), pause: () => pause(), step: (d) => step(d), jump: (d) => seek(P.pos + d), seek: (s) => seek(s) };
 function outside() {
-  if (!P.kind) return announce("deck", null);
-  const c = P.parts?.reduce((a, x) => (P.pos >= x.start ? x : a), P.parts[0]), t = track(c ? c.uid : P.uid), art = t?.cv ? `/cover/${t.uid}?s=512&v=${t.cv}` : c ? "" : (P.coverSrc || "").replace("s=256", "s=512");
-  announce("deck", { title: c?.title || P.title, artist: c?.artist || P.artist, album: t?.album || "", cover: art, color: t ? styleColor(t.genre) : "", playing: P.playing, cmd });
+  if (!P.kind) return announce(null);
+  const c = P.parts?.reduce((a, x) => (P.pos >= x.start ? x : a), P.parts[0]), t = track(c ? c.uid : P.uid), art = t?.cv && !P.item ? `/cover/${t.uid}?s=512&v=${t.cv}` : c ? "" : (P.coverSrc || "").replace("s=256", "s=512");
+  announce({ title: c?.title || P.title, artist: c?.artist || P.artist, album: t?.album || "", cover: art, color: t ? styleColor(t.genre) : "", playing: P.playing, cmd });
 }
-export function resume() { stopPreview(); wire(); audio.play().catch((e) => { if (!["AbortError", "NotAllowedError", "NotSupportedError"].includes(e.name)) toast("Ce fichier ne peut pas être lu.", "error"); }); }
-export const pause = () => audio.pause();
+export function resume() {
+  if (P.kind === "result" && P.dead) return hear.retry(); if (media === audio) { if (!audio.getAttribute("src")) return; wire(); }
+  const m = media; m.play().catch((e) => { if (m !== media || e.name === "AbortError") return; if (P.kind === "result") { if (e.name === "NotAllowedError") { P.wait = false; lights(); } else hear.noSound(); } else if (!["NotAllowedError", "NotSupportedError"].includes(e.name)) toast("Ce fichier ne peut pas être lu.", "error"); });
+}
+export const pause = () => media.pause();
 export const toggle = () => { if (!P.kind) return playFirst(); P.playing ? pause() : resume(); };
 let playFirst = () => {};
 export const onEmptyPlay = (f) => { playFirst = f; };
-export function seek(s) { s = clamp(s, 0, Math.max(0, (P.dur || audio.duration || 0) - 0.05)); if (audio.readyState < 1) pendingSeek = s; else audio.currentTime = s; tick(true); }
+export function seek(s) { s = clamp(s, 0, Math.max(0, (P.dur || media.duration || 0) - 0.05)); if (media.readyState < 1) pendingSeek = s; else media.currentTime = s; tick(true); }
 export function step(d) {
+  if (P.kind === "result") return hear.step(d);
   const q = P.queue.filter((u) => track(u)); if (!q.length || P.kind !== "track") return;
   if (d < 0 && P.pos > 4) return seek(0);
   const i = q.indexOf(P.uid), n = q[i + d];
   if (n) play(n); else if (d < 0) seek(0);
 }
-export function close() { audio.pause(); audio.removeAttribute("src"); audio.load(); P.kind = ""; P.uid = 0; P.big = false; document.documentElement.classList.remove("has-player", "deck-open"); bus.emit("playing", P); outside(); }
+export function close() { const res = P.kind === "result"; if (media !== audio) { media.destroy(); media = audio; } audio.pause(); audio.removeAttribute("src"); audio.load(); P.kind = ""; P.uid = 0; P.item = null; P.wait = P.big = false; dock(); if (res) hear.said(); document.documentElement.classList.remove("has-player", "deck-open"); bus.emit("playing", P); outside(); }
 /* Avant un rangement : on lâche les fichiers (Windows ne déplace pas un fichier ouvert). */
 export function release() { if (P.kind === "track") close(); }
 export const volume = () => clamp(+memo.get("vol", 0.85) || 0, 0, 1);
-export function setVolume(v) { if (v !== volume()) memo.set("vol", v); audio.volume = v; el.vol?.style.setProperty("--v", v); }
+export function setVolume(v) { if (v !== volume()) memo.set("vol", v); media.volume = v; el.vol?.style.setProperty("--v", v); }
 
 /* CUE, comme sur une platine : en lecture, retour au point de départ ; en pause, le point est posé ici. Tenu
    appuyé sur ce point, on écoute tant qu'on appuie. */
@@ -100,9 +115,14 @@ function make() {
   add(el.wave, [el.cv, el.done, el.voice, el.sections, el.marks, el.at, el.hover, el.head]);
   const jump = (n) => h("button.key", { "data-tip": n < 0 ? `Reculer de ${-n} temps` : `Avancer de ${n} temps`, onclick: () => hop(n) }, n < 0 && icon("left"), String(Math.abs(n)), n > 0 && icon("right"));
   el.jumps = h("div.dk-keys", jump(-16), jump(-4), jump(4), jump(16));
+  /* Seulement pour un résultat : entier ou extrait, comparer avec ton fichier, ouvrir la page, et « C'est lui ». */
+  el.mode = h("div.p-mode", { role: "group", "aria-label": "Écouter" }, [["Entier", true, "Le morceau complet, sur YouTube"], ["Extrait", false, "30 secondes, plus rapide"]].map(([l, v, tip]) => h("button", { "data-v": v ? "1" : "0", "data-tip": tip, onclick: () => hear.setWhole(v) }, l)));
+  el.ab = h("button.key.p-ab", { onclick: () => hear.compare() }, "A/B"); el.link = h("button.ico.small", { onclick: () => { const u = hear.page(); if (P.playing) pause(); api("web", { url: u }).catch(() => {}); } }, icon("link"));
+  el.pick = h("button.btn.small.primary", { onclick: () => bus.emit("pick", { uid: P.item.uid, id: P.item.pick }) }, icon("check"), "C’est lui"); el.res = h("div.p-res", el.mode, el.link, el.pick);
+  el.prev = h("button.key", { "aria-label": "Précédent", onclick: () => step(-1) }, icon("prev")); el.next = h("button.key", { "aria-label": "Suivant", onclick: () => step(1) }, icon("next"));
   fill(el.box, h("div.deck", h("div.dk-side", el.bigJog, el.jumps), h("div.dk-main", h("div.dk-wave", el.zoom, h("i.dk-head"), h("div.dk-zoom", h("button.key", { "aria-label": "Voir plus large", "data-tip": "Voir plus large (molette)", onclick: () => zoomBy(1.4) }, icon("minus")), h("button.key", { "aria-label": "Voir de plus près", "data-tip": "Voir de plus près (molette)", onclick: () => zoomBy(0.7) }, icon("plus")))), el.pads)),
-    h("div.p-row", el.jog, el.cue, el.play, h("div.p-skip", h("button.key", { "aria-label": "Précédent", onclick: () => step(-1) }, icon("prev")), h("button.key", { "aria-label": "Suivant", onclick: () => step(1) }, icon("next"))), h("div.p-names", el.title, el.artist), el.wave, el.time, el.tempo, el.key, h("div.p-out", el.vu, el.vol),
-      h("div.p-end", h("button.ico.small", { "data-tip": "Mini-lecteur", "aria-label": "Mini-lecteur", onclick: () => bus.emit("mini") }, icon("mini")), h("button.ico.small", { "data-tip": "Fermer le lecteur", "aria-label": "Fermer le lecteur", onclick: close }, icon("x")))));
+    h("div.p-row", el.jog, el.cue, el.play, h("div.p-skip", el.prev, el.next), h("div.p-names", el.title, el.artist, (el.site = h("small.p-site"))), el.wave, el.time, el.tempo, el.key, el.ab, el.res, h("div.p-out", el.vu, el.vol),
+      h("div.p-end", h("button.ico.small.p-mini", { "data-tip": "Mini-lecteur", "aria-label": "Mini-lecteur", onclick: () => bus.emit("mini") }, icon("mini")), h("button.ico.small", { "data-tip": "Fermer le lecteur", "aria-label": "Fermer le lecteur", onclick: close }, icon("x")))));
   wavePointer(); deckPointer(); jogPointer();
   el.zoom.append(strip.el); strip.el.append(flags);
   new ResizeObserver(raf(() => { waveW = 0; paint(); })).observe(el.wave); new ResizeObserver(raf(() => { deckW = 0; deck(); })).observe(el.zoom);
@@ -111,15 +131,28 @@ function make() {
 /* Ce qui est chargé sur la platine : titre, pochette, tempo, tonalité. */
 let who = "";
 function build() {
-  const t = track(P.uid); if (!el.box) make(); document.documentElement.classList.add("has-player");
-  if (P.big && P.kind !== "track") big(false);
+  const t = track(P.uid || P.twin); if (!el.box) make(); document.documentElement.classList.add("has-player");
+  if (P.big && !["track", "result"].includes(P.kind)) big(false); result();
   const sig = [P.kind, P.id, P.title, P.artist, P.coverSrc, t?.cv, t?.genre, t?.bpm, t?.cam].join("|"); if (sig === who) return; who = sig;
-  const art = () => (P.coverSrc ? h("img", { src: P.coverSrc, alt: "" }) : cover(t, 5));
+  const art = () => (P.item && !P.coverSrc ? icon("music") : P.coverSrc ? h("img", { src: P.coverSrc, alt: "" }) : cover(t, 5));
   fill(el.jog, (el.disc = platter("", art()))); fill(el.bigJog, (el.disc2 = platter("large", P.coverSrc ? art() : cover(t, 11))));
   el.title.textContent = P.title || "Sans titre"; el.artist.textContent = P.artist || ""; el.title.dataset.tip = `${P.artist ? P.artist + " – " : ""}${P.title}`;
   el.bpm.textContent = t?.bpm ? bpm(t.bpm) : P.kind === "mix" ? "MIX" : "–"; el.key.hidden = !t?.cam; if (t?.cam) { el.key.textContent = t.cam; el.key.style.setProperty("--k", keyColor(t.cam)); el.key.dataset.tip = t.key; }
   el.box.style.setProperty("--tint", t ? styleColor(t.genre) : "var(--accent)");
   paint(); lights();
+}
+/* Ce que la platine montre en plus pour un résultat. */
+function result() {
+  const it = P.item, on = !!it; el.box.classList.toggle("online", on); el.ab.hidden = !hear.comparing(); el.ab.dataset.tip = on ? "Écouter ton fichier au même endroit" : "Revenir au résultat"; el.ab.setAttribute("aria-pressed", String(!on && !el.ab.hidden));
+  el.res.hidden = !on; el.site.hidden = !on; el.box.classList.toggle("warn", on && !!P.note && !P.wait); if (!on) { el.prev.disabled = el.next.disabled = false; return; }
+  el.site.textContent = P.note || P.site; el.mode.hidden = !hear.can(it); for (const b of el.mode.children) b.setAttribute("aria-pressed", String((b.dataset.v === "1") === (P.site ? !P.clip : hear.whole())));
+  const u = hear.page(); el.link.hidden = !u; el.link.dataset.tip = "Ouvrir la page"; el.link.setAttribute("aria-label", "Ouvrir la page"); el.pick.hidden = !it.pick; const i = hear.place(); el.prev.disabled = i < 0; el.next.disabled = i < 0 || i >= hear.many() - 1;
+}
+/* Une fenêtre est ouverte par-dessus : la platine s'y installe, sinon elle ne serait plus cliquable. */
+let home = null;
+export function dock() {
+  if (!el.box) return; const d = P.kind === "result" ? [...document.querySelectorAll("dialog[open]:not(.out)")].pop() : null, at = d || home; if (!home) home = el.box.parentNode; if (!at || el.box.parentNode === at) return;
+  if (d) { d.append(el.box); d.addEventListener("close", () => dock(), { once: true }); } else { const z = $("#dropzone"); home.insertBefore(el.box, z?.parentNode === home ? z : null); } el.box.classList.toggle("in-dlg", !!d); waveW = deckW = 0; if (P.kind) paint();
 }
 function volDrag(e) {
   const r = el.vol.getBoundingClientRect(), mv = (ev) => setVolume(clamp((ev.clientX - r.left) / r.width, 0, 1));
@@ -127,20 +160,22 @@ function volDrag(e) {
 }
 /* Voyants : vert quand ça joue, il clignote en pause ; CUE reste allumé quand on est sur son point. */
 function lights() {
-  if (!el.box) return; const on = P.playing, at = !on && Math.abs(P.pos - P.cue) < 0.03; el.play.dataset.l = on ? "on" : "blink"; el.cue.dataset.l = on ? "" : at ? "on" : "blink"; el.play.setAttribute("aria-label", on ? "Pause" : "Lecture");
-  el.at.style.left = `${clamp(P.cue / (P.dur || 1), 0, 1) * 100}%`; el.at.hidden = P.kind !== "track";
+  if (!el.box) return; const on = P.playing || P.wait && P.kind === "result", at = !on && Math.abs(P.pos - P.cue) < 0.03; el.play.dataset.l = on ? "on" : "blink"; el.cue.dataset.l = on ? "" : at ? "on" : "blink"; el.play.setAttribute("aria-label", on ? "Pause" : "Lecture");
+  el.at.style.left = `${clamp(P.cue / (P.dur || 1), 0, 1) * 100}%`; el.at.hidden = !["track", "result"].includes(P.kind); el.box.classList.toggle("wait", P.kind === "result" && P.wait);
 }
 
 /* ------------------------------------------------------------------ onde d'ensemble */
 const gridOf = () => P.cues.find((c) => c.kind === "grid"), shown = () => P.cues.filter((c) => c.kind !== "grid");
 /* Les passages chantés de ce qui joue (un morceau, ou tout un mix). */
 const sungNow = () => (P.kind === "track" ? passages(track(P.uid)) : P.voice || []);
+/* L'onde d'un son qu'on ne peut pas lire nous-mêmes (YouTube) : des barres égales, sans faire semblant. */
+function plainWave(x, W, H, d) { x.fillStyle = palette().rest; const w = Math.max(1, Math.round(2 * d)), hh = Math.round(H * 0.16); for (let i = 0; i < W; i += w * 2) x.fillRect(i, (H - hh) / 2, w, hh); }
 function paint() {
   if (!el.box || !P.kind) return; if (!waveW) waveW = el.wave.clientWidth;
   const [x, W, H, d] = sharp(el.cv);
   if (P.paintWith) P.paintWith(x, W, H, d, false);
   else if (P.wave) drawWave(x, P.wave, W, H, { bar: Math.max(1, Math.round(d)), b: P.dur / P.wave.hop });
-  else { x.fillStyle = palette().rest; for (let i = 0; i < W; i += 4 * d) x.fillRect(i, H / 2 - d, 2 * d, 2 * d); }
+  else plainWave(x, W, H, d);
   const cues = shown(), D = P.dur || 1, pc = (s) => `${(s / D) * 100}%`;
   fill(el.marks, cues.map((c, i) => h("button.p-cue", { style: { left: pc(c.pos), "--c": c.color }, "aria-label": c.name, "data-tip": `${c.name} · ${time(c.pos)}${i < 8 ? ` · touche ${i + 1}` : ""}`, onclick: (e) => { e.stopPropagation(); seek(c.pos); resume(); }, onpointerdown: (e) => e.stopPropagation(), oncontextmenu: (e) => { e.preventDefault(); e.stopPropagation(); cueMenu(e, c); } })));
   const sec = cues.filter((c) => c.kind !== "rb");
@@ -178,7 +213,7 @@ function ride() {
   sync(true);
 }
 function sync(force) {
-  const on = P.playing && audio.readyState > 2 && !audio.seeking; let t = P.pos * 1000; if (!on && P.big && deckW) { const k = ((deckW / span()) * (devicePixelRatio || 1)) / 1000; t = Math.round(t * k) / k; }      // à l'arrêt : pile sur un pixel, donc net
+  const on = P.playing && media.readyState > 2 && !media.seeking && !P.wait; let t = P.pos * 1000; if (!on && P.big && deckW) { const k = ((deckW / span()) * (devicePixelRatio || 1)) / 1000; t = Math.round(t * k) / k; }      // à l'arrêt : pile sur un pixel, donc net
   for (const a of moves) { if (force || Math.abs(a.currentTime - t) > 28) a.currentTime = t; if (on !== (a.playState === "running")) on ? a.play() : a.pause(); }
 }
 
@@ -234,7 +269,7 @@ export const jumpCue = (n) => { const c = shown()[n]; if (c) { seek(c.pos); resu
 /* Vingt fois par seconde pendant la lecture : les chiffres, les temps, le niveau. En pause, plus rien ne travaille. */
 let waveW = 0, lastT = -1, lastS = -1, lastB = -2, lv = [0, 0], lq = [-1, -1], timer = 0;
 function tick(force) {
-  if (!P.kind || !el.box) return; const pos = P.pos, D = P.dur || audio.duration || 1, s = Math.floor(pos), t = lively() ? Math.floor(pos * 10) : s;
+  if (!P.kind || !el.box) return; const pos = P.pos, D = P.dur || media.duration || 1, s = Math.floor(pos), t = lively() ? Math.floor(pos * 10) : s;
   if (force || t !== lastT) { lastT = t; el.tenth.textContent = lively() ? "." + (t % 10) : ""; if (force || s !== lastS) { lastS = s; el.now.textContent = time(s); el.left.textContent = "−" + time(Math.max(0, D - pos)); el.wave.setAttribute("aria-valuetext", time(s)); bus.emit("time", pos); } }
   const g = gridOf(); if (g?.bpm) { const n = Math.floor(((pos - g.pos) * g.bpm) / 60 + 0.05) + g.beat - 1, b = ((n % 4) + 4) % 4; if (b !== lastB) { lastB = b; el.beats.dataset.b = b; } }
   sync(force); if (P.big) deck(); bus.emit("frame", force); if (force) lights(); if (P.end && pos >= P.end) { P.end = 0; pause(); }
@@ -249,12 +284,17 @@ function loop() {
   const live = ears.length > 0 && lively() && meter(); if (on || live) timer = setTimeout(loop, 50);
 }
 const wake = () => { if (!timer) timer = setTimeout(loop, 0); };
-audio.addEventListener("loadedmetadata", () => { if (pendingSeek != null) { audio.currentTime = pendingSeek; pendingSeek = null; } const was = P.dur; if (audio.duration && isFinite(audio.duration)) P.dur = audio.duration; if (Math.abs(P.dur - was) > 0.2) paint(); else tick(true); });
-for (const ev of ["play", "pause", "ended"]) audio.addEventListener(ev, () => { document.documentElement.classList.toggle("is-playing", P.playing); lights(); wake(); tick(true); bus.emit("playstate", P); outside(); });
-audio.addEventListener("timeupdate", () => { if (P.parts) outside(); });
-for (const ev of ["seeked", "playing", "waiting"]) audio.addEventListener(ev, () => sync(true));
+/* Les mêmes réactions, que le son vienne de l'appli ou d'un site. */
+function follow(m) {
+  const on = (ev, f) => m.addEventListener(ev, () => m === media && f());
+  for (const ev of ["loadedmetadata", "durationchange"]) on(ev, () => { if (pendingSeek != null) { m.currentTime = pendingSeek; pendingSeek = null; } const was = P.dur; if (m.duration && isFinite(m.duration)) P.dur = m.duration; if (Math.abs(P.dur - was) > 0.2) paint(); else tick(true); });
+  for (const ev of ["play", "pause", "ended"]) on(ev, () => { if (ev !== "play") P.wait = false; document.documentElement.classList.toggle("is-playing", P.playing); lights(); wake(); tick(true); bus.emit("playstate", P); if (P.kind === "result") hear.said(); outside(); });
+  on("timeupdate", () => { if (P.parts) outside(); });
+  for (const ev of ["seeked", "playing", "waiting"]) on(ev, () => { if (P.kind === "result" && ev !== "seeked") { P.wait = ev === "waiting"; lights(); if (!P.wait) hear.said(); } sync(true); });
+}
+follow(audio);
 audio.addEventListener("ended", () => { if (P.kind === "track") step(1); });
-audio.addEventListener("error", () => { if (!audio.getAttribute("src")) return; const w = S.work || {}; toast(w.away?.length || w.lib ? "Lecture impossible : son disque n’est pas branché." : "Lecture impossible : le fichier a peut-être été déplacé.", "error"); if (!w.away?.length && !w.lib) api("look", {}, { quiet: true }).catch(() => {}); });
+audio.addEventListener("error", () => { if (!audio.getAttribute("src") || media !== audio) return; if (P.kind === "result") return hear.noSound(); const w = S.work || {}; toast(w.away?.length || w.lib ? "Lecture impossible : son disque n’est pas branché." : "Lecture impossible : le fichier a peut-être été déplacé.", "error"); if (!w.away?.length && !w.lib) api("look", {}, { quiet: true }).catch(() => {}); });
 bus.on("tracks", (ids) => { if (P.uid && ids.has(P.uid)) { const t = track(P.uid); if (!t) return close(); P.title = t.title || t.file; P.artist = t.artist; const v = t.vs; build(); outside(); if (v !== P.vs) { P.vs = v; paint(); } } });
 bus.on("library", () => { if (P.uid < 0 && !track(P.uid)) close(); });
 bus.on("palette", () => { waveW = deckW = 0; strip.sig = ""; paint(); });

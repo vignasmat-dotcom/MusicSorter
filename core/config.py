@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 APP_NAME = "MusicSorter"
-VERSION = "6.9.0"
+VERSION = "7.0.0"
 SETTINGS_VERSION = 9
 ACCENT = "#1f93ff"                      # bleu des voyants, couleur de départ
 CUE_KINDS = ("intro", "break", "build", "drop", "outro")   # voir core/structure.py
@@ -183,7 +183,9 @@ class Settings:
     spotify_id: str = ""
     spotify_secret: str = ""
     use_musicbrainz: bool = True
+    check_sound: bool = True            # compare le son de tes fichiers aux extraits des sites
     acoustid_key: str = ""
+    audd_token: str = ""
     lastfm_key: str = ""
     contact_email: str = ""
     use_discogs: bool = True

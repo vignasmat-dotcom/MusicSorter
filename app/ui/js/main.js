@@ -102,7 +102,7 @@ addEventListener("keydown", (e) => {
   if (mod && e.key.toLowerCase() === "f") { e.preventDefault(); (PAGES[S.page].mod.focusSearch || (() => { go("biblio"); biblio.focusSearch(); }))(); return; }
   if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); if (!e.repeat) save(); return; }
   if (typing || $("dialog[open]")) return;
-  if (e.key === " ") { e.preventDefault(); if (e.target.closest("button")) e.target.blur(); hearing() ? hear.toggle() : player.toggle(); return; }
+  if (e.key === " ") { e.preventDefault(); if (e.target.closest("button")) e.target.blur(); player.toggle(); return; }
   if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); return; }
   if (mod || e.altKey) return;
   if (e.key === "ArrowLeft" || e.key === "ArrowRight") { if (hearing()) { e.preventDefault(); return hear.seekBy((e.key === "ArrowRight" ? 1 : -1) * 5); } if (player.P.kind) { e.preventDefault(); player.seek(player.P.pos + (e.key === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 30 : 5)); } return; }

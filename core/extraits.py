@@ -11,7 +11,8 @@ from collections import OrderedDict
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
-KEEP = 12                       # derniers extraits gardés en mémoire (~0,5 Mo chacun)
+KEEP = 40                       # derniers extraits gardés en mémoire (~0,5 Mo chacun)…
+ROOM = 60_000_000               # … sans dépasser 60 Mo (Audius donne le morceau entier)
 _HOSTS = re.compile(r"(?:^|\.)(?:dzcdn\.net|deezer\.com|itunes\.apple\.com|mzstatic\.com|aaplimg\.com|audius\.co)$")
 
 
@@ -45,12 +46,12 @@ class Extraits:
         for url in self._urls(source, id, artist, title, dur):
             if not allowed(url):
                 continue
-            data = self.enricher().http.get_bytes(url, 6_000_000)
+            data = self.enricher().http.get_bytes(url, 40_000_000 if source == "audius" else 6_000_000)
             if data and len(data) > 8000 and self._sound(data):
                 kind = "audio/mp4" if data[4:8] == b"ftyp" else "audio/mpeg"
                 with self.lock:
                     self.kept[key] = (data, kind, time.time())
-                    while len(self.kept) > KEEP:
+                    while len(self.kept) > KEEP or len(self.kept) > 1 and sum(len(v[0]) for v in self.kept.values()) > ROOM:
                         self.kept.popitem(last=False)
                 return data, kind
         return None
@@ -91,6 +92,10 @@ class Extraits:
         enr = self.enricher()
         if source == "apple":                              # (l'adresse elle-même : celles d'Apple ne périment pas)
             yield id
+        if source == "audius":
+            if re.fullmatch(r"\w{2,16}", id):
+                yield f"https://api.audius.co/v1/tracks/{id}/stream?app_name=MusicSorter"
+            return
         if source == "deezer" and id.isdigit():
             js = enr.http.get_json(f"{enr.deezer.BASE}/track/{id}", use_cache=False, now=True)
             if isinstance(js, dict) and js.get("preview"):

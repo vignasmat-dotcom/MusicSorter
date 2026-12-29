@@ -23,7 +23,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SRC = HERE.parent.parent
-CODE = ["app", "core", "musicsorter.py", "cli.py", "styles.json", "README.md"]          # ce qui part chez les gens
+CODE = ["bin", "app", "core", "musicsorter.py", "cli.py", "styles.json", "README.md"]          # ce qui part chez les gens
 UNCHECKED = py_compile.PycInvalidationMode.UNCHECKED_HASH                                  # jamais recompilé sur le PC : démarrage plus rapide
 
 

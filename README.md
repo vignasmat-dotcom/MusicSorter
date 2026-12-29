@@ -1,4 +1,4 @@
-# MusicSorter 6
+# MusicSorter 7
 
 Écoute ta musique, trouve son style, sa tonalité, son tempo et sa pochette, puis range tout :
 **un dossier par style ou un dossier par artiste**, au choix. Et une fois rangée, tu peux la mixer.
@@ -93,8 +93,10 @@ MusicSorter demande d'abord à Deezer, Apple Music et MusicBrainz. Ce qu'ils ne 
 est ensuite cherché en arrière-plan sur **YouTube** et **Audius**, sans compte à créer. Compte environ une minute de plus pour 100 titres introuvables.
 
 - Clique un morceau › **Résultats** : tous les sites ensemble, un filtre par site, et une case pour chercher avec tes propres mots.
-- Écoute un résultat **en entier** : son lecteur s'affiche en bas. Pause, clic sur la forme d'onde pour avancer, résultat précédent ou
-  suivant, volume, et « C'est lui » sans quitter la barre. Échap le ferme. Les Nouveautés et les Versions longues ont le même.
+- Écoute un résultat **en entier** sur la platine du bas, la même que pour tes morceaux : forme d'onde, CUE, avancer, reculer, résultat
+  précédent ou suivant, et « C'est lui » sans la quitter. Le bouton **A/B** passe de ton fichier au résultat, au même endroit du morceau.
+  Échap ferme. Les Nouveautés et les Versions longues passent par la même platine.
+- **Réanalyser** (dans les résultats, ou clic droit sur une sélection) refait tout : son, nom, style, pochette. Il demande avant de toucher à tes corrections.
   Deezer et Apple Music ne donnent que 30 secondes : le morceau complet vient du lecteur officiel de YouTube, qui reste visible dans un
   coin. S'il n'y est pas, l'extrait prend le relais. Le bouton **Entier / Extrait** de la barre garde ton choix.
 - Déjà rangé ? Bibliothèque › À vérifier › **Chercher plus loin**, ou clic droit sur une sélection. Un style précis ne change pas :
@@ -108,12 +110,26 @@ est ensuite cherché en arrière-plan sur **YouTube** et **Audius**, sans compte
 - Rien n'est téléchargé depuis YouTube : une vidéo s'écoute dans son lecteur officiel, dans un coin de la fenêtre.
 - YouTube et Audius se coupent dans Réglages.
 
+### La musique reconnue au son
+
+Deux morceaux peuvent avoir le même titre. MusicSorter compare donc le son de ton fichier à l'extrait de 30 secondes que donnent Deezer,
+Apple Music et Audius, avec la technique de Shazam : les points les plus forts du son, à leur place. Un résultat au même son passe devant,
+un homonyme est écarté, même si le BPM a été un peu changé (± 6 %). Tout se passe sur ton PC, et ça se coupe dans Réglages › Internet.
+
+- Un fichier sans nom (« Piste 01 ») peut être reconnu avec une clé **AcoustID** (gratuite) ou **AudD** (300 recherches offertes, payant
+  ensuite). AudD ne sert que si AcoustID ne trouve pas, 100 fois au plus par analyse, et reçoit 12 secondes du morceau.
+- Shazam lui-même n'est pas ouvert aux logiciels Windows. En cas de doute, fais écouter le morceau à ton téléphone et tape le nom dans les résultats.
+- Un remix pirate ou un mashup n'a souvent d'extrait nulle part : il reste reconnu par son nom, comme avant.
+
 ### Styles reconnus au son
+
 
 Quand internet ne connaît pas un morceau, MusicSorter l'écoute et le compare à ce que tu as déjà rangé. S'il est assez sûr,
 il propose le style avec son pourcentage ; sinon il reste « Inconnu », avec les styles les plus ressemblants à choisir d'un clic.
 Plus ta bibliothèque est grande, mieux ça marche : sa fiabilité, mesurée sur ta musique, s'affiche dans Réglages › Styles et étiquettes.
 Il n'apprend jamais de ses propres suppositions, seulement de tes styles confirmés.
+
+La liste compte plus de 700 styles. Chacun se trouve aussi par ses autres noms : tape « gabber » pour Hardcore, « donk » pour Scouse House.
 
 ### Voix et ambiance
 
@@ -185,7 +201,7 @@ Clic droit sur un morceau : toutes les actions. Clic droit sur la forme d'onde :
 - Pendant une analyse, MusicSorter laisse la priorité aux autres logiciels et garde un ou deux cœurs du processeur libres.
 - Sur un PC un peu juste, les animations s'allègent toutes seules. Tu peux aussi le décider : Réglages › Apparence › Animations.
 - MusicSorter marche sur ton PC : seuls le titre et l'artiste sont envoyés à Deezer, Apple, MusicBrainz, YouTube et Audius (et Spotify,
-  Discogs, Last.fm ou AcoustID si tu ajoutes une clé) pour trouver les infos.
+  Discogs ou Last.fm si tu ajoutes une clé) pour trouver les infos. AcoustID reçoit une empreinte, AudD 12 secondes de son, et seulement avec ta clé.
 - Un souci ? Outils › Journal, ou le fichier `erreurs.log` dans le dossier des réglages.
 - Tes réglages sont dans `%APPDATA%\MusicSorter` (Réglages › Avancé › Dossier des réglages).
 
@@ -199,6 +215,7 @@ python musicsorter.py --help
 Polices : Saira et Instrument Sans (licence libre OFL, voir `app/ui/fonts/LICENCES.txt`).
 Reconnaissance au son : réseau Discogs-EffNet du Music Technology Group, Universitat Pompeu Fabra (usage non commercial,
 voir `core/oreille-LICENCE.txt`). Sans le fichier `core/oreille.npz`, tout le reste marche (sans style au son, voix ni ambiance précise).
+Empreintes AcoustID : `bin/fpcalc.exe` de Chromaprint 1.5.1, non modifié (LGPL, voir `bin/LICENCE-fpcalc.txt`).
 
 ## Fabriquer l'installateur et publier
 

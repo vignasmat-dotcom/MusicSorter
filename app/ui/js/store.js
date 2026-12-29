@@ -38,7 +38,8 @@ export const keyColor = (cam) => { const m = /^(\d+)([AB])$/.exec(cam || ""); re
 /* Ordre des styles choisi par l'utilisateur, puis alphabétique. */
 export function styleRank() {
   const r = new Map((S.settings.style_order || []).map((s, i) => [s, i]));
-  return (s) => (r.has(s) ? r.get(s) : 100000);
+  const of = (s) => { for (let f = s, i = 0; i < 4; i++) { if (r.has(f)) return r.get(f) + (i && 0.5); const up = S.families[f]; if (!up || up === f) break; f = up; } return 100000; };       // (un style jamais classé suit sa famille)
+  return of;
 }
 export const byStyle = () => { const r = styleRank(); return (a, b) => r(a) - r(b) || cmpText(a, b); };
 
@@ -98,6 +99,7 @@ const H = {
   rules({ items }) { S.info.rules = items; bus.emit("rules"); }, packs({ items }) { bus.emit("packs", items); }, longs(e) { bus.emit("longs", e); }, edges(e) { bus.emit("edges", e); },
   job(j) { if (j.state === "run") S.jobs.set(j.id, j); else S.jobs.delete(j.id); bus.emit("job", j); },
   log(e) { S.logs.push(e); if (S.logs.length > 1500) S.logs.splice(0, 300); bus.emit("log", e); },
+  results(e) { bus.emit("results", e); }, redone(e) { bus.emit("redone", e); },
   news({ items, artists, last }) { S.news = items; S.newsArtists = artists; S.newsLast = last || S.newsLast; bus.emit("news"); },
   update({ update }) { S.info.update = update; bus.emit("update"); }, quit() { bus.emit("quit"); },
   toast(e) { bus.emit("toast", e); }, applied(e) { bus.emit("applied", e); }, dropped(e) { bus.emit("dropped", e); },
@@ -113,7 +115,7 @@ export function connect() {
 }
 export async function refresh() {
   const d = await api("state");
-  Object.assign(S, { settings: d.settings, styles: d.styles, families: d.families, broad: new Set(d.broad), source: d.source, playlists: d.playlists, info: d, logs: d.logs || [], work: d.work || {}, ready: true });
+  Object.assign(S, { settings: d.settings, styles: d.styles, also: d.also || {}, families: d.families, broad: new Set(d.broad), source: d.source, playlists: d.playlists, info: d, logs: d.logs || [], work: d.work || {}, ready: true });
   ui = { ...d.ui, ...late };
   S.tracks = new Map(d.tracks.map((t) => [t.uid, t])); S.order = d.tracks.map((t) => t.uid);
   S.lib = new Map(d.library.map((t) => [t.uid, t])); S.libOrder = d.library.map((t) => t.uid);
