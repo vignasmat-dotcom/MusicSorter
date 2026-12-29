@@ -78,7 +78,7 @@ function listen(at = 0, stopAt = 0) {
   const p = M.plan; if (!p) return;
   const w = tl.waves; api("mix.warm", { id: p.id, pos: at }, { quiet: true }).catch(() => {});
   playUrl({ kind: "mix", id: p.id, src: `/mix/${p.id}.wav`, dur: p.duration, title: mixName(), artist: p.clips.map((c) => c.artist).filter((x, i, a) => a.indexOf(x) === i).slice(0, 5).join(", "), at, stopAt, cover: p.clips[0] && track(p.clips[0].uid)?.cv ? `/cover/${p.clips[0].uid}?s=256&v=${track(p.clips[0].uid).cv}` : "",
-    voice: p.clips.flatMap((c) => c.voice || []), paintWith: (x, W, H, d, dim) => drawAll(x, p, w, W, H, d, dim), cues: p.clips.slice(1).map((c) => ({ kind: "rb", pos: c.start, name: `${c.artist} – ${c.title}`, color: /^#/.test(styleColor(c.genre)) ? styleColor(c.genre) : "#ff7a1a" })) });
+    parts: p.clips.map((c) => ({ start: c.start, uid: c.uid, title: c.title, artist: c.artist })), voice: p.clips.flatMap((c) => c.voice || []), paintWith: (x, W, H, d, dim) => drawAll(x, p, w, W, H, d, dim), cues: p.clips.slice(1).map((c) => ({ kind: "rb", pos: c.start, name: `${c.artist} – ${c.title}`, color: /^#/.test(styleColor(c.genre)) ? styleColor(c.genre) : "#ff7a1a" })) });
 }
 /* Une transition : quelques mesures avant, jusqu'à ce que le nouveau morceau soit installé. */
 function hear(i) { const t = M.plan?.transitions[i]; if (!t) return; const bar = M.plan.clips[i].barLen, a = Math.max(0, t.start - 4 * bar), b = Math.min(M.plan.duration, t.end + 8 * bar); if (M.plan.clips.length > 2 || M.plan.duration > 240) tl.focus(t.start, t.end); listen(a, b); }

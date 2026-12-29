@@ -72,6 +72,12 @@ Double-clique un morceau : il joue en bas, avec sa forme d'onde en trois couleur
   16 temps, et un pad par repère (A à H). Un pad vide pose un repère à cet endroit.
 - La couleur des voyants, le fond noir ou clair et les animations se choisissent dans Réglages › Apparence.
 
+### Ce qui joue, dans Windows
+
+Titre, artiste, album et pochette sont transmis à Windows. Ils s'affichent avec le volume et sur l'écran de verrouillage, et dans les logiciels
+qui lisent ces infos, comme les fonds d'écran **Wallpaper Engine** à « intégration multimédia » (à activer dans ses réglages, onglet Général).
+Pendant un mix, c'est le morceau du moment qui est annoncé. Les touches multimédias du clavier commandent le lecteur.
+
 ### Mes règles
 
 Réglages › Mes règles, ou clic droit sur un morceau › « Faire une règle… ». Une règle se lit comme une phrase :

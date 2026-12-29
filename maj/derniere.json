@@ -1,28 +1,28 @@
 {
  "app": "MusicSorter",
- "version": "6.7.1",
+ "version": "6.8.0",
  "date": "2026-12-29",
  "moteur": 1,
- "fichier": "MusicSorter-6.7.1.msmaj",
- "taille": 6405444,
- "sha256": "c0b5a2d50f82679f56c4cf1deed23694674fbceaa1afc37b0d4d11e2490e0522",
+ "fichier": "MusicSorter-6.8.0.msmaj",
+ "taille": 6408639,
+ "sha256": "dadb674de363a8b4661d0d553f1befdf67a23b697c59303b79348250b9eab4eb",
  "nouveautes": {
-  "titre": "Les nouveautés arrivent maintenant toutes seules.",
+  "titre": "Ce que tu écoutes s’affiche aussi en dehors de MusicSorter.",
   "points": [
    [
-    "sync",
-    "Plus rien à télécharger",
-    "MusicSorter regarde s’il y a du nouveau au démarrage, puis toutes les 4 heures."
+    "wave",
+    "Fonds d’écran Wallpaper Engine",
+    "Titre, artiste et pochette s’affichent sur ceux qui montrent la musique en cours."
    ],
    [
-    "dl",
-    "Un bouton « Mise à jour »",
-    "Il apparaît en bas à gauche quand une version est prête. Tu redémarres quand tu veux."
+    "disc",
+    "Dans les commandes de Windows",
+    "Le morceau apparaît à côté du volume. Sans pochette, une image à la couleur de son style."
    ],
    [
-    "undo",
-    "Toujours réversible",
-    "Réglages › Mises à jour remet la version d’avant, ou coupe le téléchargement automatique."
+    "next",
+    "Touches du clavier",
+    "Lecture, pause, suivant et précédent marchent même quand MusicSorter est derrière."
    ]
   ]
  },

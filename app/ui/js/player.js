@@ -6,6 +6,7 @@ import { loadWave, drawWave, sharp, palette, Strip } from "./wave.js";
 import { cover, platter } from "./parts.js";
 import { passages } from "./sons.js";
 import { stopPreview } from "./hear.js";
+import { announce } from "./encours.js";
 export { preview, previewing, previewPart, stopPreview } from "./hear.js";
 
 const audio = new Audio();
@@ -40,17 +41,24 @@ export async function play(uid, { at = 0, queue, stopAt = 0 } = {}) {
   paint();
 }
 /* Autre son : un mix, un aperçu de mashup. draw : dessin de sa forme d'onde. */
-export function playUrl({ kind, id, src, dur, title, artist, at = 0, stopAt = 0, cover: cv, paintWith, cues = [], voice = [] }) {
+export function playUrl({ kind, id, src, dur, title, artist, at = 0, stopAt = 0, cover: cv, paintWith, cues = [], voice = [], parts = null }) {
   if (P.kind === kind && P.id === id) { P.end = stopAt; seek(at); resume(); return; }
   Object.assign(P, { cues, voice, end: stopAt, cue: 0 });
-  open({ kind, uid: 0, id, src, dur, title, artist, at, cv, paintWith });
+  open({ kind, uid: 0, id, src, dur, title, artist, at, cv, paintWith, parts });
 }
-function open({ kind, uid, id, src, dur, title, artist, at, cv, paintWith }) {
+function open({ kind, uid, id, src, dur, title, artist, at, cv, paintWith, parts = null }) {
   stopPreview();
-  Object.assign(P, { kind, uid, id: id ?? uid, dur, title, artist, wave: null, coverSrc: cv, paintWith });
+  Object.assign(P, { kind, uid, id: id ?? uid, dur, title, artist, wave: null, coverSrc: cv, paintWith, parts });
   audio.src = src; pendingSeek = at || null;
   audio.volume = volume(); wire(); build(); resume();
-  bus.emit("playing", P);
+  bus.emit("playing", P); outside();
+}
+/* Annoncé à Windows. Dans un mix : le morceau qu'on entend, pas le nom du mix. */
+const cmd = { play: () => resume(), pause: () => pause(), step: (d) => step(d), jump: (d) => seek(P.pos + d), seek: (s) => seek(s) };
+function outside() {
+  if (!P.kind) return announce("deck", null);
+  const c = P.parts?.reduce((a, x) => (P.pos >= x.start ? x : a), P.parts[0]), t = track(c ? c.uid : P.uid), art = t?.cv ? `/cover/${t.uid}?s=512&v=${t.cv}` : c ? "" : (P.coverSrc || "").replace("s=256", "s=512");
+  announce("deck", { title: c?.title || P.title, artist: c?.artist || P.artist, album: t?.album || "", cover: art, color: t ? styleColor(t.genre) : "", playing: P.playing, cmd });
 }
 export function resume() { stopPreview(); wire(); audio.play().catch((e) => { if (!["AbortError", "NotAllowedError", "NotSupportedError"].includes(e.name)) toast("Ce fichier ne peut pas être lu.", "error"); }); }
 export const pause = () => audio.pause();
@@ -64,7 +72,7 @@ export function step(d) {
   const i = q.indexOf(P.uid), n = q[i + d];
   if (n) play(n); else if (d < 0) seek(0);
 }
-export function close() { audio.pause(); audio.removeAttribute("src"); audio.load(); P.kind = ""; P.uid = 0; P.big = false; document.documentElement.classList.remove("has-player", "deck-open"); bus.emit("playing", P); }
+export function close() { audio.pause(); audio.removeAttribute("src"); audio.load(); P.kind = ""; P.uid = 0; P.big = false; document.documentElement.classList.remove("has-player", "deck-open"); bus.emit("playing", P); outside(); }
 /* Avant un rangement : on lâche les fichiers (Windows ne déplace pas un fichier ouvert). */
 export function release() { if (P.kind === "track") close(); }
 export const volume = () => clamp(+memo.get("vol", 0.85) || 0, 0, 1);
@@ -242,11 +250,12 @@ function loop() {
 }
 const wake = () => { if (!timer) timer = setTimeout(loop, 0); };
 audio.addEventListener("loadedmetadata", () => { if (pendingSeek != null) { audio.currentTime = pendingSeek; pendingSeek = null; } const was = P.dur; if (audio.duration && isFinite(audio.duration)) P.dur = audio.duration; if (Math.abs(P.dur - was) > 0.2) paint(); else tick(true); });
-for (const ev of ["play", "pause", "ended"]) audio.addEventListener(ev, () => { document.documentElement.classList.toggle("is-playing", P.playing); lights(); wake(); tick(true); bus.emit("playstate", P); });
+for (const ev of ["play", "pause", "ended"]) audio.addEventListener(ev, () => { document.documentElement.classList.toggle("is-playing", P.playing); lights(); wake(); tick(true); bus.emit("playstate", P); outside(); });
+audio.addEventListener("timeupdate", () => { if (P.parts) outside(); });
 for (const ev of ["seeked", "playing", "waiting"]) audio.addEventListener(ev, () => sync(true));
 audio.addEventListener("ended", () => { if (P.kind === "track") step(1); });
 audio.addEventListener("error", () => { if (!audio.getAttribute("src")) return; const w = S.work || {}; toast(w.away?.length || w.lib ? "Lecture impossible : son disque n’est pas branché." : "Lecture impossible : le fichier a peut-être été déplacé.", "error"); if (!w.away?.length && !w.lib) api("look", {}, { quiet: true }).catch(() => {}); });
-bus.on("tracks", (ids) => { if (P.uid && ids.has(P.uid)) { const t = track(P.uid); if (!t) return close(); P.title = t.title || t.file; P.artist = t.artist; const v = t.vs; build(); if (v !== P.vs) { P.vs = v; paint(); } } });
+bus.on("tracks", (ids) => { if (P.uid && ids.has(P.uid)) { const t = track(P.uid); if (!t) return close(); P.title = t.title || t.file; P.artist = t.artist; const v = t.vs; build(); outside(); if (v !== P.vs) { P.vs = v; paint(); } } });
 bus.on("library", () => { if (P.uid < 0 && !track(P.uid)) close(); });
 bus.on("palette", () => { waveW = deckW = 0; strip.sig = ""; paint(); });
 export const redraw = () => paint();

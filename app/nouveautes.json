@@ -1,4 +1,24 @@
 {
+ "6.8.0": {
+  "titre": "Ce que tu écoutes s’affiche aussi en dehors de MusicSorter.",
+  "points": [
+   [
+    "wave",
+    "Fonds d’écran Wallpaper Engine",
+    "Titre, artiste et pochette s’affichent sur ceux qui montrent la musique en cours."
+   ],
+   [
+    "disc",
+    "Dans les commandes de Windows",
+    "Le morceau apparaît à côté du volume. Sans pochette, une image à la couleur de son style."
+   ],
+   [
+    "next",
+    "Touches du clavier",
+    "Lecture, pause, suivant et précédent marchent même quand MusicSorter est derrière."
+   ]
+  ]
+ },
  "6.7.1": {
   "titre": "Les nouveautés arrivent maintenant toutes seules.",
   "points": [

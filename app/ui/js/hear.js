@@ -6,12 +6,16 @@ import { $, h, add, fill, icon, api, act, bus, time, clamp, raf } from "./lib.js
 import { drawWave, fetchWave, loadWave, sharp } from "./wave.js";
 import { S, memo, track } from "./store.js";
 import { pause, volume, setVolume } from "./player.js";
+import { announce } from "./encours.js";
 
 const son = new Audio(); son.preload = "auto";
 const TUBE = "https://www.youtube-nocookie.com", SPOT = "https://open.spotify.com";
 const NAMES = { iTunes: "Apple Music" }, kindOf = (url) => (url.startsWith("yt:") ? "yt" : url.startsWith("sp:") ? "sp" : "son");
 let X = null, el = null, frame = null, tick = 0, turn = 0;
-const said = () => bus.emit("preview", previewing());
+const said = () => { bus.emit("preview", previewing()); outside(); };
+/* Annoncé à Windows, comme les morceaux de la platine. */
+const orders = { play: () => X && !X.playing && toggle(), pause: () => X?.playing && toggle(), step: (d) => step(d), jump: (d) => seekBy(d), seek: (s) => seekTo(s) };
+const outside = () => announce("son", X && { title: X.item.title || "Extrait", artist: X.item.artist || "", album: "", cover: X.item.cover || "", color: "", playing: X.playing, cmd: orders });
 
 export const hearing = () => !!X;                                          // la barre est là, en lecture ou en pause
 export const previewing = () => (X?.playing ? X.item.url : "");
