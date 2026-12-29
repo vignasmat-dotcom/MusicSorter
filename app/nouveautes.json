@@ -1,4 +1,24 @@
 {
+ "6.9.0": {
+  "titre": "Retro House est là, avec d’autres styles qui manquaient.",
+  "points": [
+   [
+    "tag",
+    "Retro House",
+    "Reconnu dans les étiquettes, les titres, les dossiers, les compilations et chez les artistes de l’époque Bonzai."
+   ],
+   [
+    "plus",
+    "38 autres styles",
+    "New Beat, Hardtek, Raggatek, Makina, Dream House, Italodance, Tekstyle, Rave, Hip House…"
+   ],
+   [
+    "swap",
+    "Déjà rangés ?",
+    "S’il y en a dans House ou Trance, la Bibliothèque te propose de les déplacer."
+   ]
+  ]
+ },
  "6.8.0": {
   "titre": "Ce que tu écoutes s’affiche aussi en dehors de MusicSorter.",
   "points": [

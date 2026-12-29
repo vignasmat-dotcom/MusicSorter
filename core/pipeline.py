@@ -1254,6 +1254,31 @@ def title_hint(t: Track, mapper: GenreMapper) -> str | None:
     return None
 
 
+def fresh_style(t: Track, mapper: GenreMapper) -> tuple[str, str]:
+    """Un style arrivé avec une nouvelle version irait-il mieux à ce morceau déjà classé ? (style, pourquoi) ou ("", "").
+    Avant l'arrivée de « Retro House », un morceau étiqueté ainsi partait dans House."""
+    if not mapper.fresh or t.genre in mapper.fresh or learn.get().track_style(t.artist, t.title):
+        return "", ""                                 # (ce que tu as choisi toi-même ne se discute pas)
+
+    def fits(st: str | None) -> bool:
+        return bool(st) and st in mapper.fresh and (t.genre in mapper.covers.get(st, ()) or mapper.akin(st, t.genre) or mapper.is_generic(t.genre))
+    for raw in (t.genre_raw, t.existing.get("rb_genre"), t.existing.get("genre")):
+        for piece in GenreMapper._pieces(raw or ""):
+            st = mapper.canonical(piece)
+            if fits(st):
+                return st, f"étiqueté « {piece} »"
+    st = title_hint(t, mapper)
+    if fits(st):
+        return st, "écrit dans le titre"
+    st = mapper.keyword_style(t.album or "")
+    if fits(st):
+        return st, f"album « {t.album} »"
+    st, w = artist_hint(t, mapper, [(t.genre, 1.0, True)])
+    if fits(st) and w >= G.W_ARTIST_LIST:
+        return st, "artiste connu pour ce style"
+    return "", ""
+
+
 def hard_tempo_check(t: Track, s: Settings, mapper: GenreMapper, cands) -> bool:
     """Un « hardstyle » à 200 BPM n'en est pas : c'est de l'uptempo, du frenchcore ou du hardcore
     (souvent rangé dans le même dossier). Un BPM de 100 en hardstyle est un 200 mesuré à moitié."""

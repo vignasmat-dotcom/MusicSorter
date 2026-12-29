@@ -260,6 +260,7 @@ class Reprise:
                 self.toast(f"Le rangement avait été coupé : {n} déjà rangé(s), il en reste {ready}. Clique sur Ranger pour finir.", "info")
         self.look(force=True)
         if self.tracks and not self.busy():
+            self._fresh_styles()
             self.replan()
             if not self._away_roots():
                 self._quiet_work()

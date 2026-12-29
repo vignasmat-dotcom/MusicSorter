@@ -1,5 +1,5 @@
 {
-  "_aide": "Liste des styles musicaux : chaque style (à gauche) donne le nom du dossier ; « alias » liste les noms trouvés dans les tags, rekordbox, Beatport, Deezer, Discogs, MusicBrainz ou Last.fm qui y mènent (majuscules et accents ignorés). « parent » indique le style plus large (Hard Techno → Techno) : quand plusieurs sources se contredisent, le style le plus précis l'emporte. « couleur » sert pour la couleur rekordbox « selon le style ». Les « generiques » ne servent que si aucun style précis n'est trouvé. « famille » : style plus large dont il reprend les voix quand une source ne fait pas la différence (Rawstyle reprend les voix « Hardstyle » de Discogs ou iTunes) ; chaque style garde quand même son propre dossier. « artistes » : artistes connus pour ce style (indice utilisé seulement si le tempo ou une autre source va dans le même sens). « bpm » : [min, max] habituels.",
+  "_aide": "Liste des styles musicaux : chaque style (à gauche) donne le nom du dossier ; « alias » liste les noms trouvés dans les tags, rekordbox, Beatport, Deezer, Discogs, MusicBrainz ou Last.fm qui y mènent (majuscules et accents ignorés). « parent » indique le style plus large (Hard Techno → Techno) : quand plusieurs sources se contredisent, le style le plus précis l'emporte. « couleur » sert pour la couleur rekordbox « selon le style ». Les « generiques » ne servent que si aucun style précis n'est trouvé. « famille » : style plus large dont il reprend les voix quand une source ne fait pas la différence (Rawstyle reprend les voix « Hardstyle » de Discogs ou iTunes) ; chaque style garde quand même son propre dossier. « artistes » : artistes connus pour ce style (indice utilisé seulement si le tempo ou une autre source va dans le même sens). « bpm » : [min, max] habituels. « recouvre » : pour un style que les sites ne connaissent pas (Retro House, très belge) : dès qu'il est cité quelque part (tag, titre, dossier, compilation, artiste connu), il prend les voix de ces styles-là. Un alias qui commence par « = » ne compte que si c'est tout le tag. « depuis » : version de MusicSorter où le style est arrivé.",
   "garder_styles_inconnus": true,
   "styles": {
     "House": {
@@ -7,9 +7,15 @@
       "couleur": "Jaune"
     },
     "Tech House": {
-      "alias": ["tech house", "techhouse", "tech-house", "minimal tech house", "tech house techno", "tech house music"],
+      "alias": ["tech house", "techhouse", "tech-house", "minimal tech house", "tech house techno", "tech house music", "tek house"],
       "parent": "House",
       "couleur": "Orange"
+    },
+    "Latin Tech": {
+      "alias": ["latin tech", "latin tech house"],
+      "famille": "Tech House",
+      "bpm": [124, 132],
+      "depuis": "6.9"
     },
     "Deep House": {
       "alias": ["deep house", "deephouse", "nu deep", "deep vocal house", "deep house music"],
@@ -76,6 +82,12 @@
       "parent": "House",
       "couleur": "Bleu"
     },
+    "Future Bounce": {
+      "alias": ["future bounce"],
+      "famille": "Future House",
+      "bpm": [124, 130],
+      "depuis": "6.9"
+    },
     "Funky House": {
       "alias": ["funky house", "funky vocal house"],
       "famille": "House",
@@ -137,6 +149,12 @@
       "couleur": "Rouge",
       "bpm": [140, 150]
     },
+    "Pumping House": {
+      "alias": ["pumping house", "pumpin house", "poky", "poky house"],
+      "famille": "Hard House",
+      "bpm": [135, 150],
+      "depuis": "6.9"
+    },
     "Scouse House": {
       "alias": ["scouse house", "donk"],
       "famille": "House",
@@ -162,6 +180,38 @@
       "alias": ["stutter house"],
       "famille": "House",
       "bpm": [118, 128]
+    },
+    "Retro House": {
+      "alias": ["retro house", "house retro", "retro house classics", "retro house music", "belgian retro", "belgian retro house", "belgian house classics", "retro classics", "retro trance", "=retro"],
+      "famille": "House",
+      "bpm": [120, 150],
+      "recouvre": ["House", "Chicago House", "Acid House", "Piano House", "Garage House", "Tribal House", "Hard House", "Progressive House", "Electro House", "Funky House", "Deep House", "Techno", "Acid Techno", "Detroit Techno", "Hard Techno", "Trance", "Hard Trance", "Progressive Trance", "Vocal Trance", "Uplifting Trance", "Euro Trance", "Acid Trance", "Tech Trance", "Dream House", "Rave", "Eurodance"],
+      "artistes": ["Cherrymoon Trax", "Cherry Moon Trax", "Jones & Stephenson", "Zolex", "Bonzai All Stars", "Blue Alphabet", "DJ One Finger", "Innertales", "Age of Love", "Toxic Two", "Grooveyard", "Out of Grace", "R.O.O.S.", "D-Devils", "The Ultimate Seduction", "Retro Junky", "Real Retro Maniacz"],
+      "depuis": "6.9"
+    },
+    "Hip House": {
+      "alias": ["hip house"],
+      "famille": "House",
+      "bpm": [115, 130],
+      "depuis": "6.9"
+    },
+    "Speed House": {
+      "alias": ["speed house"],
+      "famille": "House",
+      "bpm": [140, 170],
+      "depuis": "6.9"
+    },
+    "Ambient House": {
+      "alias": ["ambient house"],
+      "famille": "House",
+      "bpm": [95, 125],
+      "depuis": "6.9"
+    },
+    "New Beat": {
+      "alias": ["new beat", "newbeat", "belgian new beat"],
+      "couleur": "Jaune",
+      "bpm": [95, 125],
+      "depuis": "6.9"
     },
     "Techno": {
       "alias": ["techno", "berlin techno", "warehouse techno", "techno music"],
@@ -218,6 +268,31 @@
       "famille": "Techno",
       "bpm": [130, 150]
     },
+    "Rave": {
+      "alias": ["rave", "rave music", "oldskool rave", "old skool rave", "old school rave", "neo rave", "techno rave"],
+      "famille": "Techno",
+      "bpm": [130, 165],
+      "depuis": "6.9"
+    },
+    "Hard Bounce": {
+      "alias": ["hard bounce", "hardbounce", "=bounce"],
+      "famille": "Hard Techno",
+      "bpm": [145, 165],
+      "depuis": "6.9"
+    },
+    "Bouncy Techno": {
+      "alias": ["bouncy techno"],
+      "famille": "Techno",
+      "bpm": [155, 180],
+      "depuis": "6.9"
+    },
+    "Hypertechno": {
+      "alias": ["hypertechno", "hyper techno"],
+      "famille": "Techno",
+      "couleur": "Rose",
+      "bpm": [140, 165],
+      "depuis": "6.9"
+    },
     "Minimal & Deep Tech": {
       "alias": ["minimal", "minimal techno", "minimal deep tech", "deep tech", "microhouse", "micro house", "rominimal", "minimal house"],
       "couleur": "Violet"
@@ -226,13 +301,19 @@
       "alias": ["big room", "big room house", "mainstage", "festival progressive", "festival house"],
       "couleur": "Bleu"
     },
+    "Future Rave": {
+      "alias": ["future rave"],
+      "famille": "Big Room",
+      "bpm": [124, 132],
+      "depuis": "6.9"
+    },
     "Melbourne Bounce": {
       "alias": ["melbourne bounce"],
       "famille": "Big Room",
       "bpm": [124, 130]
     },
     "Trance": {
-      "alias": ["trance", "trance main floor", "trance raw deep hypnotic", "dream trance", "trance music"],
+      "alias": ["trance", "trance main floor", "trance raw deep hypnotic", "trance music"],
       "couleur": "Violet"
     },
     "Psytrance": {
@@ -286,10 +367,28 @@
       "couleur": "Rouge",
       "bpm": [140, 155]
     },
+    "Makina": {
+      "alias": ["makina", "bakalao"],
+      "famille": "Hard Trance",
+      "bpm": [145, 185],
+      "depuis": "6.9"
+    },
     "Euro Trance": {
       "alias": ["euro trance", "eurotrance"],
       "famille": "Trance",
       "bpm": [135, 145]
+    },
+    "Dream House": {
+      "alias": ["dream house", "dream trance", "dream progressive"],
+      "famille": "Trance",
+      "bpm": [125, 140],
+      "depuis": "6.9"
+    },
+    "Acid Trance": {
+      "alias": ["acid trance"],
+      "famille": "Trance",
+      "bpm": [130, 150],
+      "depuis": "6.9"
     },
     "Hardstyle": {
       "alias": ["hardstyle", "euphoric hardstyle", "classic hardstyle", "hardstyle euphoric", "melodic hardstyle", "hard dance", "hard dance hardcore", "hardstyle music", "hard style"],
@@ -303,12 +402,24 @@
       "bpm": [145, 170],
       "artistes": ["Warface", "Rebelion", "Radical Redemption", "Malice", "E-Force", "Delete", "Act of Rage", "Vertile", "Rooler", "Regain", "Unresolved", "Mutilator", "Rejecta", "Anderex", "Bloodlust", "Kruelty", "Sickddellz", "The Purge", "Riot Shift", "Aversion", "Imperatorz", "Ncrypta", "Chain Reaction", "Gunz for Hire", "Frequencerz", "B-Front", "Krowdexx", "Dual Damage", "Physika", "Fraw", "Digital Punk", "Crypsis", "Adaro", "Jason Payne", "MVTATE", "D-Attack"]
     },
+    "Early Hardstyle": {
+      "alias": ["early hardstyle", "hardstyle classics", "oldschool hardstyle", "old school hardstyle"],
+      "famille": "Hardstyle",
+      "bpm": [138, 154],
+      "depuis": "6.9"
+    },
     "Jumpstyle": {
       "alias": ["jumpstyle", "jump style", "hardjump", "hard jump", "jumpstyle music"],
       "famille": "Hardstyle",
       "couleur": "Orange",
       "bpm": [135, 155],
       "artistes": ["Jeckyll & Hyde", "Patrick Jumpen"]
+    },
+    "Tekstyle": {
+      "alias": ["tekstyle", "tek style", "tekk style"],
+      "famille": "Jumpstyle",
+      "bpm": [138, 155],
+      "depuis": "6.9"
     },
     "Hardcore": {
       "alias": ["hardcore", "gabber", "gabba", "hardcore techno", "mainstream hardcore", "hardcore music"],
@@ -344,6 +455,18 @@
       "famille": "Hardcore",
       "bpm": [165, 185]
     },
+    "J-Core": {
+      "alias": ["j core", "jcore"],
+      "famille": "Hardcore",
+      "bpm": [160, 220],
+      "depuis": "6.9"
+    },
+    "Freeform Hardcore": {
+      "alias": ["freeform hardcore", "freeform", "trancecore"],
+      "famille": "Happy Hardcore",
+      "bpm": [165, 185],
+      "depuis": "6.9"
+    },
     "Early Hardcore": {
       "alias": ["early hardcore", "oldschool hardcore", "old school hardcore", "early rave"],
       "famille": "Hardcore",
@@ -363,6 +486,36 @@
       "famille": "Hardcore",
       "bpm": [150, 180]
     },
+    "Tekno": {
+      "alias": ["tekno", "freetekno", "free tekno", "free party", "freetek"],
+      "couleur": "Rouge",
+      "bpm": [150, 200],
+      "depuis": "6.9"
+    },
+    "Hardtek": {
+      "alias": ["hardtek", "hard tek", "hardtekno", "hard tekno", "hardtekk", "hard tekk"],
+      "famille": "Tekno",
+      "bpm": [155, 200],
+      "depuis": "6.9"
+    },
+    "Raggatek": {
+      "alias": ["raggatek", "ragga tek", "raggatekno", "ragga tekno"],
+      "famille": "Tekno",
+      "bpm": [160, 195],
+      "depuis": "6.9"
+    },
+    "Tribecore": {
+      "alias": ["tribecore", "tribe core", "tribe tekno", "=tribe"],
+      "famille": "Tekno",
+      "bpm": [160, 200],
+      "depuis": "6.9"
+    },
+    "Acidcore": {
+      "alias": ["acidcore", "acid core"],
+      "famille": "Tekno",
+      "bpm": [155, 200],
+      "depuis": "6.9"
+    },
     "Crossbreed": {
       "alias": ["crossbreed"],
       "famille": "Hardcore",
@@ -381,6 +534,12 @@
       "alias": ["neurofunk", "neuro"],
       "famille": "Drum & Bass",
       "bpm": [165, 180]
+    },
+    "Techstep": {
+      "alias": ["techstep", "tech step"],
+      "famille": "Drum & Bass",
+      "bpm": [165, 180],
+      "depuis": "6.9"
     },
     "Jump Up": {
       "alias": ["jump up"],
@@ -420,6 +579,18 @@
       "alias": ["melodic dubstep"],
       "famille": "Dubstep",
       "bpm": [140, 150]
+    },
+    "Colour Bass": {
+      "alias": ["colour bass", "color bass"],
+      "famille": "Dubstep",
+      "bpm": [140, 150],
+      "depuis": "6.9"
+    },
+    "Chillstep": {
+      "alias": ["chillstep", "chill step"],
+      "famille": "Dubstep",
+      "bpm": [130, 150],
+      "depuis": "6.9"
     },
     "Tearout": {
       "alias": ["tearout"],
@@ -468,6 +639,18 @@
       "alias": ["big beat"],
       "famille": "Breaks & UK Bass",
       "bpm": [110, 140]
+    },
+    "Breakbeat Hardcore": {
+      "alias": ["breakbeat hardcore", "oldskool hardcore", "old skool hardcore", "hardcore breaks", "hardcore breakbeat"],
+      "famille": "Breaks & UK Bass",
+      "bpm": [135, 165],
+      "depuis": "6.9"
+    },
+    "Florida Breaks": {
+      "alias": ["florida breaks"],
+      "famille": "Breaks & UK Bass",
+      "bpm": [125, 142],
+      "depuis": "6.9"
     },
     "Nu Skool Breaks": {
       "alias": ["nu skool breaks", "nu breaks"],
@@ -547,7 +730,7 @@
       "famille": "Expérimental"
     },
     "Synthwave": {
-      "alias": ["synthwave", "retrowave", "outrun"],
+      "alias": ["synthwave", "retrowave", "outrun", "retro wave"],
       "couleur": "Violet"
     },
     "Darksynth": {
@@ -602,6 +785,24 @@
       "couleur": "Rose",
       "bpm": [125, 145]
     },
+    "Italodance": {
+      "alias": ["italodance", "italo dance"],
+      "famille": "Eurodance",
+      "bpm": [120, 145],
+      "depuis": "6.9"
+    },
+    "Lento Violento": {
+      "alias": ["lento violento"],
+      "famille": "Italodance",
+      "bpm": [90, 115],
+      "depuis": "6.9"
+    },
+    "Latin Freestyle": {
+      "alias": ["freestyle music", "electro freestyle", "=freestyle"],
+      "famille": "Dance Pop",
+      "bpm": [105, 130],
+      "depuis": "6.9"
+    },
     "Eurobeat": {
       "alias": ["eurobeat", "para para"],
       "famille": "Dance Pop",
@@ -622,6 +823,12 @@
       "alias": ["moombahton", "moombah"],
       "couleur": "Jaune"
     },
+    "Bubbling": {
+      "alias": ["bubbling"],
+      "famille": "Moombahton",
+      "bpm": [95, 140],
+      "depuis": "6.9"
+    },
     "Moombahcore": {
       "alias": ["moombahcore"],
       "famille": "Moombahton",
@@ -635,6 +842,18 @@
       "alias": ["footwork", "juke", "juke house", "chicago juke"],
       "couleur": "Orange",
       "bpm": [155, 165]
+    },
+    "Miami Bass": {
+      "alias": ["miami bass", "booty bass"],
+      "couleur": "Orange",
+      "bpm": [120, 140],
+      "depuis": "6.9"
+    },
+    "Budots": {
+      "alias": ["budots"],
+      "famille": "Dance Pop",
+      "bpm": [130, 150],
+      "depuis": "6.9"
     },
     "Baile Funk": {
       "alias": ["baile funk", "funk carioca", "brazilian funk", "funk brasileiro", "funk mandelao"],
@@ -655,6 +874,12 @@
     "Downtempo": {
       "alias": ["downtempo"],
       "famille": "Chill & Lo-fi"
+    },
+    "Balearic": {
+      "alias": ["balearic", "balearic beat"],
+      "famille": "Chill & Lo-fi",
+      "bpm": [90, 125],
+      "depuis": "6.9"
     },
     "Trip Hop": {
       "alias": ["trip hop", "trip-hop", "triphop"],
@@ -1009,6 +1234,18 @@
     "Cumbia": {
       "alias": ["cumbia", "cumbia villera", "cumbia sonidera", "nueva cumbia", "chicha"],
       "famille": "Latino"
+    },
+    "Tribal Guarachero": {
+      "alias": ["tribal guarachero", "3ball", "tribal mexicano"],
+      "famille": "Latino",
+      "bpm": [128, 140],
+      "depuis": "6.9"
+    },
+    "RKT": {
+      "alias": ["rkt", "cumbia rkt"],
+      "famille": "Cumbia",
+      "bpm": [90, 112],
+      "depuis": "6.9"
     },
     "Latin Pop": {
       "alias": ["latin pop", "pop latino", "pop latina", "pop en espanol"],

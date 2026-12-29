@@ -110,9 +110,9 @@ class TestHardStyles(TempHome):
         self.assertEqual(m.family_of("Uptempo"), "Hardcore")
 
     def test_style_order_migration(self):
-        self.assertEqual(insert_new_styles(["Tech House", "Hardstyle", "Rap FR"]),
-                         ["Tech House", "Hardstyle", "Rawstyle", "Jumpstyle", "Hardcore", "Uptempo",
-                          "Frenchcore", "Rap FR"])
+        out = insert_new_styles(["Tech House", "Hardstyle", "Rap FR"])
+        old = ["Tech House", "Hardstyle", "Rawstyle", "Jumpstyle", "Hardcore", "Uptempo", "Frenchcore", "Rap FR"]
+        self.assertEqual([x for x in out if x in old], old)               # (les styles arrivés plus tard s'intercalent)
         self.assertEqual(insert_new_styles([]), [])
 
     def test_library_folders_are_not_hints(self):

@@ -159,6 +159,15 @@ async function inverses() {
   top(); fill(els.body, L.length ? h("div.ren", L.map((x) => { const row = h("div.ren-r.inv", h("button.check", { "aria-pressed": "true", "aria-label": "Remettre ce morceau à l’endroit", onclick: (e) => { off.has(x.uid) ? off.delete(x.uid) : off.add(x.uid); e.currentTarget.setAttribute("aria-pressed", String(!off.has(x.uid))); row.classList.toggle("off", off.has(x.uid)); top(); } }, icon("check")), h("span.ren-a", x.was.join(" – ")), icon("right"), field(x, "artist", "Artiste"), field(x, "title", "Titre")); return row; })) : h("div.nothing.tall", icon("check"), h("p", "Rien à corriger.")));
 }
 
+/* ------------------------------------------------------------------ styles ajoutés par une mise à jour */
+async function restyle() {
+  let r; try { r = await api("restyle"); } catch { return go(""); } if (view !== "restyle") return;
+  const L = r.items.map((x) => ({ ...x, t: track(x.uid) })).filter((x) => x.t).sort((a, b) => cmpText(a.to, b.to) || cmpText(a.t.artist, b.t.artist)), off = new Set();
+  const send = (uids, ok) => act(async (e) => { e.currentTarget.disabled = true; release(); const x = await api("restyle.fix", { uids, ok }); if (x.n) toast(`${plural(x.n, "morceau changé", "morceaux changés")} de style`, "ok"); view = ""; bus.emit("goto", { page: "biblio" }); });
+  const top = () => { const n = L.length - off.size; head("Nouveaux styles", L.length ? "Rangés avant que ces styles existent dans MusicSorter. Décoche ceux qui sont bien où ils sont." : "Tout est déjà dans le bon style.", L.length > 0 && h("button.btn", { onclick: send([], L.map((x) => x.uid)) }, "Tout laisser"), n > 0 && h("button.btn.primary", { onclick: (e) => send(L.filter((x) => !off.has(x.uid)).map((x) => x.uid), [...off])(e) }, icon("tag"), `Changer ${num(n)} ${n > 1 ? "styles" : "style"}`)); };
+  top(); fill(els.body, L.length ? h("div.ren", L.map((x) => { const row = h("div.ren-r.sty", h("button.check", { "aria-pressed": "true", "aria-label": "Changer le style de ce morceau", onclick: (e) => { off.has(x.uid) ? off.delete(x.uid) : off.add(x.uid); e.currentTarget.setAttribute("aria-pressed", String(!off.has(x.uid))); row.classList.toggle("off", off.has(x.uid)); top(); } }, icon("check")), h("button.ico.small", { "aria-label": "Écouter", onclick: () => (P.uid === x.uid ? playPause() : play(x.uid)) }, icon("play")), h("span.ren-a", [x.t.artist, x.t.title].filter(Boolean).join(" – ")), h("small.dim", x.why), styleTag(x.t.genre), icon("right"), styleTag(x.to)); return row; })) : h("div.nothing.tall", icon("check"), h("p", "Rien à changer.")));
+}
+
 /* ------------------------------------------------------------------ noms de fichiers */
 let nameMode = "clean";
 async function noms() {
@@ -209,5 +218,5 @@ const line = (e) => { if (!logBox?.isConnected) return; const near = els.body.sc
 const row = (e) => h("p" + (/^⚠|erreur/i.test(e.m || "") ? ".warnc" : ""), h("span.mono.dim", new Date(e.t * 1000).toLocaleTimeString("fr-BE")), h("span", e.m || ""));
 function journal() { head("Journal", "Ce que MusicSorter a fait depuis l’ouverture.", h("button.btn.small", { onclick: act(() => api("open", { folder: "data" })) }, icon("folder"), "Dossier des réglages"), h("button.btn.small", { onclick: act(async () => { await navigator.clipboard.writeText(S.logs.map((e) => e.m).join("\n")); toast("Journal copié", "ok"); }) }, icon("list"), "Copier")); logBox = h("div.log", S.logs.length ? S.logs.map(row) : h("p.dim", "Rien à signaler.")); fill(els.body, logBox); els.body.scrollTop = 1e9; }
 
-const VIEWS = { doublons, packs, longues, bords: edges, manque: () => manque(head, els.body), ambiances: (soft) => ambiances(head, els.body, soft), inverses, noms, stats, historique, synchro, journal };
+const VIEWS = { doublons, packs, longues, bords: edges, manque: () => manque(head, els.body), ambiances: (soft) => ambiances(head, els.body, soft), inverses, restyle, noms, stats, historique, synchro, journal };
 export { $, $$, clamp, byStyle, styleTag, track, toggle, animated };

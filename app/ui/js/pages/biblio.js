@@ -21,9 +21,13 @@ export function mount(el) {
   const tell = () => notice(els.note, "biblio"); bus.on("work", tell); tell();
   const again = calmly(() => { if (S.page === "biblio") render(true); }, 80), slow = calmly(() => { if (S.page === "biblio") render(true); }, 600);
   for (const ev of ["library", "playlists", "settings"]) bus.on(ev, again);
-  bus.on("tracks", (ids) => { if ([...ids].some((i) => i < 0)) { if (S.page === "biblio") { list?.update(ids); (S.jobs.size ? slow : again)(); } if (flips.length) lookFlips(); } });
-  bus.on("library", lookFlips); lookFlips();
+  bus.on("tracks", (ids) => { if ([...ids].some((i) => i < 0)) { if (S.page === "biblio") { list?.update(ids); (S.jobs.size ? slow : again)(); } if (flips.length) lookFlips(); if (better.length) lookStyles(); } });
+  bus.on("library", lookFlips); lookFlips(); bus.on("library", lookStyles); lookStyles();
 }
+/* Rangés avant l’arrivée d’un style qui leur va mieux (Retro House classé dans House) : proposé, jamais fait sans toi. */
+let better = [];
+const lookStyles = debounce(() => library().length && api("restyle", {}, { quiet: true }).then(({ items }) => { const was = better.length; better = items; if (was !== items.length && S.page === "biblio" && !open) render(true); }).catch(() => {}), 400);
+const styleNote = () => { const k = [...new Set(better.map((x) => x.to))]; return h("div.mx-back", icon("tag"), h("span.grow", `${better.length > 1 ? `${num(better.length)} morceaux iraient` : "Un morceau irait"} mieux dans ${k.length > 2 ? `${k.length} styles ajoutés récemment, dont ${k[0]}` : k.join(" ou ")}.`), h("button.btn.small", { onclick: () => bus.emit("goto", { page: "outils", arg: { view: "restyle" } }) }, "Voir")); };
 /* Rangés par une ancienne version avec le titre et l’artiste échangés : proposé ici, corrigé en un clic. */
 let flips = [];
 const lookFlips = debounce(() => library().length && api("inverted", {}, { quiet: true }).then(({ items }) => { const was = flips.length; flips = items; if (was !== items.length && S.page === "biblio" && !open) render(true); }).catch(() => {}), 300);
@@ -51,8 +55,8 @@ function crates(ts, soft) {
   const names = [...G.keys()].sort(view === "styles" ? boxOrder() : (a, b) => cmpText(a, b));
   head("Bibliothèque", `${plural(ts.length, "morceau", "morceaux")} · ${hours(ts.reduce((a, t) => a + t.dur, 0))} · ${plural(names.length, view === "styles" ? "style" : "artiste")}`, h("button.btn.small", { onclick: (e) => arrange(e.currentTarget) }, icon("folder"), `Dossiers par ${sortLabel()}`));
   /* Rien de neuf dans les bacs : on n'y touche pas (sinon les pochettes clignotent pendant une écoute). */
-  const sig = JSON.stringify([view, q, flips.length, names.map((n) => [n, G.get(n).length, styleColor(n), arts(G.get(n)).map((t) => t.uid + t.cv)])]); if (soft && sig === els.sig && $(".crates", els.body)) return; els.sig = sig; const top = soft ? els.body.firstElementChild?.scrollTop : 0;
-  const box = h("div.scroll", flips.length > 0 && !q && flipNote()), grid = h("div.crates" + (view === "artistes" ? ".small" : "") + (soft ? "" : ".fresh")); let L = "";
+  const sig = JSON.stringify([view, q, flips.length, better.length, names.map((n) => [n, G.get(n).length, styleColor(n), arts(G.get(n)).map((t) => t.uid + t.cv)])]); if (soft && sig === els.sig && $(".crates", els.body)) return; els.sig = sig; const top = soft ? els.body.firstElementChild?.scrollTop : 0;
+  const box = h("div.scroll", flips.length > 0 && !q && flipNote(), better.length > 0 && !q && styleNote()), grid = h("div.crates" + (view === "artistes" ? ".small" : "") + (soft ? "" : ".fresh")); let L = "";
   const add = (from, to) => { const f = document.createDocumentFragment(); for (let i = from; i < Math.min(to, names.length); i++) {
     const n = names[i], l = fold(n).charAt(0).toUpperCase();
     if (view === "artistes" && names.length > 30 && l !== L) { L = l; f.append(h("div.letter", /[A-Z]/.test(l) ? l : "#")); }

@@ -55,7 +55,7 @@ KEYWORD_STOP = {
     "unplugged", "psychedelic", "underground", "romantic", "classical", "classique", "soundtrack", "score",
     "american", "americana", "nashville", "carnival", "carnaval", "latin", "latino", "arabic", "celtic",
     "hawaiian", "gypsy", "balkan", "tzigane", "cuban", "greek", "persian", "punjabi", "slowed", "sped up",
-    "abstract", "standards", "crooner", "crooners", "traditional pop", "live set", "radio show",
+    "freestyle", "new beat", "balearic", "bubbling", "freeform", "abstract", "standards", "crooner", "crooners", "traditional pop", "live set", "radio show",
 }
 # Étiquettes fourre-tout des classements et « pools » : une famille, pas un style précis
 BROAD_TAGS = {
@@ -115,6 +115,8 @@ class GenreMapper:
         self.bpm: dict[str, tuple[float, float]] = {}
         self.family: dict[str, str] = {}             # Rawstyle -> Hardstyle (vote seulement)
         self.artist_style: dict[str, str] = {}       # « warface » -> Rawstyle
+        self.covers: dict[str, list[str]] = {}       # Retro House -> [House, Trance…] : les sites ne le connaissent pas
+        self.fresh: dict[str, str] = {}              # style -> version où il est arrivé
         self.exact_names: set[str] = set()
         self.load()
 
@@ -132,6 +134,8 @@ class GenreMapper:
         self.generic.clear()
         self.family.clear()
         self.artist_style.clear()
+        self.covers.clear()
+        self.fresh.clear()
         self.bpm = dict(BPM_RANGES)
         entries: list[tuple[str, list[str], dict]] = []
         for name, spec in (data.get("styles") or {}).items():
@@ -164,6 +168,10 @@ class GenreMapper:
                 self.parents[name] = spec["parent"]
             if spec.get("famille"):
                 self.family[name] = spec["famille"]
+            if spec.get("recouvre"):
+                self.covers[name] = [x for x in spec["recouvre"] if x != name]
+            if spec.get("depuis"):
+                self.fresh[name] = str(spec["depuis"])
             for a in spec.get("artistes") or []:
                 k = artist_key(a)
                 if k:
@@ -182,13 +190,15 @@ class GenreMapper:
                 n = norm_genre(a)
                 if n:
                     self.exact.setdefault(n, name)
-                    kw.setdefault(n, name)
+                    if not a.startswith("="):       # « =retro » : le tag entier, jamais un mot dedans (« retro soul »)
+                        kw.setdefault(n, name)
         for name, aliases, _ in added:              # les nouveaux styles gardent leurs propres noms
             for a in [name, *aliases]:
                 n = norm_genre(a)
                 if n:
                     self.exact[n] = name
-                    kw[n] = name
+                    if not a.startswith("="):
+                        kw[n] = name
         for _ in range(3):                         # un enfant sans couleur prend celle du parent / de sa famille
             for name in self.canonical_names:
                 up = self.parents.get(name) or self.family.get(name)
@@ -353,6 +363,11 @@ class GenreMapper:
                 order += 1
         if not score:
             return unknown, "", 0.0, "", 0.0
+        # Un style que les sites ne connaissent pas : ils disent « Trance » ou « House » faute de mieux, donc sans le contredire
+        for c in [c for c in score if c in self.covers]:
+            for other in self.covers[c]:
+                if other in score and other not in self.covers:
+                    score[c] += score.pop(other)
         # Les styles enfants reprennent les voix de leur parent (le plus précis gagne)
         for child in sorted(score, key=lambda c: -score[c]):
             p = self.parent(child)

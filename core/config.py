@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 APP_NAME = "MusicSorter"
-VERSION = "6.8.0"
+VERSION = "6.9.0"
 SETTINGS_VERSION = 9
 ACCENT = "#1f93ff"                      # bleu des voyants, couleur de départ
 CUE_KINDS = ("intro", "break", "build", "drop", "outro")   # voir core/structure.py
@@ -142,14 +142,16 @@ TEMPLATE_FIELDS = {
 }
 
 
-NEW_STYLES_V6 = (("Hardstyle", ("Rawstyle", "Jumpstyle")), ("Hardcore", ("Uptempo", "Frenchcore")))
+NEW_STYLES = (("Hardstyle", ("Rawstyle", "Jumpstyle")), ("Hardcore", ("Uptempo", "Frenchcore")),
+              ("House", ("Retro House",)), ("Trance", ("Dream House", "Acid Trance")), ("Techno", ("Rave",)), ("Rawstyle", ("Early Hardstyle",)),
+              ("Jumpstyle", ("Tekstyle",)), ("Eurodance", ("Italodance", "Lento Violento")), ("Tech House", ("Latin Tech",)), ("Frenchcore", ("Tekno", "Hardtek")))
 
 
 def insert_new_styles(order: list) -> list:
     order = list(order or [])
     if not order:
         return order
-    for anchor, news in NEW_STYLES_V6:
+    for anchor, news in NEW_STYLES:
         if anchor == "Hardcore" and anchor not in order and "Hardstyle" in order:
             last = max(order.index(x) for x in ("Hardstyle", "Rawstyle", "Jumpstyle") if x in order)
             order.insert(last + 1, "Hardcore")

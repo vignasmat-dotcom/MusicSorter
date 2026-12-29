@@ -1,28 +1,28 @@
 {
  "app": "MusicSorter",
- "version": "6.8.0",
+ "version": "6.9.0",
  "date": "2026-12-29",
  "moteur": 1,
- "fichier": "MusicSorter-6.8.0.msmaj",
- "taille": 6408639,
- "sha256": "dadb674de363a8b4661d0d553f1befdf67a23b697c59303b79348250b9eab4eb",
+ "fichier": "MusicSorter-6.9.0.msmaj",
+ "taille": 6415078,
+ "sha256": "db13aa33d724ffc344b6038117a14914b916b7291ada893a5cc45066e7e4b486",
  "nouveautes": {
-  "titre": "Ce que tu écoutes s’affiche aussi en dehors de MusicSorter.",
+  "titre": "Retro House est là, avec d’autres styles qui manquaient.",
   "points": [
    [
-    "wave",
-    "Fonds d’écran Wallpaper Engine",
-    "Titre, artiste et pochette s’affichent sur ceux qui montrent la musique en cours."
+    "tag",
+    "Retro House",
+    "Reconnu dans les étiquettes, les titres, les dossiers, les compilations et chez les artistes de l’époque Bonzai."
    ],
    [
-    "disc",
-    "Dans les commandes de Windows",
-    "Le morceau apparaît à côté du volume. Sans pochette, une image à la couleur de son style."
+    "plus",
+    "38 autres styles",
+    "New Beat, Hardtek, Raggatek, Makina, Dream House, Italodance, Tekstyle, Rave, Hip House…"
    ],
    [
-    "next",
-    "Touches du clavier",
-    "Lecture, pause, suivant et précédent marchent même quand MusicSorter est derrière."
+    "swap",
+    "Déjà rangés ?",
+    "S’il y en a dans House ou Trance, la Bibliothèque te propose de les déplacer."
    ]
   ]
  },

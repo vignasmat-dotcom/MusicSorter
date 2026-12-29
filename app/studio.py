@@ -33,7 +33,7 @@ from core.model import (ST_DONE, ST_DUP_DONE, ST_DUPLICATE, ST_ERROR, ST_PENDING
                         ST_WORKING, Track)
 from core.online import Deezer, real_artist
 from core.organizer import main_artist
-from core.pipeline import Pipeline, _inside, artist_keys, export_rekordbox, resolve_style, review, style_doubt, summary
+from core.pipeline import Pipeline, _inside, artist_keys, export_rekordbox, fresh_style, resolve_style, review, style_doubt, summary
 from core.textutil import accord, safe_component
 
 from .miseajour import MiseAJour
@@ -1175,6 +1175,55 @@ class Studio(Reprise, MiseAJour):
         if todo:
             self._commit(todo)
         return {"n": len(todo)}
+
+    # ------------------------------------------------------------------ styles arrivés avec une nouvelle version
+    def api_restyle(self) -> dict:
+        """Morceaux rangés à qui un style ajouté depuis irait mieux (« Retro House », classés dans House ou Trance)."""
+        ok, out = set(self.ui.get("style_ok") or []), []
+        for t in list(self.lib):
+            st, why = fresh_style(t, self.mapper)
+            if st and f"{t.artist}|{t.title}|{st}" not in ok:
+                out.append({"uid": t.uid, "to": st, "why": why})
+        return {"items": out}
+
+    def api_restyle_fix(self, uids: list, ok: list = ()) -> dict:
+        """Passe `uids` dans leur nouveau style (déplacés et annulables) ; `ok` : ceux à laisser où ils sont."""
+        if self.busy():
+            raise UserError("Attends la fin de l'opération en cours.")
+        self._need_disk(any_=True)
+        todo, keep = [], []
+        for t in self.many(uids or []):
+            st, _why = fresh_style(t, self.mapper)
+            if st and getattr(t, "_from_library", False):
+                t.genre = t.genre_raw = st
+                t.folder, t.edited = "", True
+                todo.append(t)
+        for t in self.many(ok or []):
+            st, _why = fresh_style(t, self.mapper)
+            if st:
+                keep.append(f"{t.artist}|{t.title}|{st}")
+        if keep:
+            self.api_remember({"style_ok": sorted(set(self.ui.get("style_ok") or []) | set(keep))})
+        if todo:
+            self._commit(todo)
+        return {"n": len(todo)}
+
+    def _fresh_styles(self) -> None:
+        """Liste commencée avant une mise à jour : les styles arrivés depuis sont reconnus sans réanalyser. Rien n'a encore bougé."""
+        hit = []
+        for t in self.tracks:
+            if t.status != ST_READY or t.edited or getattr(t, "_style_locked", False) or getattr(t, "_ruled", None):
+                continue
+            st, why = fresh_style(t, self.mapper)
+            if st:
+                t.genre = t.genre_raw = st
+                t._style_score, t._rival = 5.0, ("", 0.0)                # type: ignore[attr-defined]
+                t.folder = ""
+                t.add_source(why)
+                hit.append(t)
+        if hit:
+            self.touch(*hit)
+            self.log(f"{len(hit)} morceau(x) de la liste passé(s) dans un style ajouté par la mise à jour.")
 
     # ------------------------------------------------------------------ tes règles de rangement
     def _rule_effects(self, rules: list[dict]) -> tuple[dict, list[Track]]:
