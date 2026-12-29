@@ -1,0 +1,47 @@
+{
+ "6.7.1": {
+  "titre": "Les nouveautés arrivent maintenant toutes seules.",
+  "points": [
+   [
+    "sync",
+    "Plus rien à télécharger",
+    "MusicSorter regarde s’il y a du nouveau au démarrage, puis toutes les 4 heures."
+   ],
+   [
+    "dl",
+    "Un bouton « Mise à jour »",
+    "Il apparaît en bas à gauche quand une version est prête. Tu redémarres quand tu veux."
+   ],
+   [
+    "undo",
+    "Toujours réversible",
+    "Réglages › Mises à jour remet la version d’avant, ou coupe le téléchargement automatique."
+   ]
+  ]
+ },
+ "6.7.0": {
+  "titre": "Un vrai logiciel Windows, facile à mettre à jour.",
+  "points": [
+   [
+    "disc",
+    "Installé comme les autres",
+    "Une icône, un raccourci dans le menu Démarrer, et plus besoin de Python."
+   ],
+   [
+    "sync",
+    "Les nouveautés en un clic",
+    "Tu ouvres la mise à jour, MusicSorter redémarre, et ton travail est là."
+   ],
+   [
+    "undo",
+    "Retour en arrière possible",
+    "Une version ne te plaît pas ? Réglages › Mises à jour remet celle d’avant."
+   ],
+   [
+    "check",
+    "Tout est repris",
+    "Réglages, bibliothèque et travaux enregistrés : rien à refaire."
+   ]
+  ]
+ }
+}

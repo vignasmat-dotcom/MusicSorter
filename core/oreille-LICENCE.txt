@@ -1,0 +1,20 @@
+oreille.npz contient le réseau de neurones « Discogs-EffNet » (discogs-effnet-bsdynamic-1),
+créé par le Music Technology Group de l'Universitat Pompeu Fabra (Barcelone), projet Essentia.
+
+  https://essentia.upf.edu/models.html
+  P. Alonso-Jiménez, X. Serra, D. Bogdanov, « Music Representation Learning Based on
+  Editorial Metadata from Discogs », ISMIR 2022.
+
+Licence : Creative Commons Attribution - Pas d'utilisation commerciale - Partage dans les mêmes
+conditions 4.0 International (CC BY-NC-SA 4.0).
+  https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr
+
+Changements : poids réduits à 8 bits, projection de l'empreinte de 1280 à 192 nombres.
+
+En clair : MusicSorter peut s'en servir pour ta musique. Pour vendre le logiciel, il faudrait
+demander une autre licence à ses auteurs, ou enlever ce fichier (tout le reste marche sans).
+
+voix.npz (où ça chante) et ambiance.npz (joyeux, sombre, agressif, planant) sont propres à MusicSorter,
+mais lisent ce que ce réseau perçoit : ils suivent les mêmes conditions. Pour entraîner voix.npz, la voix de
+40 morceaux a été isolée avec le modèle « Kim Vocal 2 » (Kimberley Jensen, projet Ultimate Vocal Remover) ;
+ce modèle n'est pas fourni ici, et aucun son non plus.

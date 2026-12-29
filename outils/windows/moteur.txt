@@ -1,0 +1,22 @@
+# Le moteur : Python pour Windows et ses composants. Toute modification = nouveau numéro, donc un installateur complet
+# au lieu d'une petite mise à jour. Il ne change que si un composant doit changer.
+moteur 1
+python 3.13.14
+numpy 2.6.0
+soundfile 0.14.0
+pillow 13.0.0
+mutagen 1.48.1
+requests 2.34.2
+urllib3
+idna
+charset-normalizer
+certifi
+cffi
+pycparser
+pywebview 6.2.1
+pythonnet 3.2.1
+clr_loader
+bottle
+typing_extensions
+proxy_tools
+imageio-ffmpeg 0.8.2

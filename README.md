@@ -1,1 +1,207 @@
-# MusicSorter
+# MusicSorter 6
+
+Écoute ta musique, trouve son style, sa tonalité, son tempo et sa pochette, puis range tout :
+**un dossier par style ou un dossier par artiste**, au choix. Et une fois rangée, tu peux la mixer.
+
+## Installer (Windows 10 ou 11)
+
+1. Double-clique sur **MusicSorter-Installer.exe**. Il ne demande pas les droits d'administrateur.
+2. Windows affiche sans doute « Windows a protégé votre ordinateur », parce que le programme n'est pas signé
+   (une signature se paie chaque année) : **Informations complémentaires**, puis **Exécuter quand même**.
+3. MusicSorter est dans le menu Démarrer. Python n'est plus nécessaire.
+
+Tu avais la version en dossier ? Ferme-la d'abord. Tes réglages, corrections, travaux et ta bibliothèque sont repris tout seuls,
+et l'ancien dossier peut être effacé. Pour désinstaller : Paramètres de Windows › Applications. Ta musique n'est jamais touchée.
+
+La version en dossier marche toujours : « Lancer MusicSorter (Windows) », ou `./lancer.sh` sur Linux et macOS.
+
+## Mises à jour
+
+- **Avec un fichier** : double-clique sur le fichier `.msmaj` reçu (ou Réglages › Mises à jour › Ouvrir…). MusicSorter montre ce qui
+  change, puis redémarre avec ton travail en place.
+- **Toutes seules** : chaque MusicSorter installé (à partir de la 6.7.1) regarde ici, dans le dossier `maj`, au démarrage puis toutes
+  les 4 heures. Il prépare la nouvelle version à côté et affiche un bouton « Mise à jour ».
+- Rien n'est remplacé pendant que tu travailles : la nouvelle version s'installe à côté de l'ancienne. Si elle ne démarre pas, celle
+  d'avant revient toute seule. Réglages › Mises à jour permet aussi de revenir en arrière.
+- Un fichier abîmé, plus ancien ou qui n'est pas une mise à jour de MusicSorter est refusé.
+
+## S'en servir
+
+La page **Trier** a trois écrans en haut : ce que tu tries, comment c'est rangé, et où ça va. Clique dessus pour les changer.
+Le gros bouton à droite fait le reste.
+
+1. **Analyser** : rien ne bouge. La liste s'affiche tout de suite et se remplit pendant l'écoute.
+2. Vérifie si tu veux : clique un morceau pour voir ses infos, les **autres résultats** trouvés en ligne, ou avec quoi il se mixe.
+   La vue **Dossiers** montre tout ce qui va se passer : glisse un morceau d'un dossier à l'autre, son style suit.
+3. **Ranger**. Tout peut être annulé.
+
+Un style pas assez sûr ? Le morceau va dans le dossier **À vérifier** au lieu d'un mauvais dossier, avec la raison écrite.
+Un clic sur ✓ pour confirmer (ou un autre style), et il part à sa place. Ça se désactive dans Réglages › Rangement.
+
+| Page | À quoi elle sert |
+| --- | --- |
+| **Bibliothèque** | Ta musique en bacs à disques : par style, par artiste, en liste, en playlists. Filtres BPM, clé, énergie, ambiance, voix, étoiles, étiquettes. Groupée « par version », elle met ensemble l'Original, l'Extended et les remixes d'un titre : le cœur choisit ta préférée. « Dossiers par… » change le rangement de tout ce qui est déjà rangé. |
+| **Mixer** | *Mix* : compose un set tout seul ou à la main, chaque transition calée sur les temps, réglable, à écouter et à enregistrer en MP3. *Tonalités* : la roue des clés. *Mashups* : deux morceaux joués ensemble. |
+| **Nouveautés** | Les dernières sorties des artistes de ta bibliothèque, avec un extrait de 30 secondes. |
+| **Outils** | Doublons (même sous un autre nom), vraie qualité, pub des packs, versions longues, blancs et fins coupées, ce qui te manque, voix et ambiance, noms de fichiers, vidéos en MP3, rekordbox, rangement automatique, synchro entre PC, statistiques, historique. |
+| **Réglages** | Peu de choses, tout s'applique tout de suite. |
+
+### Arrêter et reprendre plus tard
+
+Tu n'as rien à faire : la liste, tes corrections, tes vérifications et ce qui reste à écouter sont écrits au fur et à mesure
+(la pastille **Travail enregistré** en haut le dit). Ferme quand tu veux, tu retrouves tout au prochain lancement.
+
+- **Analyse arrêtée ou coupée** : « Reprendre l'analyse » n'écoute que ce qui manque. Tu peux déjà ranger ce qui est prêt : les morceaux pas finis attendent.
+- **Plusieurs listes en route** : *À trier › Travaux enregistrés…* pour passer de l'une à l'autre, les renommer ou les effacer. Les 15 derniers
+  travaux sont gardés, ceux qui ne sont pas finis en priorité.
+- **Disque débranché, dossier déplacé** : la liste reste là et tu peux continuer à vérifier. Quand le dossier revient, tout repart, même si le disque
+  a changé de lettre. S'il a été déplacé, clique sur « Où est-il ? ». La bibliothèque reste visible aussi, d'après une copie de sa base.
+- **Fichiers changés entre-temps** : renommés ou déplacés dans le dossier, ils sont retrouvés ; modifiés, ils sont réécoutés (sauf si tu les as corrigés) ;
+  disparus, ils restent en gris ; nouveaux, MusicSorter propose de les ajouter.
+- **Coupure pendant le rangement** (courant, disque plein ou arraché) : un morceau n'apparaît dans la bibliothèque qu'une fois complet, et
+  « Ranger » continue où il en était, sans doublon. En mode déplacer vers un autre disque, l'original ne part qu'après.
+
+Ces travaux sont dans le dossier des réglages, jamais dans ta musique.
+
+### La platine
+
+Double-clique un morceau : il joue en bas, avec sa forme d'onde en trois couleurs (graves en bleu, médiums en orange, aigus en blanc).
+
+- **CUE** marche comme sur une platine : en pause, il pose le repère ou l'écoute tant que tu appuies ; en lecture, il y revient.
+- Clique sur le **petit plateau** pour tout agrandir : grande forme d'onde qui défile, plateau à tourner à la souris, sauts de 4 ou
+  16 temps, et un pad par repère (A à H). Un pad vide pose un repère à cet endroit.
+- La couleur des voyants, le fond noir ou clair et les animations se choisissent dans Réglages › Apparence.
+
+### Mes règles
+
+Réglages › Mes règles, ou clic droit sur un morceau › « Faire une règle… ». Une règle se lit comme une phrase :
+*label Drumcode → Techno*, *150 BPM et plus → Hard Techno*, *dossier « mariage » → Soirées › Mariage*, *moins de 2 minutes → ne pas ranger*.
+
+- Elles passent avant ce que MusicSorter devine, jamais avant un style que tu as choisi toi-même.
+- La première qui convient gagne : glisse-les pour changer l'ordre.
+- Elles valent pour les prochains rangements. Un bouton les applique aussi à ce qui est déjà rangé (annulable).
+
+### Recherche en ligne
+
+MusicSorter demande d'abord à Deezer, Apple Music et MusicBrainz. Ce qu'ils ne connaissent pas (bootlegs, mashups, packs, vieux jumpstyle…)
+est ensuite cherché en arrière-plan sur **YouTube** et **Audius**, sans compte à créer. Compte environ une minute de plus pour 100 titres introuvables.
+
+- Clique un morceau › **Résultats** : tous les sites ensemble, un filtre par site, et une case pour chercher avec tes propres mots.
+- Écoute un résultat **en entier** : son lecteur s'affiche en bas. Pause, clic sur la forme d'onde pour avancer, résultat précédent ou
+  suivant, volume, et « C'est lui » sans quitter la barre. Échap le ferme. Les Nouveautés et les Versions longues ont le même.
+  Deezer et Apple Music ne donnent que 30 secondes : le morceau complet vient du lecteur officiel de YouTube, qui reste visible dans un
+  coin. S'il n'y est pas, l'extrait prend le relais. Le bouton **Entier / Extrait** de la barre garde ton choix.
+- Déjà rangé ? Bibliothèque › À vérifier › **Chercher plus loin**, ou clic droit sur une sélection. Un style précis ne change pas :
+  seuls les styles inconnus ou trop vagues bougent, le reste est complété. C'est annulable dans l'historique.
+- **Fuvi Clan** et les autres pools de DJ demandent ton compte et interdisent la recherche automatique : « Ouvrir ailleurs » copie le nom et ouvre leur site.
+  Le style et le BPM que Fuvi Clan écrit dans ses fichiers sont lus d'office.
+- **Spotify** : clique sur « + Spotify » dans les résultats (ou Réglages › Internet) et suis les trois étapes. Spotify réserve cette clé
+  aux comptes Premium. Il interdit de copier ses infos : ses résultats sont à part, rien n'est enregistré, et « C'est lui » prend
+  les infos du même morceau sur Deezer ou Apple Music. Il ne sert pas pendant l'analyse, seulement quand tu ouvres les résultats.
+- YouTube n'offre pas d'accès officiel pour ça. S'il refuse, MusicSorter attend un quart d'heure et continue avec les autres sites.
+- Rien n'est téléchargé depuis YouTube : une vidéo s'écoute dans son lecteur officiel, dans un coin de la fenêtre.
+- YouTube et Audius se coupent dans Réglages.
+
+### Styles reconnus au son
+
+Quand internet ne connaît pas un morceau, MusicSorter l'écoute et le compare à ce que tu as déjà rangé. S'il est assez sûr,
+il propose le style avec son pourcentage ; sinon il reste « Inconnu », avec les styles les plus ressemblants à choisir d'un clic.
+Plus ta bibliothèque est grande, mieux ça marche : sa fiabilité, mesurée sur ta musique, s'affiche dans Réglages › Styles et étiquettes.
+Il n'apprend jamais de ses propres suppositions, seulement de tes styles confirmés.
+
+### Voix et ambiance
+
+Juste après l'analyse, MusicSorter cherche en arrière-plan **où ça chante** : c'est le trait rose sur la forme d'onde. Chaque morceau
+est « Chanté », « Un peu de voix » ou « Instrumental », et le Mixer décale ses transitions pour ne pas superposer deux voix.
+Pour ce qui est déjà rangé : Outils › Voix et ambiance › Écouter. Mesuré sur des morceaux jamais entendus, c'est juste 9 fois sur 10 ;
+un synthé qui imite une voix peut le tromper.
+
+L'**ambiance** (joyeux, sombre, agressif, planant) est une estimation, faite avec le son, la tonalité, l'énergie et le tempo.
+Clique dessus pour la corriger : ton choix reste, et les morceaux qui sonnent pareil suivent. Voix et ambiance servent dans les filtres,
+les playlists, tes règles, et même comme sous-dossiers (« rangés par style puis ambiance »).
+
+### Blancs et fins coupées, ce qui te manque
+
+Outils › Blancs et fins coupées trouve les silences au début et les morceaux arrêtés net (téléchargement interrompu), et compare avec la
+durée en ligne. Outils › Ce qui te manque dit quelle tonalité et quel tempo chercher pour toujours pouvoir enchaîner.
+
+### Pub des packs
+
+« Trance Top Chart - By… », logos et adresses de sites sont remplacés par le vrai album et la vraie pochette pendant l'analyse
+(ou effacés si rien n'est trouvé). Pour ce qui est déjà rangé : Outils › Pub des packs, tu vérifies avant que ce soit écrit.
+
+### Versions longues
+
+Outils › Versions longues compare tes morceaux courts avec ce qui existe en ligne, et montre les Extended avec un extrait
+de 30 secondes et les liens des magasins. MusicSorter ne télécharge rien.
+
+### Playlists intelligentes
+
+Donne des conditions (« Tech House, 124 à 128 BPM, 4 étoiles et plus ») : la playlist se remplit et se met à jour toute seule.
+Elles sont aussi dans `_Playlists` et dans rekordbox. Raccourci : mets des filtres dans la bibliothèque, puis « En faire une playlist ».
+
+### rekordbox
+
+Outils › rekordbox crée `rekordbox.xml` (collection, playlists, repères, couleurs, étoiles) avec le mode d'emploi pour l'importer.
+Après avoir changé le rangement, réimporte ce fichier : les chemins ont changé.
+
+### Synchro entre tes PC
+
+Outils › Synchro : choisis le même dossier partagé (OneDrive, Google Drive, clé USB…) sur chaque PC. Étoiles, étiquettes, ambiances,
+corrections de style, playlists, règles et réglages voyagent. La musique et tes clés d'accès restent sur chaque PC.
+
+## Raccourcis
+
+| Touche | Effet |
+| --- | --- |
+| Espace | lecture / pause (aussi pour un extrait) |
+| C | CUE |
+| ← → (avec Maj : 30 s) | reculer / avancer de 5 s |
+| 1 à 8 | aller à un repère |
+| ↑ ↓, Entrée | choisir un morceau, l'écouter |
+| Maj + 1 à 5 | étoiles |
+| E | étiquettes |
+| F2 | modifier |
+| Suppr | ne pas ranger |
+| Ctrl + F | chercher |
+| Ctrl + S | enregistrer le travail tout de suite (il l'est déjà tout seul) |
+| Ctrl + Z | annuler la dernière action |
+| F1, F3 à F6 | changer de page |
+
+Clic droit sur un morceau : toutes les actions. Clic droit sur la forme d'onde : poser un repère.
+
+## Bon à savoir
+
+- Si la fenêtre ne peut pas s'ouvrir sur ton PC, MusicSorter s'ouvre tout seul dans une fenêtre Edge ou Chrome.
+- Rien n'est jamais effacé : les doublons vont dans `_Doublons`, et l'historique permet de revenir en arrière.
+- Annuler un rangement n'efface jamais ton seul exemplaire : si l'original a disparu, la copie rangée reste.
+- Un morceau déjà écouté n'est pas réécouté, même renommé ou déplacé.
+- Pendant une analyse, MusicSorter laisse la priorité aux autres logiciels et garde un ou deux cœurs du processeur libres.
+- Sur un PC un peu juste, les animations s'allègent toutes seules. Tu peux aussi le décider : Réglages › Apparence › Animations.
+- MusicSorter marche sur ton PC : seuls le titre et l'artiste sont envoyés à Deezer, Apple, MusicBrainz, YouTube et Audius (et Spotify,
+  Discogs, Last.fm ou AcoustID si tu ajoutes une clé) pour trouver les infos.
+- Un souci ? Outils › Journal, ou le fichier `erreurs.log` dans le dossier des réglages.
+- Tes réglages sont dans `%APPDATA%\MusicSorter` (Réglages › Avancé › Dossier des réglages).
+
+## Ligne de commande
+
+```
+python musicsorter.py trier ./entrants ./bibliotheque --par artiste
+python musicsorter.py --help
+```
+
+Polices : Saira et Instrument Sans (licence libre OFL, voir `app/ui/fonts/LICENCES.txt`).
+Reconnaissance au son : réseau Discogs-EffNet du Music Technology Group, Universitat Pompeu Fabra (usage non commercial,
+voir `core/oreille-LICENCE.txt`). Sans le fichier `core/oreille.npz`, tout le reste marche (sans style au son, voix ni ambiance précise).
+
+## Fabriquer l'installateur et publier
+
+Depuis Linux, avec `uv`, `pip`, `mingw-w64` et `nsis` :
+
+    python3 outils/windows/construire.py --travail build --sortie sortie          # l'installateur et le fichier .msmaj
+    python3 outils/windows/construire.py --maj --travail build --sortie sortie    # le .msmaj seul (quelques secondes)
+    python3 outils/publier.py --depot ../depot                                     # le code et la version pour tous, dans le dépôt GitHub
+
+Une nouvelle version : changer `VERSION` dans `core/config.py`, écrire ce qui change dans `app/nouveautes.json`, passer les tests.
+`outils/windows/moteur.txt` décrit Python et ses bibliothèques : s'il change, augmenter le numéro du moteur (tout le monde recevra
+alors l'installateur complet au lieu du petit fichier).

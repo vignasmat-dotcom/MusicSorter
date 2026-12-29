@@ -1,0 +1,1805 @@
+{
+  "_aide": "Liste des styles musicaux : chaque style (à gauche) donne le nom du dossier ; « alias » liste les noms trouvés dans les tags, rekordbox, Beatport, Deezer, Discogs, MusicBrainz ou Last.fm qui y mènent (majuscules et accents ignorés). « parent » indique le style plus large (Hard Techno → Techno) : quand plusieurs sources se contredisent, le style le plus précis l'emporte. « couleur » sert pour la couleur rekordbox « selon le style ». Les « generiques » ne servent que si aucun style précis n'est trouvé. « famille » : style plus large dont il reprend les voix quand une source ne fait pas la différence (Rawstyle reprend les voix « Hardstyle » de Discogs ou iTunes) ; chaque style garde quand même son propre dossier. « artistes » : artistes connus pour ce style (indice utilisé seulement si le tempo ou une autre source va dans le même sens). « bpm » : [min, max] habituels.",
+  "garder_styles_inconnus": true,
+  "styles": {
+    "House": {
+      "alias": ["house", "house music"],
+      "couleur": "Jaune"
+    },
+    "Tech House": {
+      "alias": ["tech house", "techhouse", "tech-house", "minimal tech house", "tech house techno", "tech house music"],
+      "parent": "House",
+      "couleur": "Orange"
+    },
+    "Deep House": {
+      "alias": ["deep house", "deephouse", "nu deep", "deep vocal house", "deep house music"],
+      "parent": "House",
+      "couleur": "Turquoise"
+    },
+    "Lo-fi House": {
+      "alias": ["lo fi house", "lofi house", "outsider house"],
+      "famille": "Deep House",
+      "bpm": [115, 125]
+    },
+    "Afro House": {
+      "alias": ["afro house", "afrohouse", "afro deep"],
+      "parent": "House",
+      "couleur": "Jaune"
+    },
+    "Afro Tech": {
+      "alias": ["afro tech", "afro tech house"],
+      "famille": "Afro House",
+      "bpm": [120, 126]
+    },
+    "3-Step": {
+      "alias": ["3 step", "3-step", "three step"],
+      "famille": "Afro House",
+      "bpm": [110, 120]
+    },
+    "Bass House": {
+      "alias": ["bass house", "g house", "g-house", "uk bass house", "bass house music"],
+      "parent": "House",
+      "couleur": "Orange"
+    },
+    "Progressive House": {
+      "alias": ["progressive house", "prog house", "progressive house music"],
+      "parent": "House",
+      "couleur": "Turquoise"
+    },
+    "Organic House": {
+      "alias": ["organic house", "organic house downtempo", "organic downtempo", "organic"],
+      "parent": "House",
+      "couleur": "Vert"
+    },
+    "Electro House": {
+      "alias": ["electro house", "electro house music"],
+      "parent": "House",
+      "couleur": "Bleu"
+    },
+    "Complextro": {
+      "alias": ["complextro"],
+      "famille": "Electro House",
+      "bpm": [126, 132]
+    },
+    "Dutch House": {
+      "alias": ["dutch house", "dirty dutch"],
+      "famille": "Electro House",
+      "bpm": [126, 132]
+    },
+    "Fidget House": {
+      "alias": ["fidget house", "fidget"],
+      "famille": "Electro House",
+      "bpm": [126, 132]
+    },
+    "Future House": {
+      "alias": ["future house"],
+      "parent": "House",
+      "couleur": "Bleu"
+    },
+    "Funky House": {
+      "alias": ["funky house", "funky vocal house"],
+      "famille": "House",
+      "bpm": [120, 130]
+    },
+    "Jackin House": {
+      "alias": ["jackin house", "jackin", "jack house", "jackin' house"],
+      "famille": "House",
+      "bpm": [120, 130]
+    },
+    "Soulful House": {
+      "alias": ["soulful house", "vocal house", "gospel house", "deep soulful house"],
+      "famille": "House",
+      "bpm": [118, 128]
+    },
+    "Chicago House": {
+      "alias": ["chicago house", "chicago house music", "classic house", "old school house"],
+      "famille": "House",
+      "bpm": [118, 128]
+    },
+    "Acid House": {
+      "alias": ["acid house"],
+      "famille": "House",
+      "bpm": [118, 130]
+    },
+    "French House": {
+      "alias": ["french house", "filter house", "french touch", "disco house"],
+      "famille": "House",
+      "bpm": [118, 128]
+    },
+    "Tribal House": {
+      "alias": ["tribal house"],
+      "famille": "House",
+      "bpm": [122, 130]
+    },
+    "Latin House": {
+      "alias": ["latin house", "latino house", "latin house guaracha", "latino house guaracha", "latin and guaracha", "guaracha house", "electronic guaracha", "aleteo", "zapateo"],
+      "famille": "House",
+      "bpm": [120, 128]
+    },
+    "Piano House": {
+      "alias": ["piano house", "italo house"],
+      "famille": "House",
+      "bpm": [118, 128]
+    },
+    "Garage House": {
+      "alias": ["garage house", "us garage", "new jersey garage", "nj garage"],
+      "famille": "House",
+      "bpm": [115, 128]
+    },
+    "Ghetto House": {
+      "alias": ["ghetto house", "booty house", "ghettotech", "ghetto tech"],
+      "famille": "House",
+      "bpm": [125, 135]
+    },
+    "Hard House": {
+      "alias": ["hard house", "hard nrg", "nu nrg", "nrg"],
+      "famille": "House",
+      "couleur": "Rouge",
+      "bpm": [140, 150]
+    },
+    "Scouse House": {
+      "alias": ["scouse house", "donk"],
+      "famille": "House",
+      "bpm": [140, 150]
+    },
+    "Slap House": {
+      "alias": ["slap house", "car music", "slaphouse"],
+      "famille": "House",
+      "bpm": [118, 128]
+    },
+    "Brazilian Bass": {
+      "alias": ["brazilian bass", "brasil bass", "brazil bass"],
+      "famille": "House",
+      "bpm": [118, 126]
+    },
+    "Tropical House": {
+      "alias": ["tropical house", "trop house", "tropical"],
+      "famille": "House",
+      "couleur": "Jaune",
+      "bpm": [98, 118]
+    },
+    "Stutter House": {
+      "alias": ["stutter house"],
+      "famille": "House",
+      "bpm": [118, 128]
+    },
+    "Techno": {
+      "alias": ["techno", "berlin techno", "warehouse techno", "techno music"],
+      "couleur": "Rouge"
+    },
+    "Hard Techno": {
+      "alias": ["hard techno", "hardtechno", "rave techno", "techno hard", "industrial hard techno", "hard industrial techno"],
+      "parent": "Techno",
+      "couleur": "Rouge"
+    },
+    "Schranz": {
+      "alias": ["schranz"],
+      "famille": "Hard Techno",
+      "bpm": [145, 165]
+    },
+    "Hardgroove": {
+      "alias": ["hardgroove", "hard groove"],
+      "famille": "Hard Techno",
+      "bpm": [135, 150]
+    },
+    "Melodic Techno": {
+      "alias": ["melodic techno", "melodic house", "melodic house techno", "melodic house and techno", "melodic techno house"],
+      "parent": "Techno",
+      "couleur": "Violet"
+    },
+    "Peak Time Techno": {
+      "alias": ["peak time techno", "techno peak time driving", "driving techno", "peak time", "techno peak time"],
+      "famille": "Techno",
+      "bpm": [128, 145]
+    },
+    "Hypnotic Techno": {
+      "alias": ["hypnotic techno", "techno raw deep hypnotic", "raw deep hypnotic", "raw techno", "deep techno"],
+      "famille": "Techno",
+      "bpm": [125, 140]
+    },
+    "Dub Techno": {
+      "alias": ["dub techno"],
+      "famille": "Techno",
+      "couleur": "Turquoise",
+      "bpm": [118, 130]
+    },
+    "Detroit Techno": {
+      "alias": ["detroit techno"],
+      "famille": "Techno",
+      "bpm": [125, 135]
+    },
+    "Acid Techno": {
+      "alias": ["acid techno", "acid"],
+      "famille": "Techno",
+      "bpm": [130, 145]
+    },
+    "Industrial Techno": {
+      "alias": ["industrial techno"],
+      "famille": "Techno",
+      "bpm": [130, 150]
+    },
+    "Minimal & Deep Tech": {
+      "alias": ["minimal", "minimal techno", "minimal deep tech", "deep tech", "microhouse", "micro house", "rominimal", "minimal house"],
+      "couleur": "Violet"
+    },
+    "Big Room": {
+      "alias": ["big room", "big room house", "mainstage", "festival progressive", "festival house"],
+      "couleur": "Bleu"
+    },
+    "Melbourne Bounce": {
+      "alias": ["melbourne bounce"],
+      "famille": "Big Room",
+      "bpm": [124, 130]
+    },
+    "Trance": {
+      "alias": ["trance", "trance main floor", "trance raw deep hypnotic", "dream trance", "trance music"],
+      "couleur": "Violet"
+    },
+    "Psytrance": {
+      "alias": ["psytrance", "psy trance", "psy-trance"],
+      "parent": "Trance",
+      "couleur": "Violet"
+    },
+    "Goa Trance": {
+      "alias": ["goa", "goa trance"],
+      "famille": "Psytrance",
+      "bpm": [135, 150]
+    },
+    "Progressive Psytrance": {
+      "alias": ["progressive psytrance", "prog psy"],
+      "famille": "Psytrance",
+      "bpm": [134, 140]
+    },
+    "Dark Psy": {
+      "alias": ["dark psy", "darkpsy", "forest psy", "hi tech psy", "hitech", "hi tech"],
+      "famille": "Psytrance",
+      "bpm": [145, 160]
+    },
+    "Full On": {
+      "alias": ["full on", "full on psy"],
+      "famille": "Psytrance",
+      "bpm": [138, 148]
+    },
+    "Uplifting Trance": {
+      "alias": ["uplifting trance", "uplifting", "epic trance"],
+      "famille": "Trance",
+      "bpm": [136, 142]
+    },
+    "Vocal Trance": {
+      "alias": ["vocal trance"],
+      "famille": "Trance",
+      "bpm": [130, 140]
+    },
+    "Progressive Trance": {
+      "alias": ["progressive trance"],
+      "famille": "Trance",
+      "bpm": [128, 138]
+    },
+    "Tech Trance": {
+      "alias": ["tech trance"],
+      "famille": "Trance",
+      "bpm": [135, 145]
+    },
+    "Hard Trance": {
+      "alias": ["hard trance"],
+      "famille": "Trance",
+      "couleur": "Rouge",
+      "bpm": [140, 155]
+    },
+    "Euro Trance": {
+      "alias": ["euro trance", "eurotrance"],
+      "famille": "Trance",
+      "bpm": [135, 145]
+    },
+    "Hardstyle": {
+      "alias": ["hardstyle", "euphoric hardstyle", "classic hardstyle", "hardstyle euphoric", "melodic hardstyle", "hard dance", "hard dance hardcore", "hardstyle music", "hard style"],
+      "couleur": "Rose",
+      "bpm": [140, 165]
+    },
+    "Rawstyle": {
+      "alias": ["rawstyle", "raw hardstyle", "raw style", "hardstyle raw", "rawphoric", "xtra raw", "extra raw", "raw hard style", "rawstyle music"],
+      "famille": "Hardstyle",
+      "couleur": "Rouge",
+      "bpm": [145, 170],
+      "artistes": ["Warface", "Rebelion", "Radical Redemption", "Malice", "E-Force", "Delete", "Act of Rage", "Vertile", "Rooler", "Regain", "Unresolved", "Mutilator", "Rejecta", "Anderex", "Bloodlust", "Kruelty", "Sickddellz", "The Purge", "Riot Shift", "Aversion", "Imperatorz", "Ncrypta", "Chain Reaction", "Gunz for Hire", "Frequencerz", "B-Front", "Krowdexx", "Dual Damage", "Physika", "Fraw", "Digital Punk", "Crypsis", "Adaro", "Jason Payne", "MVTATE", "D-Attack"]
+    },
+    "Jumpstyle": {
+      "alias": ["jumpstyle", "jump style", "hardjump", "hard jump", "jumpstyle music"],
+      "famille": "Hardstyle",
+      "couleur": "Orange",
+      "bpm": [135, 155],
+      "artistes": ["Jeckyll & Hyde", "Patrick Jumpen"]
+    },
+    "Hardcore": {
+      "alias": ["hardcore", "gabber", "gabba", "hardcore techno", "mainstream hardcore", "hardcore music"],
+      "couleur": "Violet",
+      "bpm": [155, 240],
+      "artistes": ["Angerfist", "Miss K8", "Mad Dog", "Tha Playah", "Neophyte", "Evil Activities", "Destructive Tendencies", "Furyan", "Korsakoff", "Outblast", "Endymion", "AniMe", "Never Surrender", "Nosferatu", "The Melodyst", "Art of Fighters", "Noisekick", "Unexist", "N-Vitral", "Deadly Guns"]
+    },
+    "Uptempo": {
+      "alias": ["uptempo", "up tempo", "uptempo hardcore", "hardcore uptempo", "up-tempo"],
+      "famille": "Hardcore",
+      "couleur": "Violet",
+      "bpm": [180, 240],
+      "artistes": ["Partyraiser", "Unicorn on K", "D-Fence", "Vazard", "Lunakorpz", "Barber", "Major Conspiracy", "Sub Sonik", "Spitnoise", "Cryex"]
+    },
+    "Frenchcore": {
+      "alias": ["frenchcore", "french core", "frenchcore hardcore", "hardcore frenchcore"],
+      "famille": "Hardcore",
+      "couleur": "Bleu",
+      "bpm": [180, 240],
+      "artistes": ["Dr. Peacock", "Sefa", "Billx", "Mr. Ivex", "The Sickest Squad", "Dimitri K", "Juliex", "Radium", "Hyrule War", "Maissouille", "Le Bask"]
+    },
+    "Hardbass": {
+      "alias": ["hardbass", "hard bass", "russian hardbass"],
+      "couleur": "Rouge",
+      "bpm": [140, 160]
+    },
+    "Shtamp": {
+      "alias": ["shtamp", "shtamp music"],
+      "couleur": "Rouge"
+    },
+    "Happy Hardcore": {
+      "alias": ["happy hardcore", "uk hardcore", "hardcore uk"],
+      "famille": "Hardcore",
+      "bpm": [165, 185]
+    },
+    "Early Hardcore": {
+      "alias": ["early hardcore", "oldschool hardcore", "old school hardcore", "early rave"],
+      "famille": "Hardcore",
+      "bpm": [150, 180]
+    },
+    "Terrorcore": {
+      "alias": ["terrorcore"],
+      "famille": "Hardcore",
+      "bpm": [180, 260]
+    },
+    "Speedcore": {
+      "alias": ["speedcore", "splittercore", "extratone"],
+      "famille": "Hardcore"
+    },
+    "Industrial Hardcore": {
+      "alias": ["industrial hardcore"],
+      "famille": "Hardcore",
+      "bpm": [150, 180]
+    },
+    "Crossbreed": {
+      "alias": ["crossbreed"],
+      "famille": "Hardcore",
+      "bpm": [170, 180]
+    },
+    "Drum & Bass": {
+      "alias": ["drum and bass", "drum n bass", "drum & bass", "dnb", "d&b", "dancefloor drum and bass", "drum and bass music"],
+      "couleur": "Vert"
+    },
+    "Liquid Drum & Bass": {
+      "alias": ["liquid funk", "liquid drum and bass", "liquid dnb"],
+      "famille": "Drum & Bass",
+      "bpm": [160, 180]
+    },
+    "Neurofunk": {
+      "alias": ["neurofunk", "neuro"],
+      "famille": "Drum & Bass",
+      "bpm": [165, 180]
+    },
+    "Jump Up": {
+      "alias": ["jump up"],
+      "famille": "Drum & Bass",
+      "bpm": [165, 180]
+    },
+    "Jungle": {
+      "alias": ["jungle", "ragga jungle", "oldschool jungle"],
+      "famille": "Drum & Bass",
+      "bpm": [160, 180]
+    },
+    "Drumstep": {
+      "alias": ["drumstep"],
+      "famille": "Drum & Bass",
+      "bpm": [160, 180]
+    },
+    "Halftime": {
+      "alias": ["halftime", "half time"],
+      "famille": "Drum & Bass",
+      "bpm": [160, 180]
+    },
+    "Dubstep": {
+      "alias": ["dubstep", "bass music", "dubstep music"],
+      "couleur": "Vert"
+    },
+    "Riddim": {
+      "alias": ["riddim", "riddim dubstep"],
+      "famille": "Dubstep",
+      "bpm": [140, 150]
+    },
+    "Brostep": {
+      "alias": ["brostep"],
+      "famille": "Dubstep",
+      "bpm": [140, 150]
+    },
+    "Melodic Dubstep": {
+      "alias": ["melodic dubstep"],
+      "famille": "Dubstep",
+      "bpm": [140, 150]
+    },
+    "Tearout": {
+      "alias": ["tearout"],
+      "famille": "Dubstep",
+      "bpm": [140, 150]
+    },
+    "Deep Dubstep": {
+      "alias": ["deep dubstep", "dub step deep"],
+      "famille": "Dubstep",
+      "bpm": [138, 142]
+    },
+    "UK Garage": {
+      "alias": ["uk garage", "garage", "ukg", "uk garage music"],
+      "couleur": "Turquoise"
+    },
+    "Speed Garage": {
+      "alias": ["speed garage"],
+      "famille": "UK Garage",
+      "bpm": [130, 140]
+    },
+    "Bassline": {
+      "alias": ["bassline", "niche", "uk garage bassline"],
+      "famille": "UK Garage",
+      "bpm": [135, 142]
+    },
+    "2-Step": {
+      "alias": ["2 step", "2-step", "two step"],
+      "famille": "UK Garage",
+      "bpm": [128, 140]
+    },
+    "Future Garage": {
+      "alias": ["future garage"],
+      "famille": "UK Garage",
+      "bpm": [128, 140]
+    },
+    "UK Funky": {
+      "alias": ["uk funky", "funky house uk"],
+      "famille": "UK Garage",
+      "bpm": [125, 135]
+    },
+    "Breaks & UK Bass": {
+      "alias": ["breaks", "breakbeat", "uk bass", "breaks breakbeat uk bass"],
+      "couleur": "Turquoise"
+    },
+    "Big Beat": {
+      "alias": ["big beat"],
+      "famille": "Breaks & UK Bass",
+      "bpm": [110, 140]
+    },
+    "Nu Skool Breaks": {
+      "alias": ["nu skool breaks", "nu breaks"],
+      "famille": "Breaks & UK Bass",
+      "bpm": [125, 140]
+    },
+    "Breakcore": {
+      "alias": ["breakcore"],
+      "couleur": "Rouge"
+    },
+    "Nu Disco & Disco": {
+      "alias": ["nu disco", "nu-disco", "disco", "nu disco disco", "funk disco", "disco funk", "cosmic disco"],
+      "couleur": "Jaune"
+    },
+    "Italo Disco": {
+      "alias": ["italo disco", "italo"],
+      "famille": "Nu Disco & Disco",
+      "bpm": [110, 130]
+    },
+    "Hi-NRG": {
+      "alias": ["hi nrg", "hi-nrg", "high energy", "hinrg"],
+      "famille": "Nu Disco & Disco",
+      "bpm": [120, 140]
+    },
+    "Electro Swing": {
+      "alias": ["electro swing", "electroswing"],
+      "couleur": "Jaune",
+      "bpm": [115, 135]
+    },
+    "Indie Dance": {
+      "alias": ["indie dance", "indie dance nu disco"],
+      "couleur": "Violet"
+    },
+    "Electroclash": {
+      "alias": ["electroclash"],
+      "famille": "Indie Dance"
+    },
+    "Dance Punk": {
+      "alias": ["dance punk", "disco punk"],
+      "famille": "Indie Dance"
+    },
+    "Electronica": {
+      "alias": ["electronica", "leftfield", "electronica downtempo", "indietronica", "folktronica", "electronic pop"],
+      "couleur": "Turquoise"
+    },
+    "IDM": {
+      "alias": ["idm", "intelligent dance music"],
+      "famille": "Electronica"
+    },
+    "Glitch": {
+      "alias": ["glitch", "glitch hop"],
+      "famille": "Electronica"
+    },
+    "Witch House": {
+      "alias": ["witch house"],
+      "couleur": "Violet"
+    },
+    "Expérimental": {
+      "alias": ["experimental", "experimentale", "avant garde", "avant-garde", "musique experimentale", "musique concrete", "sound art"],
+      "couleur": "Turquoise"
+    },
+    "Industrial": {
+      "alias": ["industrial", "industriel", "power electronics", "rhythmic noise"],
+      "couleur": "Rouge"
+    },
+    "Darkwave": {
+      "alias": ["darkwave", "dark wave", "coldwave", "cold wave", "minimal wave", "post punk revival dark"],
+      "couleur": "Violet"
+    },
+    "EBM": {
+      "alias": ["ebm", "electronic body music", "aggrotech", "dark electro", "futurepop"],
+      "famille": "Industrial",
+      "bpm": [115, 135]
+    },
+    "Noise": {
+      "alias": ["noise", "harsh noise", "noise music"],
+      "famille": "Expérimental"
+    },
+    "Synthwave": {
+      "alias": ["synthwave", "retrowave", "outrun"],
+      "couleur": "Violet"
+    },
+    "Darksynth": {
+      "alias": ["darksynth", "dark synth", "dark synthwave"],
+      "famille": "Synthwave"
+    },
+    "Chillwave": {
+      "alias": ["chillwave"],
+      "famille": "Synthwave"
+    },
+    "Vaporwave": {
+      "alias": ["vaporwave", "vapor wave", "future funk"],
+      "famille": "Synthwave"
+    },
+    "Hardwave": {
+      "alias": ["hardwave"],
+      "famille": "Synthwave"
+    },
+    "Nightcore": {
+      "alias": ["nightcore", "sped up", "speed up", "sped up version"],
+      "couleur": "Rose"
+    },
+    "Slowed & Reverb": {
+      "alias": ["slowed and reverb", "slowed reverb", "slowed", "slowed + reverb"],
+      "couleur": "Violet"
+    },
+    "Chiptune": {
+      "alias": ["chiptune", "8 bit", "8-bit", "bitpop", "chipmusic"],
+      "couleur": "Vert"
+    },
+    "Future Bass": {
+      "alias": ["future bass", "melodic bass", "wave"],
+      "couleur": "Bleu"
+    },
+    "Trap EDM": {
+      "alias": ["edm trap", "festival trap", "hybrid trap", "trap edm", "electronic trap"],
+      "couleur": "Bleu",
+      "bpm": [135, 160]
+    },
+    "Midtempo": {
+      "alias": ["midtempo", "midtempo bass", "mid tempo"],
+      "couleur": "Violet",
+      "bpm": [95, 115]
+    },
+    "Dance Pop": {
+      "alias": ["dance pop", "commercial dance"],
+      "couleur": "Rose"
+    },
+    "Eurodance": {
+      "alias": ["eurodance", "euro dance", "eurohouse", "euro house", "90s dance", "dance 90"],
+      "famille": "Dance Pop",
+      "couleur": "Rose",
+      "bpm": [125, 145]
+    },
+    "Eurobeat": {
+      "alias": ["eurobeat", "para para"],
+      "famille": "Dance Pop",
+      "couleur": "Rose",
+      "bpm": [140, 165]
+    },
+    "Hands Up": {
+      "alias": ["hands up", "handsup", "hands up dance"],
+      "famille": "Dance Pop",
+      "couleur": "Rose",
+      "bpm": [135, 145]
+    },
+    "Electropop": {
+      "alias": ["electropop", "electro pop", "dance electro pop"],
+      "famille": "Dance Pop"
+    },
+    "Moombahton": {
+      "alias": ["moombahton", "moombah"],
+      "couleur": "Jaune"
+    },
+    "Moombahcore": {
+      "alias": ["moombahcore"],
+      "famille": "Moombahton",
+      "bpm": [100, 115]
+    },
+    "Jersey Club": {
+      "alias": ["jersey club", "baltimore club"],
+      "couleur": "Orange"
+    },
+    "Footwork & Juke": {
+      "alias": ["footwork", "juke", "juke house", "chicago juke"],
+      "couleur": "Orange",
+      "bpm": [155, 165]
+    },
+    "Baile Funk": {
+      "alias": ["baile funk", "funk carioca", "brazilian funk", "funk brasileiro", "funk mandelao"],
+      "couleur": "Jaune"
+    },
+    "Brega Funk": {
+      "alias": ["brega funk", "brega", "tecnobrega"],
+      "famille": "Baile Funk"
+    },
+    "Amapiano": {
+      "alias": ["amapiano", "private school amapiano", "piano amapiano"],
+      "couleur": "Jaune"
+    },
+    "Chill & Lo-fi": {
+      "alias": ["chill", "chillout", "chill out", "lofi", "lo fi"],
+      "couleur": "Turquoise"
+    },
+    "Downtempo": {
+      "alias": ["downtempo"],
+      "famille": "Chill & Lo-fi"
+    },
+    "Trip Hop": {
+      "alias": ["trip hop", "trip-hop", "triphop"],
+      "famille": "Chill & Lo-fi"
+    },
+    "Lo-fi Hip Hop": {
+      "alias": ["lo-fi hip hop", "lofi hip hop", "lo fi hip hop", "study beats", "chillhop", "lofi beats", "lo fi beats"],
+      "famille": "Chill & Lo-fi"
+    },
+    "Lounge": {
+      "alias": ["lounge", "bar lounge", "cocktail lounge"],
+      "famille": "Chill & Lo-fi"
+    },
+    "Ambient": {
+      "alias": ["ambient"],
+      "couleur": "Turquoise"
+    },
+    "Dark Ambient": {
+      "alias": ["dark ambient"],
+      "famille": "Ambient"
+    },
+    "Drone": {
+      "alias": ["drone", "drone ambient"],
+      "famille": "Ambient"
+    },
+    "New Age": {
+      "alias": ["new age", "new-age"],
+      "famille": "Ambient"
+    },
+    "Méditation & Relaxation": {
+      "alias": ["meditation", "sleep", "relaxation", "relax", "spa", "yoga", "musique relaxante", "relaxing music", "healing", "sleep music"],
+      "famille": "Ambient"
+    },
+    "Easy Listening": {
+      "alias": ["easy listening", "exotica", "space age pop", "muzak"],
+      "couleur": "Turquoise"
+    },
+    "Bruitages": {
+      "alias": ["sound effects", "sfx", "field recording", "field recordings", "bruitages", "nature sounds", "white noise"],
+      "couleur": "Turquoise"
+    },
+    "Rap": {
+      "alias": ["rap", "hip hop", "hiphop", "rap hip hop", "hip hop rap", "us rap", "rap us", "hip hop music", "hip-hop music", "rap music", "hardcore hip hop", "hardcore rap", "thug rap"],
+      "couleur": "Rouge"
+    },
+    "Rap FR": {
+      "alias": ["rap francais", "french rap", "rap fr", "hip hop francais", "french hip hop", "rap francophone", "rap conscient"],
+      "parent": "Rap",
+      "couleur": "Rouge"
+    },
+    "Rap belge": {
+      "alias": ["rap belge", "belgian hip hop", "belgian rap", "hip hop belge"],
+      "famille": "Rap FR"
+    },
+    "Rap québécois": {
+      "alias": ["rap quebecois", "quebec hip hop", "hip hop quebecois"],
+      "famille": "Rap FR"
+    },
+    "Rap suisse": {
+      "alias": ["rap suisse", "swiss hip hop", "hip hop suisse"],
+      "famille": "Rap FR"
+    },
+    "Afro Trap": {
+      "alias": ["afro trap", "afrotrap"],
+      "famille": "Rap FR"
+    },
+    "Slam": {
+      "alias": ["slam", "spoken word poetry", "slam poetry"],
+      "couleur": "Rose"
+    },
+    "Trap": {
+      "alias": ["trap", "trap music", "atlanta trap"],
+      "parent": "Rap",
+      "couleur": "Rouge"
+    },
+    "Trap FR": {
+      "alias": ["french trap", "trap francais", "trap fr", "trap francaise"],
+      "famille": "Trap"
+    },
+    "Drill": {
+      "alias": ["drill", "chicago drill", "jersey drill"],
+      "parent": "Rap",
+      "couleur": "Rouge"
+    },
+    "UK Drill": {
+      "alias": ["uk drill", "london drill"],
+      "famille": "Drill",
+      "bpm": [138, 146]
+    },
+    "NY Drill": {
+      "alias": ["ny drill", "brooklyn drill", "bronx drill", "new york drill"],
+      "famille": "Drill",
+      "bpm": [138, 146]
+    },
+    "Drill FR": {
+      "alias": ["drill francaise", "french drill", "drill fr", "drill francais", "drill belge"],
+      "famille": "Drill",
+      "bpm": [138, 146]
+    },
+    "Boom Bap": {
+      "alias": ["boom bap", "boombap"],
+      "famille": "Rap",
+      "bpm": [85, 100]
+    },
+    "Old School Hip Hop": {
+      "alias": ["old school hip hop", "golden age hip hop", "old school rap", "oldschool hip hop"],
+      "famille": "Rap"
+    },
+    "Gangsta Rap": {
+      "alias": ["gangsta rap", "gangster rap", "gangsta"],
+      "famille": "Rap"
+    },
+    "Conscious Hip Hop": {
+      "alias": ["conscious hip hop", "conscious rap", "political hip hop", "conscious"],
+      "famille": "Rap"
+    },
+    "West Coast": {
+      "alias": ["west coast hip hop", "west coast rap", "west coast"],
+      "famille": "Rap"
+    },
+    "East Coast": {
+      "alias": ["east coast hip hop", "east coast rap", "east coast"],
+      "famille": "Rap"
+    },
+    "Dirty South": {
+      "alias": ["southern hip hop", "dirty south", "southern rap", "bounce music", "new orleans bounce"],
+      "famille": "Rap"
+    },
+    "Crunk": {
+      "alias": ["crunk"],
+      "famille": "Rap"
+    },
+    "G-Funk": {
+      "alias": ["g funk", "g-funk"],
+      "famille": "Rap"
+    },
+    "Memphis Rap": {
+      "alias": ["memphis rap", "memphis hip hop"],
+      "famille": "Rap"
+    },
+    "Cloud Rap": {
+      "alias": ["cloud rap"],
+      "famille": "Rap"
+    },
+    "Emo Rap": {
+      "alias": ["emo rap", "sad rap"],
+      "famille": "Rap"
+    },
+    "Rage": {
+      "alias": ["rage", "rage rap"],
+      "famille": "Rap"
+    },
+    "Pop Rap": {
+      "alias": ["pop rap"],
+      "famille": "Rap"
+    },
+    "Jazz Rap": {
+      "alias": ["jazz rap", "jazz hip hop", "jazzy hip hop"],
+      "famille": "Rap"
+    },
+    "Horrorcore": {
+      "alias": ["horrorcore"],
+      "famille": "Rap"
+    },
+    "Plugg": {
+      "alias": ["plugg", "pluggnb"],
+      "famille": "Rap"
+    },
+    "Jerk": {
+      "alias": ["jerk", "jerk rap"],
+      "famille": "Rap"
+    },
+    "Instrumental Hip Hop": {
+      "alias": ["instrumental hip hop", "abstract hip hop", "abstract"],
+      "famille": "Rap"
+    },
+    "Underground Hip Hop": {
+      "alias": ["underground hip hop", "underground rap"],
+      "famille": "Rap"
+    },
+    "UK Rap": {
+      "alias": ["uk rap", "uk hip hop", "british hip hop", "road rap"],
+      "famille": "Rap"
+    },
+    "Grime": {
+      "alias": ["grime"],
+      "famille": "Rap",
+      "bpm": [138, 142]
+    },
+    "Afro Swing": {
+      "alias": ["afroswing", "afro swing", "afro bashment"],
+      "famille": "Rap"
+    },
+    "Phonk": {
+      "alias": ["phonk"],
+      "couleur": "Violet"
+    },
+    "Drift Phonk": {
+      "alias": ["drift phonk"],
+      "famille": "Phonk"
+    },
+    "Brazilian Phonk": {
+      "alias": ["brazilian phonk", "phonk brasileiro", "funk phonk"],
+      "famille": "Phonk"
+    },
+    "R&B": {
+      "alias": ["rnb", "r and b", "contemporary rnb", "rnb soul", "rnb pop", "contemporary r&b", "rhythm and blues"],
+      "couleur": "Violet"
+    },
+    "Alternative R&B": {
+      "alias": ["alternative rnb", "alt rnb", "pbrnb", "dark rnb"],
+      "famille": "R&B"
+    },
+    "New Jack Swing": {
+      "alias": ["new jack swing"],
+      "famille": "R&B"
+    },
+    "R&B français": {
+      "alias": ["rnb francais", "french rnb", "rnb fr"],
+      "famille": "R&B"
+    },
+    "Quiet Storm": {
+      "alias": ["quiet storm", "slow jam", "slow jams"],
+      "famille": "R&B"
+    },
+    "Soul & Funk": {
+      "alias": ["soul", "funk", "soul funk", "soul and funk"],
+      "couleur": "Violet"
+    },
+    "Neo Soul": {
+      "alias": ["neo soul", "neo-soul", "nu soul"],
+      "famille": "Soul & Funk"
+    },
+    "Motown": {
+      "alias": ["motown", "motown soul"],
+      "famille": "Soul & Funk"
+    },
+    "Northern Soul": {
+      "alias": ["northern soul"],
+      "famille": "Soul & Funk"
+    },
+    "Boogie": {
+      "alias": ["boogie", "post disco", "post-disco", "electro funk"],
+      "famille": "Soul & Funk"
+    },
+    "P-Funk": {
+      "alias": ["p funk", "p-funk"],
+      "famille": "Soul & Funk"
+    },
+    "Doo-wop": {
+      "alias": ["doo wop", "doowop", "doo-wop"],
+      "famille": "Soul & Funk"
+    },
+    "Gospel": {
+      "alias": ["gospel", "black gospel", "urban gospel", "gospel music"],
+      "couleur": "Violet"
+    },
+    "Musique chrétienne": {
+      "alias": ["christian", "christian music", "worship", "praise and worship", "ccm", "contemporary christian", "louange", "chretien", "christian rock", "christian pop"],
+      "couleur": "Violet"
+    },
+    "Afrobeats": {
+      "alias": ["afrobeats", "afrobeat", "naija", "afro", "african", "africaine", "musique africaine", "african music"],
+      "couleur": "Jaune"
+    },
+    "Coupé-Décalé": {
+      "alias": ["coupe decale", "coupe-decale", "coupé décalé"],
+      "famille": "Afrobeats"
+    },
+    "Ndombolo": {
+      "alias": ["ndombolo", "soukous"],
+      "famille": "Afrobeats"
+    },
+    "Rumba congolaise": {
+      "alias": ["rumba congolaise", "congolese rumba", "rumba congo"],
+      "famille": "Afrobeats"
+    },
+    "Highlife": {
+      "alias": ["highlife", "hiplife"],
+      "famille": "Afrobeats"
+    },
+    "Afrobeat classique": {
+      "alias": ["afrobeat classique", "fela", "afro funk", "afrofunk"],
+      "famille": "Afrobeats"
+    },
+    "Makossa": {
+      "alias": ["makossa", "bikutsi"],
+      "famille": "Afrobeats"
+    },
+    "Zouglou": {
+      "alias": ["zouglou"],
+      "famille": "Afrobeats"
+    },
+    "Bongo Flava": {
+      "alias": ["bongo flava", "singeli"],
+      "famille": "Afrobeats"
+    },
+    "Mbalax": {
+      "alias": ["mbalax"],
+      "famille": "Afrobeats"
+    },
+    "Musique mandingue": {
+      "alias": ["mandingue", "griot", "wassoulou", "musique malienne", "kora"],
+      "famille": "Afrobeats"
+    },
+    "Kuduro": {
+      "alias": ["kuduro", "kuduru"],
+      "famille": "Afrobeats",
+      "bpm": [130, 140]
+    },
+    "Gqom": {
+      "alias": ["gqom"],
+      "famille": "Afrobeats",
+      "bpm": [120, 128]
+    },
+    "Kwaito": {
+      "alias": ["kwaito"],
+      "famille": "Afrobeats"
+    },
+    "Afro Pop": {
+      "alias": ["afro pop", "afropop", "afro fusion", "afrofusion"],
+      "famille": "Afrobeats"
+    },
+    "Reggaeton": {
+      "alias": ["reggaeton", "urbano latino", "latin urban", "perreo"],
+      "couleur": "Jaune"
+    },
+    "Latin Trap": {
+      "alias": ["latin trap", "trap latino", "trap en espanol"],
+      "famille": "Reggaeton"
+    },
+    "Dembow": {
+      "alias": ["dembow", "dominican dembow"],
+      "famille": "Reggaeton"
+    },
+    "Latino": {
+      "alias": ["latin", "latino", "latina", "musica latina", "musique latine"],
+      "couleur": "Jaune"
+    },
+    "Salsa": {
+      "alias": ["salsa", "salsa romantica", "salsa dura", "timba"],
+      "famille": "Latino"
+    },
+    "Bachata": {
+      "alias": ["bachata", "bachata urbana"],
+      "famille": "Latino"
+    },
+    "Merengue": {
+      "alias": ["merengue", "merengue tipico"],
+      "famille": "Latino"
+    },
+    "Cumbia": {
+      "alias": ["cumbia", "cumbia villera", "cumbia sonidera", "nueva cumbia", "chicha"],
+      "famille": "Latino"
+    },
+    "Latin Pop": {
+      "alias": ["latin pop", "pop latino", "pop latina", "pop en espanol"],
+      "famille": "Latino"
+    },
+    "Tango": {
+      "alias": ["tango", "tango nuevo", "electrotango", "electro tango", "tango argentino"],
+      "famille": "Latino"
+    },
+    "Samba": {
+      "alias": ["samba", "samba enredo", "pagode", "samba rock"],
+      "famille": "Latino"
+    },
+    "MPB": {
+      "alias": ["mpb", "musique bresilienne", "brazilian music", "musica popular brasileira", "tropicalia"],
+      "famille": "Latino"
+    },
+    "Sertanejo": {
+      "alias": ["sertanejo", "sertanejo universitario"],
+      "famille": "Latino"
+    },
+    "Forró": {
+      "alias": ["forro", "baiao", "xote"],
+      "famille": "Latino"
+    },
+    "Axé": {
+      "alias": ["axe", "axe music", "pagodao"],
+      "famille": "Latino"
+    },
+    "Musique cubaine": {
+      "alias": ["son cubano", "cuban", "musique cubaine", "guaracha", "cha cha cha", "chachacha", "mambo", "rumba cubaine", "danzon"],
+      "famille": "Latino"
+    },
+    "Boléro": {
+      "alias": ["bolero", "boleros"],
+      "famille": "Latino"
+    },
+    "Regional mexicano": {
+      "alias": ["regional mexicano", "regional mexican", "mariachi", "banda", "norteno", "ranchera", "grupero", "musica mexicana"],
+      "famille": "Latino"
+    },
+    "Vallenato": {
+      "alias": ["vallenato"],
+      "famille": "Latino"
+    },
+    "Champeta": {
+      "alias": ["champeta"],
+      "famille": "Latino"
+    },
+    "Corridos": {
+      "alias": ["corridos", "corridos tumbados", "corrido", "corridos belicos"],
+      "famille": "Regional mexicano"
+    },
+    "Flamenco": {
+      "alias": ["flamenco", "nuevo flamenco", "rumba flamenca", "rumba catalana", "sevillanas"],
+      "couleur": "Jaune"
+    },
+    "Dancehall": {
+      "alias": ["dancehall", "ragga", "bashment", "dancehall reggae"],
+      "couleur": "Vert"
+    },
+    "Shatta": {
+      "alias": ["shatta", "shatta dancehall"],
+      "famille": "Dancehall"
+    },
+    "Reggae": {
+      "alias": ["reggae", "reggae fusion"],
+      "couleur": "Vert"
+    },
+    "Ska": {
+      "alias": ["ska", "2 tone", "two tone", "ska revival"],
+      "famille": "Reggae"
+    },
+    "Rocksteady": {
+      "alias": ["rocksteady", "rock steady"],
+      "famille": "Reggae"
+    },
+    "Roots Reggae": {
+      "alias": ["roots reggae", "roots", "conscious reggae"],
+      "famille": "Reggae"
+    },
+    "Dub": {
+      "alias": ["dub", "dub reggae", "steppers", "uk dub"],
+      "famille": "Reggae"
+    },
+    "Lovers Rock": {
+      "alias": ["lovers rock"],
+      "famille": "Reggae"
+    },
+    "Reggae français": {
+      "alias": ["reggae francais", "french reggae", "reggae fr"],
+      "famille": "Reggae"
+    },
+    "Zouk & Kompa": {
+      "alias": ["zouk", "ghetto zouk"],
+      "couleur": "Jaune"
+    },
+    "Kompa": {
+      "alias": ["kompa", "compas", "konpa", "kompa direct", "cadence lypso"],
+      "famille": "Zouk & Kompa"
+    },
+    "Kizomba": {
+      "alias": ["kizomba", "semba", "tarraxinha", "tarraxa", "urban kiz"],
+      "famille": "Zouk & Kompa"
+    },
+    "Bouyon": {
+      "alias": ["bouyon", "bouyon soca", "jump up bouyon"],
+      "famille": "Zouk & Kompa"
+    },
+    "Soca": {
+      "alias": ["soca", "power soca", "groovy soca"],
+      "famille": "Zouk & Kompa"
+    },
+    "Calypso": {
+      "alias": ["calypso"],
+      "famille": "Zouk & Kompa"
+    },
+    "Maloya": {
+      "alias": ["maloya"],
+      "famille": "Zouk & Kompa"
+    },
+    "Séga": {
+      "alias": ["sega", "seggae"],
+      "famille": "Zouk & Kompa"
+    },
+    "Biguine": {
+      "alias": ["biguine", "beguine", "gwoka", "bele"],
+      "famille": "Zouk & Kompa"
+    },
+    "Pop": {
+      "alias": ["pop", "pop internationale", "international pop", "variete internationale", "pop music"],
+      "couleur": "Rose"
+    },
+    "Pop française": {
+      "alias": ["pop francaise", "french pop", "pop fr"],
+      "famille": "Pop"
+    },
+    "Yé-yé": {
+      "alias": ["ye ye", "yeye", "ye-ye"],
+      "famille": "Pop française"
+    },
+    "K-Pop": {
+      "alias": ["k pop", "kpop", "k-pop", "korean pop"],
+      "famille": "Pop"
+    },
+    "J-Pop": {
+      "alias": ["j pop", "jpop", "j-pop", "japanese pop", "anisong"],
+      "famille": "Pop"
+    },
+    "C-Pop": {
+      "alias": ["c pop", "cpop", "c-pop", "mandopop", "cantopop", "chinese pop"],
+      "famille": "Pop"
+    },
+    "City Pop": {
+      "alias": ["city pop"],
+      "famille": "Pop"
+    },
+    "Synthpop": {
+      "alias": ["synthpop", "synth pop", "synth-pop", "technopop", "techno pop"],
+      "famille": "Pop"
+    },
+    "Art Pop": {
+      "alias": ["art pop", "art-pop"],
+      "famille": "Pop"
+    },
+    "Teen Pop": {
+      "alias": ["teen pop", "bubblegum pop", "bubblegum"],
+      "famille": "Pop"
+    },
+    "Europop": {
+      "alias": ["europop", "euro pop"],
+      "famille": "Pop"
+    },
+    "Hyperpop": {
+      "alias": ["hyperpop", "digicore", "glitchcore"],
+      "famille": "Pop"
+    },
+    "Power Pop": {
+      "alias": ["power pop"],
+      "famille": "Pop"
+    },
+    "Chanson française": {
+      "alias": ["chanson", "chanson francaise", "variete", "variete francaise", "french chanson", "francophone", "chanson belge"],
+      "couleur": "Rose"
+    },
+    "Variété italienne": {
+      "alias": ["italian pop", "musica italiana", "pop italiano", "cantautori", "canzone", "variete italienne", "chanson italienne"],
+      "couleur": "Rose"
+    },
+    "Musique russe": {
+      "alias": ["russian pop", "estrada", "russian chanson", "blatnyak", "musique russe", "russian"],
+      "couleur": "Rose"
+    },
+    "Schlager": {
+      "alias": ["schlager", "volkstumliche musik", "volksmusik", "deutscher schlager"],
+      "couleur": "Rose"
+    },
+    "Carnaval": {
+      "alias": ["carnaval", "carnival", "carnavalsmuziek", "carnavalskraker", "karneval"],
+      "couleur": "Jaune"
+    },
+    "Levenslied": {
+      "alias": ["levenslied", "smartlap", "nederlandstalig", "nederlandse muziek"],
+      "couleur": "Rose"
+    },
+    "Nederpop": {
+      "alias": ["nederpop", "dutch pop", "vlaamse pop", "flemish pop"],
+      "couleur": "Rose"
+    },
+    "Musette & Accordéon": {
+      "alias": ["musette", "bal musette", "accordeon", "accordion", "valse musette"],
+      "couleur": "Jaune"
+    },
+    "Après-ski": {
+      "alias": ["apres ski", "apres-ski", "party schlager", "ballermann"],
+      "famille": "Schlager"
+    },
+    "Rock": {
+      "alias": ["rock"],
+      "couleur": "Orange"
+    },
+    "Hard Rock": {
+      "alias": ["hard rock", "arena rock", "hard-rock"],
+      "famille": "Rock"
+    },
+    "Classic Rock": {
+      "alias": ["classic rock", "rock classique"],
+      "famille": "Rock"
+    },
+    "Pop Rock": {
+      "alias": ["pop rock", "pop/rock", "pop-rock"],
+      "famille": "Rock"
+    },
+    "Soft Rock": {
+      "alias": ["soft rock", "aor", "yacht rock", "adult oriented rock"],
+      "famille": "Rock"
+    },
+    "Rock 'n' Roll": {
+      "alias": ["rock and roll", "rock n roll", "rock'n'roll", "rock & roll", "rocknroll"],
+      "famille": "Rock"
+    },
+    "Rockabilly": {
+      "alias": ["rockabilly", "psychobilly"],
+      "famille": "Rock"
+    },
+    "Garage Rock": {
+      "alias": ["garage rock", "garage punk"],
+      "famille": "Rock"
+    },
+    "Rock psychédélique": {
+      "alias": ["psychedelic rock", "psychedelic", "psych rock", "acid rock", "rock psychedelique", "neo psychedelia", "neo-psychedelia", "space rock"],
+      "famille": "Rock"
+    },
+    "Rock progressif": {
+      "alias": ["progressive rock", "prog rock", "rock progressif", "art rock", "symphonic rock"],
+      "famille": "Rock"
+    },
+    "Krautrock": {
+      "alias": ["krautrock", "kosmische"],
+      "famille": "Rock"
+    },
+    "Glam Rock": {
+      "alias": ["glam rock", "glam"],
+      "famille": "Rock"
+    },
+    "Blues Rock": {
+      "alias": ["blues rock"],
+      "famille": "Rock"
+    },
+    "Southern Rock": {
+      "alias": ["southern rock"],
+      "famille": "Rock"
+    },
+    "Stoner Rock": {
+      "alias": ["stoner rock", "stoner", "desert rock", "stoner metal"],
+      "famille": "Rock"
+    },
+    "Surf Rock": {
+      "alias": ["surf rock", "surf"],
+      "famille": "Rock"
+    },
+    "Gothic Rock": {
+      "alias": ["gothic rock", "goth rock", "goth", "deathrock"],
+      "famille": "Rock"
+    },
+    "Rock français": {
+      "alias": ["rock francais", "french rock", "rock fr"],
+      "famille": "Rock"
+    },
+    "J-Rock": {
+      "alias": ["j rock", "jrock", "j-rock", "japanese rock", "visual kei"],
+      "famille": "Rock"
+    },
+    "Britpop": {
+      "alias": ["britpop", "brit pop"],
+      "famille": "Rock"
+    },
+    "Punk": {
+      "alias": ["punk", "punk rock", "street punk", "oi punk", "anarcho punk", "punk francais"],
+      "couleur": "Rouge"
+    },
+    "New Wave": {
+      "alias": ["new wave", "nouvelle vague", "new romantic", "synth wave 80s"],
+      "couleur": "Orange"
+    },
+    "Pop Punk": {
+      "alias": ["pop punk", "pop-punk", "skate punk", "melodic punk"],
+      "famille": "Punk"
+    },
+    "Hardcore Punk": {
+      "alias": ["hardcore punk", "hc punk", "crust punk", "powerviolence", "d beat"],
+      "famille": "Punk"
+    },
+    "Post-Hardcore": {
+      "alias": ["post hardcore", "post-hardcore", "screamo", "melodic hardcore"],
+      "famille": "Punk"
+    },
+    "Ska Punk": {
+      "alias": ["ska punk", "skacore"],
+      "famille": "Punk"
+    },
+    "Emo": {
+      "alias": ["emo", "midwest emo", "emocore"],
+      "famille": "Punk"
+    },
+    "Alternatif & Indé": {
+      "alias": ["alternative", "alternatif", "alternative rock", "rock alternatif", "independent"],
+      "couleur": "Orange"
+    },
+    "Post-Punk": {
+      "alias": ["post punk", "post-punk"],
+      "famille": "Alternatif & Indé"
+    },
+    "Grunge": {
+      "alias": ["grunge", "post grunge", "post-grunge"],
+      "famille": "Alternatif & Indé"
+    },
+    "Indie Rock": {
+      "alias": ["indie rock", "rock indie", "indie"],
+      "famille": "Alternatif & Indé"
+    },
+    "Indie Pop": {
+      "alias": ["indie pop", "indiepop", "twee pop", "jangle pop", "bedroom pop"],
+      "famille": "Alternatif & Indé"
+    },
+    "Indie Folk": {
+      "alias": ["indie folk", "folk indie", "chamber folk"],
+      "famille": "Alternatif & Indé"
+    },
+    "Shoegaze": {
+      "alias": ["shoegaze", "shoegazing", "nu gaze", "blackgaze"],
+      "famille": "Alternatif & Indé"
+    },
+    "Dream Pop": {
+      "alias": ["dream pop", "dreampop", "ethereal wave"],
+      "famille": "Alternatif & Indé"
+    },
+    "Post-Rock": {
+      "alias": ["post rock", "post-rock"],
+      "famille": "Alternatif & Indé"
+    },
+    "Math Rock": {
+      "alias": ["math rock", "mathrock", "midwest math"],
+      "famille": "Alternatif & Indé"
+    },
+    "Noise Rock": {
+      "alias": ["noise rock", "noise pop"],
+      "famille": "Alternatif & Indé"
+    },
+    "Lo-fi Indie": {
+      "alias": ["lo-fi indie", "lofi indie", "lo fi rock", "slacker rock"],
+      "famille": "Alternatif & Indé"
+    },
+    "Metal": {
+      "alias": ["metal"],
+      "couleur": "Rouge"
+    },
+    "Heavy Metal": {
+      "alias": ["heavy metal", "nwobhm", "traditional heavy metal"],
+      "famille": "Metal"
+    },
+    "Thrash Metal": {
+      "alias": ["thrash metal", "thrash", "crossover thrash"],
+      "famille": "Metal"
+    },
+    "Death Metal": {
+      "alias": ["death metal", "technical death metal", "brutal death metal", "old school death metal"],
+      "famille": "Metal"
+    },
+    "Melodic Death Metal": {
+      "alias": ["melodic death metal", "melodeath", "gothenburg metal"],
+      "famille": "Metal"
+    },
+    "Black Metal": {
+      "alias": ["black metal", "atmospheric black metal", "symphonic black metal"],
+      "famille": "Metal"
+    },
+    "Doom Metal": {
+      "alias": ["doom metal", "doom", "funeral doom", "death doom"],
+      "famille": "Metal"
+    },
+    "Sludge": {
+      "alias": ["sludge", "sludge metal"],
+      "famille": "Metal"
+    },
+    "Power Metal": {
+      "alias": ["power metal", "melodic power metal"],
+      "famille": "Metal"
+    },
+    "Speed Metal": {
+      "alias": ["speed metal"],
+      "famille": "Metal"
+    },
+    "Metal symphonique": {
+      "alias": ["symphonic metal", "metal symphonique", "operatic metal"],
+      "famille": "Metal"
+    },
+    "Metal progressif": {
+      "alias": ["progressive metal", "prog metal", "metal progressif"],
+      "famille": "Metal"
+    },
+    "Djent": {
+      "alias": ["djent"],
+      "famille": "Metal"
+    },
+    "Metalcore": {
+      "alias": ["metalcore", "melodic metalcore", "mathcore"],
+      "famille": "Metal"
+    },
+    "Deathcore": {
+      "alias": ["deathcore"],
+      "famille": "Metal"
+    },
+    "Grindcore": {
+      "alias": ["grindcore", "goregrind", "grind"],
+      "famille": "Metal"
+    },
+    "Nu Metal": {
+      "alias": ["nu metal", "nu-metal", "rap metal", "rapcore", "rap rock"],
+      "famille": "Metal"
+    },
+    "Alternative Metal": {
+      "alias": ["alternative metal", "alt metal", "funk metal"],
+      "famille": "Metal"
+    },
+    "Groove Metal": {
+      "alias": ["groove metal"],
+      "famille": "Metal"
+    },
+    "Glam Metal": {
+      "alias": ["glam metal", "hair metal", "pop metal"],
+      "famille": "Metal"
+    },
+    "Gothic Metal": {
+      "alias": ["gothic metal", "goth metal"],
+      "famille": "Metal"
+    },
+    "Folk Metal": {
+      "alias": ["folk metal", "viking metal", "pagan metal", "celtic metal", "medieval metal"],
+      "famille": "Metal"
+    },
+    "Industrial Metal": {
+      "alias": ["industrial metal", "neue deutsche harte", "ndh", "industrial rock"],
+      "famille": "Metal"
+    },
+    "Post-Metal": {
+      "alias": ["post metal", "post-metal", "atmospheric sludge"],
+      "famille": "Metal"
+    },
+    "Jazz": {
+      "alias": ["jazz"],
+      "couleur": "Violet"
+    },
+    "Smooth Jazz": {
+      "alias": ["smooth jazz", "jazz pop", "contemporary jazz"],
+      "famille": "Jazz"
+    },
+    "Bebop": {
+      "alias": ["bebop", "be bop", "bop"],
+      "famille": "Jazz"
+    },
+    "Hard Bop": {
+      "alias": ["hard bop", "hardbop"],
+      "famille": "Jazz"
+    },
+    "Cool Jazz": {
+      "alias": ["cool jazz", "west coast jazz"],
+      "famille": "Jazz"
+    },
+    "Free Jazz": {
+      "alias": ["free jazz", "avant garde jazz", "free improvisation"],
+      "famille": "Jazz"
+    },
+    "Jazz Fusion": {
+      "alias": ["jazz fusion", "fusion", "jazz rock"],
+      "famille": "Jazz"
+    },
+    "Jazz Funk": {
+      "alias": ["jazz funk", "jazz-funk"],
+      "famille": "Jazz"
+    },
+    "Soul Jazz": {
+      "alias": ["soul jazz"],
+      "famille": "Jazz"
+    },
+    "Acid Jazz": {
+      "alias": ["acid jazz"],
+      "famille": "Jazz"
+    },
+    "Nu Jazz": {
+      "alias": ["nu jazz", "nu-jazz", "jazztronica", "future jazz"],
+      "famille": "Jazz"
+    },
+    "Latin Jazz": {
+      "alias": ["latin jazz", "afro cuban jazz"],
+      "famille": "Jazz"
+    },
+    "Jazz vocal": {
+      "alias": ["vocal jazz", "jazz vocal", "jazz singers"],
+      "famille": "Jazz"
+    },
+    "Crooners": {
+      "alias": ["vocal", "traditional pop", "crooner", "crooners", "vocal standards", "great american songbook", "standards", "vocal pop"],
+      "famille": "Jazz"
+    },
+    "Swing": {
+      "alias": ["swing", "swing jazz", "lindy hop"],
+      "famille": "Jazz"
+    },
+    "Big Band": {
+      "alias": ["big band", "big band jazz"],
+      "famille": "Jazz"
+    },
+    "Jazz manouche": {
+      "alias": ["gypsy jazz", "jazz manouche", "manouche", "swing manouche"],
+      "famille": "Jazz"
+    },
+    "Dixieland": {
+      "alias": ["dixieland", "new orleans jazz", "trad jazz", "traditional jazz", "hot jazz"],
+      "famille": "Jazz"
+    },
+    "Ragtime": {
+      "alias": ["ragtime", "stride piano"],
+      "famille": "Jazz"
+    },
+    "Bossa Nova": {
+      "alias": ["bossa nova", "bossanova"],
+      "couleur": "Jaune"
+    },
+    "Blues": {
+      "alias": ["blues"],
+      "couleur": "Violet"
+    },
+    "Delta Blues": {
+      "alias": ["delta blues", "country blues", "acoustic blues"],
+      "famille": "Blues"
+    },
+    "Chicago Blues": {
+      "alias": ["chicago blues"],
+      "famille": "Blues"
+    },
+    "Electric Blues": {
+      "alias": ["electric blues", "texas blues", "modern blues"],
+      "famille": "Blues"
+    },
+    "Boogie-Woogie": {
+      "alias": ["boogie woogie", "boogie-woogie"],
+      "famille": "Blues"
+    },
+    "Blues du désert": {
+      "alias": ["desert blues", "tuareg", "tishoumaren", "assouf", "blues touareg"],
+      "famille": "Blues"
+    },
+    "Classique": {
+      "alias": ["classical", "classique", "musique classique"],
+      "couleur": "Turquoise"
+    },
+    "Opéra": {
+      "alias": ["opera", "operette", "operetta", "aria", "bel canto"],
+      "famille": "Classique"
+    },
+    "Baroque": {
+      "alias": ["baroque", "musique baroque", "baroque music"],
+      "famille": "Classique"
+    },
+    "Musique de chambre": {
+      "alias": ["chamber music", "musique de chambre", "string quartet", "quatuor"],
+      "famille": "Classique"
+    },
+    "Musique symphonique": {
+      "alias": ["orchestral", "symphony", "symphonic", "symphonie", "orchestre", "orchestral music"],
+      "famille": "Classique"
+    },
+    "Piano classique": {
+      "alias": ["piano classique", "classical piano", "piano solo classique"],
+      "famille": "Classique"
+    },
+    "Musique chorale": {
+      "alias": ["choral", "choir", "chorale", "choeur", "a cappella choir"],
+      "famille": "Classique"
+    },
+    "Musique sacrée": {
+      "alias": ["sacred music", "musique sacree", "gregorian chant", "chant gregorien", "liturgical"],
+      "famille": "Classique"
+    },
+    "Musique ancienne": {
+      "alias": ["early music", "medieval", "renaissance music", "musique de la renaissance", "musique medievale", "musique ancienne"],
+      "famille": "Classique"
+    },
+    "Classique contemporain": {
+      "alias": ["contemporary classical", "modern classical", "musique contemporaine", "20th century classical", "minimalism", "minimalist"],
+      "famille": "Classique"
+    },
+    "Néo-classique": {
+      "alias": ["neoclassical", "neo classical", "neo-classical", "modern piano", "piano neo classique", "post classical"],
+      "famille": "Classique"
+    },
+    "Classique crossover": {
+      "alias": ["classical crossover", "crossover classique", "popera"],
+      "famille": "Classique"
+    },
+    "Country & Folk": {
+      "alias": ["country and folk", "country folk", "country & folk"],
+      "couleur": "Orange"
+    },
+    "Country": {
+      "alias": ["country", "country music", "modern country", "nashville", "contemporary country"],
+      "famille": "Country & Folk"
+    },
+    "Country Pop": {
+      "alias": ["country pop", "pop country"],
+      "famille": "Country & Folk"
+    },
+    "Outlaw Country": {
+      "alias": ["outlaw country", "honky tonk", "honky-tonk", "red dirt"],
+      "famille": "Country & Folk"
+    },
+    "Country Rock": {
+      "alias": ["country rock", "alt country", "alt-country", "alternative country"],
+      "famille": "Country & Folk"
+    },
+    "Americana": {
+      "alias": ["americana", "roots rock", "heartland rock"],
+      "famille": "Country & Folk"
+    },
+    "Bluegrass": {
+      "alias": ["bluegrass", "newgrass"],
+      "famille": "Country & Folk"
+    },
+    "Folk": {
+      "alias": ["folk", "folk music", "contemporary folk", "traditional folk", "musique folk"],
+      "famille": "Country & Folk"
+    },
+    "Folk Rock": {
+      "alias": ["folk rock", "folk-rock"],
+      "famille": "Country & Folk"
+    },
+    "Singer-Songwriter": {
+      "alias": ["singer songwriter", "singer-songwriter", "auteur compositeur", "auteur compositeur interprete"],
+      "famille": "Country & Folk"
+    },
+    "Acoustique": {
+      "alias": ["acoustic", "acoustique", "unplugged", "acoustic pop"],
+      "famille": "Country & Folk"
+    },
+    "Bandes originales": {
+      "alias": ["soundtrack", "soundtracks", "bande originale", "bandes originales", "ost", "films games"],
+      "couleur": "Turquoise"
+    },
+    "Musique de film": {
+      "alias": ["film score", "score", "musique de film", "movie soundtrack", "original score", "film soundtrack"],
+      "famille": "Bandes originales"
+    },
+    "Musique de jeux vidéo": {
+      "alias": ["video game music", "jeux video", "vgm", "game soundtrack", "musique de jeux video", "films jeux video", "films video games", "video games"],
+      "famille": "Bandes originales"
+    },
+    "Comédie musicale": {
+      "alias": ["comedie musicale", "musicals", "musical", "broadway", "show tunes", "musical theatre", "musical theater", "comedies musicales"],
+      "famille": "Bandes originales"
+    },
+    "Anime": {
+      "alias": ["anime", "anime soundtrack", "musique anime", "anime ost"],
+      "famille": "Bandes originales"
+    },
+    "Musique de séries": {
+      "alias": ["tv soundtrack", "tv series", "series tv", "television music", "generique tv"],
+      "famille": "Bandes originales"
+    },
+    "Musiques du monde": {
+      "alias": ["world", "world music", "musique du monde", "musiques du monde"],
+      "couleur": "Vert"
+    },
+    "Raï": {
+      "alias": ["rai", "rai music", "pop rai", "rai rnb", "rai'n'b"],
+      "famille": "Musiques du monde"
+    },
+    "Chaabi": {
+      "alias": ["chaabi", "chaabi marocain", "chaabi algerien", "mahraganat", "electro chaabi"],
+      "famille": "Musiques du monde"
+    },
+    "Gnaoua": {
+      "alias": ["gnawa", "gnaoua"],
+      "famille": "Musiques du monde"
+    },
+    "Musique kabyle": {
+      "alias": ["kabyle", "musique kabyle", "amazigh", "berber", "berbere"],
+      "famille": "Musiques du monde"
+    },
+    "Musique arabe": {
+      "alias": ["arabic", "arabe", "musique arabe", "arab pop", "oriental", "khaleeji", "dabke", "tarab", "arabic pop"],
+      "famille": "Musiques du monde"
+    },
+    "Musique turque": {
+      "alias": ["turkish", "turkish pop", "arabesk", "musique turque", "turkce pop", "turkish folk"],
+      "famille": "Musiques du monde"
+    },
+    "Musique persane": {
+      "alias": ["persian", "iranian", "persian pop", "musique persane"],
+      "famille": "Musiques du monde"
+    },
+    "Musique grecque": {
+      "alias": ["greek", "laiko", "rebetiko", "musique grecque", "greek pop"],
+      "famille": "Musiques du monde"
+    },
+    "Musique indienne": {
+      "alias": ["indian music", "musique indienne", "bollywood", "filmi", "indian classical", "hindustani", "carnatic", "desi"],
+      "famille": "Musiques du monde"
+    },
+    "Bhangra": {
+      "alias": ["bhangra", "punjabi", "punjabi pop"],
+      "famille": "Musiques du monde"
+    },
+    "Musique asiatique": {
+      "alias": ["musique asiatique", "asian music", "enka", "trot", "thai pop", "t pop", "vietnamese pop", "v pop"],
+      "famille": "Musiques du monde"
+    },
+    "Musique celtique": {
+      "alias": ["celtic", "celtique", "irish folk", "musique irlandaise", "scottish", "musique bretonne", "breton", "fest noz", "celtic folk"],
+      "famille": "Musiques du monde"
+    },
+    "Fado": {
+      "alias": ["fado", "fado portugais"],
+      "famille": "Musiques du monde"
+    },
+    "Musique balkanique": {
+      "alias": ["balkan", "balkan brass", "balkan beat", "musique balkanique", "gypsy", "tzigane", "romani", "turbo folk", "manele"],
+      "famille": "Musiques du monde"
+    },
+    "Klezmer": {
+      "alias": ["klezmer"],
+      "famille": "Musiques du monde"
+    },
+    "Polka": {
+      "alias": ["polka", "oberkrainer"],
+      "famille": "Musiques du monde"
+    },
+    "Musique hawaïenne": {
+      "alias": ["hawaiian", "hawaiian music", "slack key", "ukulele"],
+      "famille": "Musiques du monde"
+    },
+    "Musique traditionnelle": {
+      "alias": ["traditional", "musique traditionnelle", "folklore", "folklorique", "trad"],
+      "famille": "Musiques du monde"
+    },
+    "Enfants": {
+      "alias": ["children", "childrens", "childrens music", "enfants", "musique pour enfants", "kids", "comptines", "jeunesse"],
+      "couleur": "Jaune"
+    },
+    "Noël": {
+      "alias": ["christmas", "christmas music", "noel", "chants de noel", "musique de noel", "holiday", "xmas"],
+      "couleur": "Vert"
+    },
+    "Livres audio & Podcasts": {
+      "alias": ["audiobook", "audiobooks", "livre audio", "spoken word", "podcast"]
+    },
+    "Humour": {
+      "alias": ["comedy", "humour", "humor", "stand up", "stand-up", "parodie", "parody", "chanson humoristique"],
+      "famille": "Livres audio & Podcasts",
+      "couleur": "Jaune"
+    },
+    "Mixes & Sets": {
+      "alias": ["dj mix", "dj set", "continuous mix", "live set", "mixed by", "dj mixes", "radio show", "podcast mix"],
+      "couleur": "Turquoise"
+    }
+  },
+  "generiques": {
+    "Électro": {
+      "alias": ["electronic", "electro", "electronique", "electronic music", "musique electronique", "dance", "edm", "techno house", "dance electro", "electro dance", "club", "clubbing", "electronic dance music", "dance music", "electro house techno", "edm music", "bass", "fitness", "workout", "fitness and workout"],
+      "couleur": "Bleu"
+    }
+  },
+  "a_ignorer": ["other", "others", "autre", "autres", "unknown", "inconnu", "genre", "style", "misc", "miscellaneous", "divers", "none", "default", "general", "blank", "music", "musique", "musica", "various", "various artists", "soundcloud", "youtube", "mp3", "audio", "unclassifiable", "seen live", "favorites", "favourite", "favorite", "favourites", "albums i own", "my music", "beatport", "spotify", "fitness workout", "workout", "awesome", "beautiful", "love", "good", "best", "cool", "amazing", "female vocalists", "male vocalists", "vocal", "instrumental", "remix", "cover", "live", "2020s", "2010s", "2000s", "1990s", "90s", "80s", "00s", "10s", "20s", "french", "belgian", "british", "american", "usa", "uk", "german", "dutch"]
+}

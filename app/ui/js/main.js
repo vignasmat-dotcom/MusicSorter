@@ -1,0 +1,168 @@
+/* Démarrage : navigation, thème, raccourcis, dépôt de fichiers. */
+import { $, $$, h, add, fill, icon, api, act, bus, toast, transition, fadeTheme, resized, animated, closePopover, confirm, dialog, plural, clamp } from "./lib.js";
+import { S, memo, connect, refresh, set, all, track, main as mainJob } from "./store.js";
+import * as hear from "./hear.js";
+import { save, hello } from "./travaux.js";
+import * as maj from "./maj.js";
+import * as player from "./player.js";
+import * as side from "./inspector.js";
+import * as trier from "./pages/trier.js";
+import * as biblio from "./pages/biblio.js";
+import * as mixer from "./pages/mixer.js";
+import * as news from "./pages/nouveautes.js";
+import * as outils from "./pages/outils.js";
+import * as reglages from "./pages/reglages.js";
+import { resetPalette } from "./wave.js";
+import { mountMini } from "./mini.js";
+
+const PAGES = {
+  trier: { label: "Trier", icon: "sort", mod: trier }, biblio: { label: "Bibliothèque", icon: "crates", mod: biblio }, mixer: { label: "Mixer", icon: "wheel", mod: mixer },
+  nouveautes: { label: "Nouveautés", icon: "spark", mod: news }, outils: { label: "Outils", icon: "tools", mod: outils }, reglages: { label: "Réglages", icon: "gear", mod: reglages, end: true },
+};
+const views = {}, kept = new Map();
+
+function applyTheme() {
+  const s = S.settings, r = document.documentElement;
+  r.dataset.theme = s.theme_mode === "light" ? "light" : "dark"; r.dataset.anim = s.anim_mode === "off" ? "off" : s.anim_mode === "lite" || (s.anim_mode !== "full" && memo.get("lite")) ? "lite" : "on";
+  const ac = /^#[0-9a-f]{6}$/i.test(s.accent || "") ? s.accent : "#1f93ff", [R, G, B] = [1, 3, 5].map((i) => { const c = parseInt(ac.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.400; });
+  r.style.setProperty("--accent", ac); r.style.setProperty("--on-accent", 0.2126 * R + 0.7152 * G + 0.0722 * B > 0.2 ? "#00101f" : "#fff"); r.style.setProperty("--ui", clamp((s.ui_scale || 100) / 100, 0.7, 2.500)); resized();
+  resetPalette(); requestAnimationFrame(() => bus.emit("palette"));
+}
+
+export function go(page, arg) {
+  if (!PAGES[page]) return;
+  if (S.page === page && views[page]) { PAGES[page].mod.show?.(arg); return; }
+  const order = Object.keys(PAGES), dir = order.indexOf(page) >= order.indexOf(S.page) ? "down" : "up";
+  closePopover();
+  const tops = views[S.page] ? $$(".scroll, .t-view, .tr-l", views[S.page]).map((e) => [e, e.scrollTop]) : [];      // chaque page garde sa hauteur de défilement
+  if (S.page) kept.set(S.page, tops);
+  const swap = () => {
+    S.page = page;
+    if (!views[page]) { views[page] = h("div.page", { class: "page-" + page }); PAGES[page].mod.mount(views[page]); }
+    if (page !== "trier" && page !== "biblio") side.hide();
+    fill($("#main"), views[page]); PAGES[page].mod.show?.(arg); for (const [e, y] of kept.get(page) || []) if (y && e.isConnected) e.scrollTop = y;
+    document.querySelectorAll("#nav button[data-page]").forEach((b) => b.setAttribute("aria-current", b.dataset.page === page ? "page" : "false"));
+  };
+  transition(swap, dir);
+  try { sessionStorage.setItem("page", page); } catch { /* rien */ }
+}
+
+function nav() {
+  const btn = ([k, p]) => h("button.nav-b", { "data-page": k, "data-tip": "", onclick: () => go(k) }, h("span.nav-i", icon(p.icon), h("i.badge")), h("span", p.label));
+  const E = Object.entries(PAGES);
+  fill($("#nav"), h("div.logo", { "aria-hidden": "true" }, h("i"), h("i"), h("i")), E.filter(([, p]) => !p.end).map(btn), h("span.grow"), maj.mark(),
+    h("button.nav-b.themer", { "aria-label": "Changer de thème", onclick: () => fadeTheme(() => { set({ theme_mode: S.settings.theme_mode === "light" ? "dark" : "light" }); api("window", { action: "theme" }, { quiet: true }).catch(() => {}); }) }, h("span.nav-i", icon("sun"), icon("moon"))), E.filter(([, p]) => p.end).map(btn));
+}
+function badges() {
+  const n = (S.news || []).filter((x) => !x.vu && !x.avenir).length, b = $('[data-page="nouveautes"] .badge'), j = $('[data-page="trier"] .badge');
+  if (b) { b.textContent = n > 99 ? "99+" : n || ""; b.classList.toggle("on", n > 0); }
+  if (j) j.classList.toggle("busy", !!mainJob());
+}
+
+/* ------------------------------------------------------------------ PC un peu juste */
+/* Pendant qu'on s'en sert, je regarde si les images suivent. Si ce n'est pas le cas plusieurs fois de suite
+   (hors analyse), les animations s'allègent toutes seules. Rien n'est mesuré au repos. */
+let late = 0, looking = false;
+function feel() {
+  if (looking || S.settings.anim_mode !== "auto" || memo.get("lite") || mainJob() || document.hidden) return; looking = true;
+  const t0 = performance.now(); let last = 0, slow = 0, n = 0;
+  const go = (t) => { if (last) { n++; if (t - last > 55) slow += t - last; } last = t; if (performance.now() - t0 < 900) return requestAnimationFrame(go); looking = false; late = slow > 300 || n < 20 ? late + 1 : Math.max(0, late - 0.5); if (late >= 3) { memo.set("lite", true); applyTheme(); toast("J’ai allégé les animations pour que tout reste rapide sur ce PC.", "info", { action: () => set({ anim_mode: "full" }), label: "Remettre" }); } };
+  requestAnimationFrame(go);
+}
+for (const ev of ["wheel", "click"]) addEventListener(ev, feel, { passive: true });
+
+/* ------------------------------------------------------------------ dépôt de fichiers */
+let depth = 0;
+function drops() {
+  const z = $("#dropzone"), files = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+  addEventListener("dragenter", (e) => { if (files(e)) { depth++; z.hidden = false; } });
+  addEventListener("dragleave", (e) => { if (files(e) && --depth <= 0) { depth = 0; z.hidden = true; } });
+  addEventListener("dragover", (e) => { if (files(e)) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } });
+  addEventListener("drop", async (e) => {
+    if (!files(e)) return;
+    e.preventDefault(); depth = 0; z.hidden = true;
+    if (S.info.native) return;                       // le chemin complet arrive par la fenêtre
+    const items = [...e.dataTransfer.items].map((i) => i.webkitGetAsEntry?.()).filter(Boolean), fs = [...e.dataTransfer.files];
+    const { paths } = await api("find_dropped", { items: fs.map((f, i) => ({ name: f.name, size: items[i]?.isDirectory ? 0 : f.size, dir: !!items[i]?.isDirectory })) }).catch(() => ({ paths: [] }));
+    paths.length ? dropped(paths) : toast("Je n’ai pas retrouvé ces fichiers. Choisis plutôt leur dossier en haut, dans « À trier ».", "error");
+  });
+  bus.on("dropped", ({ paths }) => { depth = 0; z.hidden = true; dropped(paths); });
+}
+const dropped = act(async (paths) => {
+  const up = paths.find((p) => /\.msmaj$/i.test(p)); if (up) return void (await api("update.peek", { path: up }));
+  if (S.page === "outils" && outils.dropped?.(paths)) return;
+  const append = all().some((t) => ["ready", "dup"].includes(t.st)) && (await confirm("Ajouter à la liste ?", "Il y a déjà des morceaux prêts à être rangés.", "Ajouter"));
+  go("trier"); await api("analyze", { paths, append });
+});
+
+/* ------------------------------------------------------------------ clavier */
+const hearing = hear.hearing;
+addEventListener("keydown", (e) => {
+  const typing = e.target.closest?.("input, textarea, [contenteditable]"), mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key.toLowerCase() === "f") { e.preventDefault(); (PAGES[S.page].mod.focusSearch || (() => { go("biblio"); biblio.focusSearch(); }))(); return; }
+  if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); if (!e.repeat) save(); return; }
+  if (typing || $("dialog[open]")) return;
+  if (e.key === " ") { e.preventDefault(); if (e.target.closest("button")) e.target.blur(); hearing() ? hear.toggle() : player.toggle(); return; }
+  if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); return; }
+  if (mod || e.altKey) return;
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") { if (hearing()) { e.preventDefault(); return hear.seekBy((e.key === "ArrowRight" ? 1 : -1) * 5); } if (player.P.kind) { e.preventDefault(); player.seek(player.P.pos + (e.key === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 30 : 5)); } return; }
+  if (/^Digit[1-8]$/.test(e.code) && !e.shiftKey) return player.jumpCue(+e.code.slice(5) - 1);
+  if (e.key.toLowerCase() === "c" && player.P.kind) { if (!e.repeat) player.cueDown(); return; }
+  if (e.key === "Escape") { if (hearing()) return hear.stopPreview(); if (player.P.big) player.big(false); else bus.emit("unselect"); return; }
+  const n = Object.keys(PAGES)["f1f2f3f4f5f6".indexOf(e.key.toLowerCase()) / 2]; if (/^F[1-6]$/.test(e.key) && n && e.key !== "F2") { e.preventDefault(); go(n); }
+});
+addEventListener("keyup", (e) => { if (e.key.toLowerCase() === "c") player.cueUp(); });
+const undo = act(async () => { const { items } = await api("history"), last = items.find((x) => x.undoable); if (!last) return toast("Rien à annuler."); if (await confirm("Annuler la dernière action ?", [last.text, last.effect], "Annuler l’action")) await api("undo", { id: last.id }); });
+
+/* ------------------------------------------------------------------ */
+async function start() {
+  if (new URLSearchParams(location.search).has("mini")) return mountMini();
+  await refresh(); applyTheme(); nav(); connect(); drops(); side.mount($("#side"));
+  bus.on("settings", applyTheme);
+  bus.on("toast", (t) => toast(t.msg, t.kind, t.path ? { action: () => api("open", { path: t.path }), label: "Montrer" } : {}));
+  bus.on("job", (j) => { badges(); if (j.id === "ranger" || j.id === "reorganiser") { if (j.state === "run" && !j.done) player.release(); } if (j.state === "end" && j.msg && !["analyse", "ranger", "affiner", "surveiller"].includes(j.id)) toast(j.msg, "ok"); });
+  bus.on("news", badges);
+  bus.on("play", ({ uid }) => player.play(uid)); bus.on("unselect", () => { trier.lister()?.select([]); biblio.lister()?.select([]); side.hide(); });
+  bus.on("inspect", ({ uid, tab }) => side.show([uid], tab)); bus.on("exclude", act((uids) => api("exclude", { uids: uids.filter((u) => u > 0), value: !uids.every((u) => track(u)?.excl) })));
+  bus.on("convert", act((uids) => api("videos", { uids }))); bus.on("mixwith", ({ uids }) => go("mixer", { uids, now: true })); bus.on("mixadd", ({ uids }) => { mixer.addTracks(uids); toast(`${plural(uids.length, "morceau ajouté", "morceaux ajoutés")} au mix`, "ok", { action: () => go("mixer", { tab: "set" }), label: "Voir" }); });
+  bus.on("goto", ({ page, arg }) => go(page, arg)); bus.on("mini", mini); bus.on("relay", relay); for (const ev of ["playing", "playstate"]) bus.on(ev, tellMini);
+  player.onEmptyPlay(() => { const l = S.page === "biblio" ? biblio.lister() : trier.lister(); if (l?.flat?.length) l.play(l.cursor || l.flat[0].u); });
+  let p = "trier"; try { p = sessionStorage.getItem("page") || p; } catch { /* rien */ }
+  document.documentElement.classList.add("boot"); setTimeout(() => document.documentElement.classList.remove("boot"), 1400);
+  S.page = ""; go(PAGES[p] ? p : "trier"); trier.back(); setTimeout(hello, 500); setTimeout(whatsNew, 900); maj.start();
+  api("news", {}, { quiet: true }).then((d) => { S.news = d.items; S.newsArtists = d.artists; S.newsLast = d.last; bus.emit("news"); }).catch(() => {});
+}
+
+/* Après une mise à jour : ce qui a changé, une seule fois. */
+function whatsNew() {
+  const v = S.info.version, seen = memo.get("vu"); if (seen === v) return; memo.set("vu", v);
+  if (!seen && !Object.keys(S.info.ui || {}).length && !S.info.upgraded) return;                 // première fois : rien n'est « nouveau »
+  const n = S.info.news || {}; if (!n.points?.length) return;
+  if (seen && seen.localeCompare(v, undefined, { numeric: true }) > 0) return;                    // retour en arrière : tu la connais déjà
+  dialog({ title: `MusicSorter ${v.replace(/\.0$/, "")}`, sub: n.titre, body: maj.list(n.points), actions: [{ label: "C’est parti", primary: true }] });
+}
+
+/* ------------------------------------------------------------------ mini-lecteur */
+let pip = null;
+async function mini() {
+  const r = await api("window", { action: "mini" }, { quiet: true }).catch(() => ({}));
+  if (r.native) return;
+  if (pip) { pip.close(); pip = null; return; }
+  if (!window.documentPictureInPicture) return toast("Le mini-lecteur a besoin d’une version plus récente d’Edge ou de Chrome.", "error");
+  try { pip = await documentPictureInPicture.requestWindow({ width: 460, height: 132 }); } catch { return; }      // (deux clics de suite)
+  document.querySelectorAll('link[rel="stylesheet"]').forEach((l) => pip.document.head.append(l.cloneNode()));
+  for (const k of ["theme", "anim"]) pip.document.documentElement.dataset[k] = document.documentElement.dataset[k];
+  pip.document.documentElement.style.cssText = document.documentElement.style.cssText;
+  mountMini(pip, relay); pip.addEventListener("pagehide", () => { pip = null; }); tellMini();
+}
+const cmds = { toggle: () => player.toggle(), next: () => player.step(1), prev: () => player.step(-1), seek: (v) => player.seek(v), hello: () => tellMini(), show: () => window.focus() };
+function relay(m) { if (m?.to === "main") cmds[m.cmd]?.(m.v); }
+let told = 0;
+function tellMini() {
+  const P = player.P, t = track(P.uid), msg = { to: "mini", uid: P.uid, cv: t?.cv || "", title: P.title, artist: P.artist, dur: P.dur, pos: P.pos, playing: P.playing, bpm: t?.bpm || 0, cam: t?.cam || "", kind: P.kind };
+  if (pip) pip.dispatchEvent(new CustomEvent("mini", { detail: msg }));
+  if (S.info.native) api("relay", { msg }, { quiet: true }).catch(() => {});
+}
+bus.on("time", () => { if ((pip || S.info.native) && Date.now() - told > 900) { told = Date.now(); if (pip) tellMini(); } });
+start().catch((e) => { console.error(e); add(document.body, [h("p.fatal", "MusicSorter n’a pas pu démarrer : " + e.message)]); });
+export { animated };

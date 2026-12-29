@@ -1,0 +1,169 @@
+/* Page « Bibliothèque » : la musique rangée, comme dans des bacs à disques. */
+import { $, h, fill, add, icon, api, act, bus, num, plural, hours, fold, cmpText, segmented, transition, debounce, calmly, choices, dialog, confirm, menu, toast, toggle, clamp, bpm } from "../lib.js";
+import { S, memo, library, track, set, matcher, styleColor, keyColor, styleBox, boxOrder, unsure } from "../store.js";
+import { cover, styleItems, labelItems, sortEditor, sortLabel, chip, usable, select, confirmStyle } from "../parts.js";
+import { conditions } from "../regles.js";
+import { moods, moodColor, voices } from "../sons.js";
+import { TrackList, groupMenu } from "../list.js";
+import { play } from "../player.js";
+import * as side from "../inspector.js";
+import { notice } from "../travaux.js";
+
+let root, view = "styles", open = null, list = null, q = "", filters = {}, els = {}, seg;
+const saved = () => { view = memo.get("biblio", view); };
+export function mount(el) {
+  saved(); root = el;
+  els.search = h("input", { type: "search", placeholder: "Chercher dans ta bibliothèque…", spellcheck: "false" });
+  els.search.addEventListener("input", debounce(() => { q = els.search.value; if (q && !open && view !== "morceaux") { view = "morceaux"; seg.set(view); render(); } else render(true); }, 100));
+  seg = segmented([{ v: "styles", label: "Styles" }, { v: "artistes", label: "Artistes" }, { v: "morceaux", label: "Morceaux" }, { v: "playlists", label: "Playlists" }], view, (v) => { view = v; open = null; memo.set("biblio", v); transition(() => render(), "swap", () => els.body); });
+  els.title = h("div.grow"); els.body = h("div.biblio-body");
+  fill(root, h("header.b-head", els.title, h("label.field.search", icon("search"), els.search), seg), (els.note = h("div.notice")), els.body);
+  const tell = () => notice(els.note, "biblio"); bus.on("work", tell); tell();
+  const again = calmly(() => { if (S.page === "biblio") render(true); }, 80), slow = calmly(() => { if (S.page === "biblio") render(true); }, 600);
+  for (const ev of ["library", "playlists", "settings"]) bus.on(ev, again);
+  bus.on("tracks", (ids) => { if ([...ids].some((i) => i < 0)) { if (S.page === "biblio") { list?.update(ids); (S.jobs.size ? slow : again)(); } if (flips.length) lookFlips(); } });
+  bus.on("library", lookFlips); lookFlips();
+}
+/* Rangés par une ancienne version avec le titre et l’artiste échangés : proposé ici, corrigé en un clic. */
+let flips = [];
+const lookFlips = debounce(() => library().length && api("inverted", {}, { quiet: true }).then(({ items }) => { const was = flips.length; flips = items; if (was !== items.length && S.page === "biblio" && !open) render(true); }).catch(() => {}), 300);
+const flipNote = () => h("div.mx-back", icon("swap"), h("span.grow", `${flips.length > 1 ? `${num(flips.length)} morceaux ont` : "Un morceau a"} le titre et l’artiste inversés, comme « ${flips[0].was[1]} » dans l’artiste « ${flips[0].was[0]} ».`), h("button.btn.small", { onclick: () => bus.emit("goto", { page: "outils", arg: { view: "inverses" } }) }, "Remettre à l’endroit"));
+export const show = (arg) => { if (arg?.view) { view = arg.view; open = arg.open || null; if (arg.group) memo.set("list:biblio", { ...memo.get("list:biblio", {}), group: arg.group }); filters = arg.filters || {}; q = els.search.value = ""; seg.set(view); } render(!arg && !!els.body.firstChild); };
+export const lister = () => (open || view === "morceaux" ? list : null);
+export const focusSearch = () => els.search?.focus();
+
+let now = { ids: [], ts: [] };                          // ce que la liste montre
+function head(title, sub, ...right) { els.hs = ""; fill(els.title, h("div.b-title", open && h("button.ico", { "aria-label": "Retour", onclick: () => { open = null; side.hide(); transition(() => render(), "back", () => els.body); } }, icon("left")), h("div", h("h1", title), h("p.dim", sub)), h("span.grow"), ...right)); }
+function render(soft) {
+  const ts = library();
+  root.classList.toggle("empty", !ts.length);
+  if (!ts.length) { head("Bibliothèque", "Ta musique rangée apparaîtra ici."); return fill(els.body, h("div.nothing.tall", icon("crates"), h("p", "Rien ici pour l’instant. Va dans « Trier », analyse un dossier, puis clique sur Ranger."), h("button.btn.primary", { onclick: () => bus.emit("goto", { page: "trier" }) }, "Aller trier"))); }
+  if (open || view === "morceaux") return tracks(soft);
+  list?.destroy(); list = null;
+  if (view === "playlists") return playlists();
+  crates(ts, soft);
+}
+
+/* ------------------------------------------------------------------ les bacs */
+function crates(ts, soft) {
+  const by = view === "styles" ? styleBox : (t) => t.main || "Artiste inconnu", G = new Map(), m = matcher(q);
+  for (const t of ts) if (m(t)) { const k = by(t); (G.get(k) || G.set(k, []).get(k)).push(t); }
+  const names = [...G.keys()].sort(view === "styles" ? boxOrder() : (a, b) => cmpText(a, b));
+  head("Bibliothèque", `${plural(ts.length, "morceau", "morceaux")} · ${hours(ts.reduce((a, t) => a + t.dur, 0))} · ${plural(names.length, view === "styles" ? "style" : "artiste")}`, h("button.btn.small", { onclick: (e) => arrange(e.currentTarget) }, icon("folder"), `Dossiers par ${sortLabel()}`));
+  /* Rien de neuf dans les bacs : on n'y touche pas (sinon les pochettes clignotent pendant une écoute). */
+  const sig = JSON.stringify([view, q, flips.length, names.map((n) => [n, G.get(n).length, styleColor(n), arts(G.get(n)).map((t) => t.uid + t.cv)])]); if (soft && sig === els.sig && $(".crates", els.body)) return; els.sig = sig; const top = soft ? els.body.firstElementChild?.scrollTop : 0;
+  const box = h("div.scroll", flips.length > 0 && !q && flipNote()), grid = h("div.crates" + (view === "artistes" ? ".small" : "") + (soft ? "" : ".fresh")); let L = "";
+  const add = (from, to) => { const f = document.createDocumentFragment(); for (let i = from; i < Math.min(to, names.length); i++) {
+    const n = names[i], l = fold(n).charAt(0).toUpperCase();
+    if (view === "artistes" && names.length > 30 && l !== L) { L = l; f.append(h("div.letter", /[A-Z]/.test(l) ? l : "#")); }
+    f.append(crate(n, G.get(n), view === "styles" ? styleColor(n) : "var(--accent)", i, () => openCrate({ kind: view === "styles" ? "genre" : "main", name: n })));
+  } grid.append(f); };
+  /* Des centaines d'artistes : l'écran d'abord, le reste par petits paquets, sans jamais bloquer la fenêtre. */
+  const first = top ? names.length : 60; add(0, first); box.append(grid); fill(els.body, box); if (top) box.scrollTop = top;
+  let at = first; const more = () => { if (!grid.isConnected) return; add(at, (at += 90)); if (at < names.length) setTimeout(more, 36); }; if (at < names.length) setTimeout(more, 220);
+}
+/* Quatre pochettes différentes, les mieux notées d'abord. */
+function arts(ts) {
+  const seen = new Set(), best = []; for (const n of [5, 4, 3, 2, 1, 0]) for (const c of [true, false]) for (const t of ts) { if ((t.rating || 0) !== n || !!t.cv !== c) continue; const k = t.album || t.cv || t.uid; if (seen.has(k)) continue; seen.add(k); best.push(t); if (best.length === 4) return best; }
+  return best;
+}
+function crate(name, ts, color, i, onclick, sub) {
+  const A = arts(ts), bs = ts.map((t) => t.bpm).filter(Boolean).sort((a, b) => a - b), mid = bs[bs.length >> 1], few = A.length < 4 ? A.slice(0, 1) : A;
+  return h("button.crate", { style: { "--c": color, "--i": Math.min(i, 18) }, onclick }, h("div.crate-art" + (few.length === 4 ? ".four" : ""), few.map((t) => cover(t, few.length === 4 ? 6 : 12))), h("b.crate-t", name), h("div.crate-sub", h("span", sub || plural(ts.length, "morceau", "morceaux")), mid && h("span.mono", `${Math.round(mid)} BPM`)));
+}
+function openCrate(o) { open = o; q = els.search.value = ""; filters = {}; side.hide(); transition(() => render(), "swap", () => els.body); }
+
+/* ------------------------------------------------------------------ morceaux et filtres */
+function tracks(soft) {
+  let ts = library(), title = "Morceaux", color = "";
+  if (open?.kind === "playlist") { const p = S.playlists.find((x) => x.id === open.id); if (!p) { open = null; return render(); } ts = p.uids.map((u) => S.lib.get(u)).filter(Boolean); title = p.name; } else if (open) { ts = ts.filter((t) => (open.kind === "genre" ? styleBox(t) : t.main || "Artiste inconnu") === open.name); title = open.name; color = open.kind === "genre" ? styleColor(open.name) : ""; }
+  const m = matcher(q), hits = ts.filter((t) => m(t) && passes(t));
+  const ids = hits.map((t) => t.uid), sub = `${plural(hits.length, "morceau", "morceaux")} · ${hours(hits.reduce((a, t) => a + t.dur, 0))}`, hs = JSON.stringify([title, sub, open, hits.length]); now = { ids, ts };
+  if (!soft || els.hs !== hs || open?.name === S.info.doubtsDir) head(title, sub,
+    open?.kind === "playlist" && h("button.btn.small", { onclick: () => editPlaylist(S.playlists.find((x) => x.id === open.id)) }, icon("edit"), "Conditions"),
+    hits.length > 1 && open?.name !== S.info.doubtsDir && h("button.btn.small", { onclick: () => bus.emit("goto", { page: "mixer", arg: { uids: now.ids.slice(0, 40), order: open?.kind !== "playlist", name: open ? title : "" } }) }, icon("shuffle"), "Mixer"), hits.length > 0 && h("button.btn.small.primary", { onclick: () => play(now.ids[0], { queue: now.ids }) }, icon("play"), "Écouter")); els.hs = hs;
+  root.style.setProperty("--c", color || "var(--accent)"); if (open?.kind === "genre" && open.name === S.info.doubtsDir) toCheck(hits); if (open?.kind === "genre" && [S.info.doubtsDir, S.settings.unknown_genre].includes(open.name) && hits.length) wider(hits);
+  if (!soft || !list || !els.body.contains(list.el)) {
+    const host = h("div.list-host"), bar = h("div.bar.b-filters");
+    fill(els.body, bar, host); list?.destroy();
+    list = new TrackList(host, { cols: ["title", "wave", "genre", "bpm", "cam", "energy", "mood", "rating", "q", "dur", "added"], store: "biblio", onselect: (x) => side.show(x), empty: () => h("div.nothing", icon("search"), h("p", "Aucun morceau ne correspond à ces filtres."), h("button.btn.small", { onclick: () => { filters = {}; q = els.search.value = ""; render(); } }, "Effacer les filtres")) });
+    if (open?.kind === "genre" && list.group === "style") list.group = ""; if (open?.kind === "main" && list.group === "artist") list.group = "";
+  }
+  filterBar($(".b-filters", els.body), ts);
+  list.setItems(ids);
+}
+/* Le bac « À vérifier » : l'oreille propose, tu confirmes, le morceau part dans son dossier. */
+let listened = new Set();
+function toCheck(ts) {
+  const ask = ts.filter((t) => !t.heard && !listened.has(t.uid)).map((t) => t.uid), ready = ts.filter((t) => (t.genre && t.genre !== S.settings.unknown_genre) || t.heard?.length).map((t) => t.uid);
+  $(".b-title p", els.title).textContent = `${plural(ts.length, "morceau", "morceaux")} · confirme ou choisis, il part dans son dossier`;
+  if (ready.length > 1) $(".b-title", els.title).append(h("button.btn.small", { onclick: act(async () => { if (await confirm("Tout confirmer ?", [`Les ${num(ready.length)} styles proposés sont gardés, et les morceaux partent dans leur dossier.`, "Tu peux annuler ensuite dans Outils › Historique."], "Tout confirmer")) confirmStyle(ready); }) }, icon("check"), "Tout confirmer"));
+  if (ask.length) { ask.forEach((u) => listened.add(u)); api("heard", { uids: ask }, { quiet: true }).then(({ items }) => { const ids = new Set(); for (const [u, x] of Object.entries(items)) { const t = track(+u); if (t) { t.heard = x; ids.add(+u); } } if (ids.size && S.page === "biblio") render(true), list?.update(ids); }).catch(() => {}); }
+}
+/* Styles inconnus ou pas sûrs : YouTube et les autres sites en savent peut-être plus. */
+function wider(ts) {
+  if ($(".wider", els.title)) return; const go = act(async () => { await api("deep", { uids: ts.map((t) => t.uid) }); });
+  $(".b-title", els.title).append(h("button.btn.small.wider", { title: "Cherche ces morceaux sur Deezer, YouTube, Apple Music, Audius…", onclick: go }, icon("spark"), "Chercher plus loin"));
+}
+const passes = (t) => { const f = filters; return (!f.only || f.only.includes(t.uid)) && (!f.genre?.length || f.genre.includes(t.genre)) && (!f.labels?.length || f.labels.some((l) => (t.labels || []).includes(l))) && (!f.cam?.length || f.cam.includes(t.cam)) && (!f.rating || t.rating >= f.rating) && (!f.bpm || (t.bpm >= f.bpm[0] && t.bpm <= f.bpm[1])) && (!f.energy || (t.energy >= f.energy[0] && t.energy <= f.energy[1])) && (!f.q || ["gonflée", "abîmée", "faible"].includes(t.q)) && (!f.mood?.length || f.mood.includes(t.mood)) && (!f.voice?.length || f.voice.includes(t.vk)); };
+export function compat(cam) { const m = /^(\d+)([AB])$/.exec(cam || ""); if (!m) return []; const n = +m[1]; return [cam, `${((n + 10) % 12) + 1}${m[2]}`, `${(n % 12) + 1}${m[2]}`, `${n}${m[2] === "A" ? "B" : "A"}`]; }
+function filterBar(bar, ts) {
+  const f = filters, up = (k) => { Object.assign(filters, k); render(true); }, any = Object.values(f).some((v) => (Array.isArray(v) ? v.length : v));
+  const b = (label, on, onclick) => h("button.filter", { "aria-pressed": String(!!on), onclick: (e) => onclick(e.currentTarget) }, label);
+  const range = (k, label, lo, hi, step, unit = "") => b(f[k] ? `${f[k][0]}–${f[k][1]}${unit}` : label, f[k], (a) => rangePop(a, { lo, hi, step, value: f[k], label, onchange: (v) => up({ [k]: v }) }));
+  const bs = ts.map((t) => t.bpm).filter(Boolean), lo = bs.length ? Math.floor(Math.min(...bs)) : 80, hi = bs.length ? Math.ceil(Math.max(...bs)) : 180;
+  const sig = JSON.stringify([f, open, lo, hi, list.group, ts.some((t) => ["gonflée", "abîmée", "faible"].includes(t.q))]); if (bar.dataset.sig === sig) return; bar.dataset.sig = sig;
+  fill(bar, h("div.chips-row", f.only && b(f.onlyLabel || "Sélection", true, () => up({ only: null, onlyLabel: "" })), open?.kind !== "genre" && b(f.genre?.length ? f.genre.join(", ") : "Style", f.genre?.length, (a) => choices(a, styleItems().filter((x) => x.hint), (v) => up({ genre: v }), { multi: true, value: f.genre || [] })), range("bpm", "BPM", lo, Math.max(lo + 1, hi), 1, " BPM"),
+    b(f.cam?.length ? (f.camOf ? `Se mixe avec ${f.camOf}` : f.cam.join(", ")) : "Tonalité", f.cam?.length, (a) => { const ks = Array.from({ length: 24 }, (_, i) => `${(i >> 1) + 1}${i % 2 ? "B" : "A"}`); choices(a, ks.map((k) => ({ v: k, label: k, hint: "et ce qui se mixe avec", swatch: keyColor(k) })), (k) => up({ cam: compat(k), camOf: k }), { width: "17rem" }); }), range("energy", "Énergie", 1, 10, 1),
+    b(f.mood?.length ? f.mood.join(", ") : "Ambiance", f.mood?.length, (a) => choices(a, moods().map((m) => ({ v: m, label: m, swatch: moodColor(m), hint: num(now.ts.reduce((n, t) => n + (t.mood === m), 0)) })), (v) => up({ mood: v }), { multi: true, value: f.mood || [], width: "14rem" })), S.info.voice && b(f.voice?.length ? f.voice.join(", ") : "Voix", f.voice?.length, voiceMenu),
+    b(f.rating ? "★".repeat(f.rating) + " et plus" : "Étoiles", f.rating, (a) => menu(a, [5, 4, 3, 2, 1].map((n) => ({ label: "★".repeat(n) + (n < 5 ? " et plus" : ""), checked: f.rating === n, onclick: () => up({ rating: f.rating === n ? 0 : n }) })))),
+    b(f.labels?.length ? f.labels.join(", ") : "Étiquette", f.labels?.length, (a) => choices(a, labelItems(), (v) => up({ labels: v }), { multi: true, value: f.labels || [], width: "16rem" })), ts.some((t) => ["gonflée", "abîmée", "faible"].includes(t.q)) && b("Fausse qualité", f.q, () => up({ q: !f.q })),
+    any && h("button.link.small", { onclick: () => { filters = {}; render(true); } }, icon("x"), "Effacer")), h("span.grow"), any && open?.kind !== "playlist" && h("button.btn.small", { onclick: () => editPlaylist({ name: "", rules: toRules() }) }, icon("save"), "En faire une playlist"), groupMenu(list, [{ v: "none", label: "Simple liste", icon: "list" }, { v: "style", label: "Par style", icon: "tag" }, { v: "artist", label: "Par artiste", icon: "disc" }, { v: "key", label: "Par tonalité", icon: "wheel" }, { v: "mood", label: "Par ambiance", icon: "cloud" }, { v: "version", label: "Par version", icon: "layers" }]));
+}
+/* « Voix » : et, si des morceaux n'ont pas encore été écoutés, de quoi le faire. */
+function voiceMenu(a) {
+  const left = library().filter((t) => t.vk == null).length, cur = filters.voice || [], flip = (v) => { Object.assign(filters, { voice: cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v] }); render(true); };
+  menu(a, [...[...voices()].reverse().map((v) => ({ label: v, checked: cur.includes(v), key: num(library().reduce((n, t) => n + (t.vk === v), 0)), onclick: () => flip(v) })), left > 0 && { sep: 1 }, left > 0 && { label: S.jobs.has("voix") ? "J’écoute où ça chante…" : `Écouter ${left > 1 ? `les ${num(left)} restants` : "le dernier"}`, icon: "mic", disabled: S.jobs.has("voix"), onclick: act(() => api("voices.listen")) }]);
+}
+const toRules = () => { const f = filters, r = []; if (open?.kind === "genre") r.push({ f: "genre", op: "in", v: [open.name] }); if (open?.kind === "main") r.push({ f: "main_artist", op: "in", v: [open.name] }); if (f.genre?.length) r.push({ f: "genre", op: "in", v: f.genre }); if (f.bpm) r.push({ f: "bpm", op: "between", v: f.bpm }); if (f.camOf) r.push({ f: "camelot", op: "mix", v: f.camOf }); if (f.energy) r.push({ f: "energy", op: "between", v: f.energy }); if (f.mood?.length) r.push({ f: "mood", op: "in", v: f.mood }); if (f.voice?.length) r.push({ f: "voice", op: "in", v: f.voice }); if (f.rating) r.push({ f: "rating", op: "between", v: [f.rating, 5] }); if (f.labels?.length) r.push({ f: "labels", op: "in", v: f.labels }); if (f.q) r.push({ f: "quality", op: "in", v: ["gonflée", "faible", "abîmée"] }); if (q) r.push({ f: "text", op: "has", v: q }); return r; };
+/* Double curseur. */
+export function rangePop(anchor, { lo, hi, step = 1, value, label, onchange }) {
+  let [a, b] = value || [lo, hi]; const span = hi - lo || 1, out = h("b.mono"), track_ = h("div.range", h("i.r-fill"), h("i.r-a"), h("i.r-b"));
+  const draw = () => { track_.style.setProperty("--a", (a - lo) / span); track_.style.setProperty("--b", (b - lo) / span); out.textContent = `${a} – ${b}`; }, send = debounce(() => onchange(a <= lo && b >= hi ? null : [a, b]), 40);
+  track_.addEventListener("pointerdown", (e) => { const r = track_.getBoundingClientRect(), at = (ev) => clamp(Math.round((lo + ((ev.clientX - r.left) / r.width) * span) / step) * step, lo, hi), left = Math.abs(at(e) - a) < Math.abs(at(e) - b) || (a === b && at(e) < a); const mv = (ev) => { const v = at(ev); left ? (a = Math.min(v, b)) : (b = Math.max(v, a)); draw(); send(); }; mv(e); track_.setPointerCapture(e.pointerId); track_.addEventListener("pointermove", mv); track_.addEventListener("pointerup", () => track_.removeEventListener("pointermove", mv), { once: true }); });
+  draw();
+  import("../lib.js").then(({ popover }) => popover(anchor, h("div.range-pop", h("div.line", h("span", label), out), track_, h("button.link.small", { onclick: () => { a = lo; b = hi; draw(); send(); } }, "Tout"))));
+}
+
+/* ------------------------------------------------------------------ réorganiser les dossiers */
+export function arrange(anchor) {
+  const info = h("p.hint"), btnBox = [];
+  const d = dialog({ title: "Comment ranger ta bibliothèque ?", sub: "Le changement vaut aussi pour les prochains rangements.", body: () => h("div.stack", sortEditor({ onchange: async (k) => { await set(k); look(); } }), info), actions: [] });
+  const look = act(async () => {
+    fill(info, h("i.spin"), " calcul…"); const r = await api("reorg.preview", {}, { quiet: true }).catch((e) => ({ error: e.message }));
+    if (r.error) { info.textContent = r.error; return d.setActions([{ label: "Fermer" }]); }
+    info.textContent = r.n ? `${plural(r.n, "morceau changera", "morceaux changeront")} de dossier (sur ${num(r.total)}). C’est immédiat et annulable. Si tu utilises rekordbox, réimporte ensuite « rekordbox.xml » ou relocalise les fichiers.` : "Tout est déjà rangé de cette façon.";
+    if (flips.length && r.n && [S.settings.sort_by, S.settings.sort_then].includes("artist")) info.append(h("span.block.warn-line", icon("swap"), h("span", `${flips.length > 1 ? `${num(flips.length)} morceaux ont` : "Un morceau a"} le titre et l’artiste inversés : corrige-les d’abord, sinon ils auront un dossier à leur titre. `, h("button.link", { onclick: () => { d.close(); bus.emit("goto", { page: "outils", arg: { view: "inverses" } }); } }, "Corriger"))));
+    d.setActions([{ label: "Fermer" }, r.n > 0 && { label: `Déplacer ${num(r.n)} fichiers`, primary: true, onclick: () => api("reorg.apply") }].filter(Boolean));
+  });
+  look(); return btnBox;
+}
+
+/* ------------------------------------------------------------------ playlists intelligentes */
+function playlists() {
+  head("Playlists", "Donne des conditions : elles se remplissent et se mettent à jour toutes seules, aussi dans rekordbox.", h("button.btn.small.primary", { onclick: () => editPlaylist({ name: "", rules: [] }) }, icon("plus"), "Nouvelle playlist"));
+  const have = new Set(S.playlists.map((p) => p.name)), sug = S.info.smart.presets.filter((p) => !have.has(p.name));
+  const box = h("div.scroll");
+  if (S.playlists.length) box.append(h("div.crates", S.playlists.map((p, i) => { const ts = p.uids.map((u) => S.lib.get(u)).filter(Boolean); const c = crate(p.name, ts, ts[0] ? styleColor(ts[0].genre) : "var(--faint)", i, () => openCrate({ kind: "playlist", id: p.id, name: p.name }), p.desc); c.addEventListener("contextmenu", (e) => { e.preventDefault(); menu(c, [{ label: "Modifier", icon: "edit", onclick: () => editPlaylist(p) }, { label: "Supprimer", icon: "trash", danger: true, onclick: act(() => api("playlist.delete", { id: p.id })) }]); }); c.lastChild.prepend(h("b.mono.crate-n", num(ts.length))); return c; })));
+  box.append(h("h3.sect", S.playlists.length ? "Encore des idées" : "Commence par une idée, ou crée la tienne"), h("div.ideas", sug.map((p) => h("button.idea", { onclick: () => editPlaylist({ ...p }) }, h("b", p.name), h("small", describe(p.rules)), icon("plus")))));
+  fill(els.body, box);
+}
+const describe = (rules) => (rules || []).map((r) => { const F = S.info.smart.fields[r.f], v = r.v; if (r.op === "between") return `${F.label.toLowerCase()} ${v[0] === v[1] ? v[0] : `${v[0]} à ${v[1]}`}`; if (r.op === "days") return `ajoutés depuis ${v} jours`; if (r.op === "mix") return `se mixe avec ${v}`; return (r.op === "not" ? "sauf " : "") + [v].flat().join(", "); }).join(" · ");
+export function editPlaylist(p) {
+  const pl = { match: "all", sort: "artist", limit: 0, ...structuredClone({ id: p.id, name: p.name, rules: p.rules || [], match: p.match || "all", sort: p.sort || "artist", limit: p.limit || 0, unique: !!p.unique }) }, prev = h("div.pl-prev"), name = h("input.txt.big", { value: pl.name, placeholder: "Nom de la playlist", oninput: () => { pl.name = name.value; } });
+  const look = debounce(act(async () => { const r = await api("playlist.preview", { playlist: pl }, { quiet: true }); const ts = r.uids.map((u) => S.lib.get(u)).filter(Boolean); fill(prev, h("div.pl-count", h("b", num(ts.length)), h("span.dim", ts.length > 1 ? "morceaux" : "morceau")), h("div.pl-covers", ts.slice(0, 14).map((t) => h("span", { "data-tip": `${t.artist} – ${t.title}` }, cover(t, 3))))); if (!name.value && !p.id) name.placeholder = r.desc || "Nom de la playlist"; pl._d = r.desc; }), 120);
+  dialog({ title: p.id ? "Modifier la playlist" : "Nouvelle playlist intelligente", body: h("div.stack.gapy", name, h("div.line", h("span", "Garder les morceaux qui respectent"), select([["all", "toutes les conditions"], ["any", "au moins une condition"]], pl.match, (v) => { pl.match = v; look(); })), conditions(pl.rules, S.info.smart.fields, () => look()).el, h("div.f2", h("label.f", h("span", "Triée par"), select(Object.entries(S.info.smart.sorts), pl.sort, (v) => { pl.sort = v; look(); })), h("label.f", h("span", "Limite (0 = tout)"), h("input", { type: "number", min: 0, value: pl.limit, oninput: (e) => { pl.limit = +e.target.value; look(); } }))), h("div.line", h("span", "Une seule version par titre (ta préférée)"), toggle(pl.unique, (v) => { pl.unique = v; look(); }, "Une seule version par titre")), prev),
+    actions: [p.id && { label: "Supprimer", icon: "trash", onclick: act(async () => { await api("playlist.delete", { id: p.id }); open = null; render(); }) }, { label: "Annuler" }, { label: "Enregistrer", primary: true, onclick: act(async () => { const n = name.value.trim() || pl._d || "Playlist"; const r = await api("playlist.save", { playlist: { ...pl, name: n } }); toast(`Playlist « ${n} » enregistrée`, "ok"); if (S.page === "biblio") { view = "playlists"; seg.set(view); openCrate({ kind: "playlist", id: r.id, name: n }); } }) }].filter(Boolean) });
+  look();
+}
+export { chip, usable, track, bpm, add };

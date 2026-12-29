@@ -1,0 +1,30 @@
+{
+ "app": "MusicSorter",
+ "version": "6.7.1",
+ "date": "2026-12-29",
+ "moteur": 1,
+ "fichier": "MusicSorter-6.7.1.msmaj",
+ "taille": 6405444,
+ "sha256": "c0b5a2d50f82679f56c4cf1deed23694674fbceaa1afc37b0d4d11e2490e0522",
+ "nouveautes": {
+  "titre": "Les nouveautés arrivent maintenant toutes seules.",
+  "points": [
+   [
+    "sync",
+    "Plus rien à télécharger",
+    "MusicSorter regarde s’il y a du nouveau au démarrage, puis toutes les 4 heures."
+   ],
+   [
+    "dl",
+    "Un bouton « Mise à jour »",
+    "Il apparaît en bas à gauche quand une version est prête. Tu redémarres quand tu veux."
+   ],
+   [
+    "undo",
+    "Toujours réversible",
+    "Réglages › Mises à jour remet la version d’avant, ou coupe le téléchargement automatique."
+   ]
+  ]
+ },
+ "installateur": {}
+}
