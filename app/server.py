@@ -259,6 +259,9 @@ class Handler(BaseHTTPRequestHandler):
             if parts[0] == "audio" and len(parts) == 2:
                 p = self.server.studio.audio_path(int(parts[1].split(".")[0]))
                 return self._sound(self.server.file_sound(p)) if p and p.exists() else self._send(404)
+            if parts[0] == "stems" and len(parts) == 2:
+                snd = self.server.studio.stems_sound(int(parts[1].split(".")[0]))
+                return self._sound(snd, 88200) if snd else self._send(404)
             if parts[0] == "onde" and len(parts) == 3 and parts[1] in ("deezer", "apple", "audius"):
                 b = self.server.studio.excerpt_wave(parts[1], q.get("u", "") if parts[1] == "apple" else parts[2], q.get("a", ""), q.get("t", ""), float(q.get("d") or 0))
                 return self._send(200, b, "application/octet-stream") if b else self._send(404)
@@ -316,8 +319,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def _sound(self, snd, step: int = 176400) -> None:
         """Fichier WAV virtuel, avec reprise à n'importe quelle position (Range)."""
-        head = wav_header(snd.frames, snd.sr)
-        total = 44 + snd.frames * 4
+        wide = 2 * getattr(snd, "channels", 2)                          # octets par instant
+        head = wav_header(snd.frames, snd.sr, wide // 2)
+        total = 44 + snd.frames * wide
         a, b, code = 0, total - 1, 200
         m = re.match(r"bytes=(\d*)-(\d*)$", self.headers.get("Range", ""))
         if m and (m.group(1) or m.group(2)):
@@ -346,10 +350,10 @@ class Handler(BaseHTTPRequestHandler):
             pos = min(44, end)
         first = True
         while pos < end:
-            fa = (pos - 44) // 4
-            fb = min(snd.frames, fa + (step // 6 if first else step), -(-(end - 44) // 4))     # premier paquet court : départ immédiat
+            fa = (pos - 44) // wide
+            fb = min(snd.frames, fa + (step // 6 if first else step), -(-(end - 44) // wide))     # premier paquet court : départ immédiat
             raw = snd.read(fa, fb)
-            off = pos - 44 - fa * 4
+            off = pos - 44 - fa * wide
             raw = raw[off:off + end - pos]
             if not raw:
                 break

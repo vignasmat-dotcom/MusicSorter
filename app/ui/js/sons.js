@@ -9,6 +9,13 @@ export const moodIcon = (m) => MOOD[m]?.[1] || "spark";
 export const moodHint = (m) => MOOD[m]?.[2] || "";
 export const voices = () => S.info.voices || ["Instrumental", "Un peu de voix", "Chanté"];
 
+/* La grosse caisse, de 1 (ronde) à 100 (saturée). */
+const KICK = ["#45c4e8", "#ffb02e", "#ff4f3d"];
+export const kicks = () => S.info.kicks || ["Rond", "Punchy", "Saturé"];
+export const kickOf = (t) => (t.kick ? kicks()[t.kick < 35 ? 0 : t.kick < 63 ? 1 : 2] : "");
+export const kickColor = (k) => KICK[kicks().indexOf(k)] || "var(--faint)";
+export const kickBar = (t) => (t.kick ? h("span.nrj.kick", { style: { "--e": t.kick / 10, "--accent": kickColor(kickOf(t)) }, "data-tip": `La grosse caisse dans les drops, de ronde (1) à saturée (100) : ${t.kick}` }, h("i"), h("small", kickOf(t))) : null);
+
 /* Les passages chantés : « 12.3-45.1;60-72.5 » -> [[12.3, 45.1], [60, 72.5]] */
 const seen = new Map();
 export function passages(t) {

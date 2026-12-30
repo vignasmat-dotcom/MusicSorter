@@ -3,10 +3,11 @@ import { $, h, fill, icon, api, act, bus, time, bpm, plural, toast, segmented, a
 import { forgetWave } from "./wave.js";
 import { S, memo, track, styleColor, fam, prefer } from "./store.js";
 import { cover, remote, shopMenu, stars, keyPill, energy, quality, chip, rate, labelPicker, pickStyle, setStyle, confirmStyle, usable, editDialog, trackMenu } from "./parts.js";
-import { play, preview, P, toggle, previewing } from "./player.js";
+import { play, preview, P, toggle, previewing, listenStem } from "./player.js";
 import { spotifyDialog } from "./spotify.js";
 import { sentence, ruleById, editRule } from "./regles.js";
-import { moodTag, voiceTag } from "./sons.js";
+import { moodTag, voiceTag, kickBar } from "./sons.js";
+import * as pistes from "./pistes.js";
 
 let box, uids = [], tab = "infos", gen = 0, body, tabs;
 export function mount(el) { box = el; }
@@ -19,28 +20,33 @@ export function show(ids, t) {
   if (!same || t) { anew = anew || !same; soon(); }
 }
 /* Avec les flèches du clavier, on passe vite d'un morceau à l'autre : la fiche se refait au plus dix fois par seconde. */
-let anew = false; const soon = calmly(() => { const f = anew; anew = false; render(f); }, 95);
+let anew = false, seenUid = 0; const soon = calmly(() => { const f = anew; anew = false; render(f); }, 95);
 export const hide = () => show([]);
 
 function render(fresh) {
-  if (!uids.length) { fill(box); return; }
-  if (uids.length > 1) return many();
+  if (!uids.length) { seenUid = 0; fill(box); return; }
+  if (uids.length > 1) { seenUid = 1; return many(); }
   const t = track(uids[0]); if (!t) return hide();
   const g = ++gen, ok = usable(t);
   const art = h("div.side-art", { style: { "--c": styleColor(t.genre) } }, cover(t, 20), h("button.side-play", { "aria-label": "Écouter", onclick: () => (P.uid === t.uid ? toggle() : play(t.uid)) }, icon(P.uid === t.uid && P.playing ? "pause" : "play")));
   tabs = segmented([{ v: "infos", label: "Infos" }, { v: "resultats", label: "Résultats", tip: "Autres morceaux trouvés en ligne : choisis le bon" }, { v: "mixe", label: "Se mixe avec" }], tab, (v) => { tab = v; const go = () => { box.firstChild.classList.toggle("compact", tab !== "infos"); content(t, ++gen); }; transition(go, "swap", () => body); }, "wide");
   body = h("div.side-body");
-  fill(box, h("div.side-in" + (fresh && animated() ? ".fresh" : "") + (ok && tab !== "infos" ? ".compact" : ""), h("button.ico.side-x", { "aria-label": "Fermer le panneau", onclick: () => bus.emit("unselect") }, icon("x")), art,
-    h("div.side-head", h("h2", t.title || t.file), h("p", t.artist || "Artiste inconnu"), h("div.side-tags", h("button.c-style", { style: { "--c": styleColor(t.genre) }, onclick: (e) => ok && pickStyle(e.currentTarget, t.genre, (x) => setStyle([t.uid], x), t.heard) }, h("i"), h("span", t.genre || S.settings.unknown_genre), icon("chev")), t.bpm > 0 && h("b.mono", bpm(t.bpm) + " BPM"), keyPill(t.cam, t.key), t.energy > 0 && energy(t.energy), ok && moodTag(t), voiceTag(t)),
+  fill(box, h("div.side-in" + (animated() ? (fresh && !seenUid ? ".fresh" : fresh ? ".next" : "") : "") + (ok && tab !== "infos" ? ".compact" : ""), h("button.ico.side-x", { "aria-label": "Fermer le panneau", onclick: () => bus.emit("unselect") }, icon("x")), art,
+    h("div.side-head", h("h2", t.title || t.file), h("p", t.artist || "Artiste inconnu"), h("div.side-tags", h("button.c-style", { style: { "--c": styleColor(t.genre) }, onclick: (e) => ok && pickStyle(e.currentTarget, t.genre, (x) => setStyle([t.uid], x), t.heard) }, h("i"), h("span", t.genre || S.settings.unknown_genre), icon("chev")), t.bpm > 0 && h("b.mono", bpm(t.bpm) + " BPM"), keyPill(t.cam, t.key, t), t.energy > 0 && energy(t.energy), ok && moodTag(t), voiceTag(t)),
       h("div.side-marks", stars(t.rating, (n) => rate([t.uid], n), "big"), h("div.chips", (t.labels || []).map((l) => chip(l, () => act(() => api("mark", { uids: [t.uid], remove: [l] }))())), h("button.chip.add", { onclick: (e) => labelPicker(e.currentTarget, [t.uid]) }, icon("plus"), (t.labels || []).length ? "" : "étiquette")))),
-    doubt(t), ear(t), notice(t), ok && tabs, body));
-  if (ok) content(t, g); else fill(body, t.err && h("p.note.bad", icon("warn"), t.err));
+    doubt(t), ear(t), ok && clash(t), notice(t), ok && tabs, body));
+  seenUid = t.uid; if (ok) content(t, g); else fill(body, t.err && h("p.note.bad", icon("warn"), t.err));
 }
 /* Ce que le son raconte : le style reconnu, ou les plus ressemblants. Un clic suffit pour choisir. */
 function ear(t) {
   if (t.lib && t.doubt && !t.heard && !asked.has(t.uid)) { asked.add(t.uid); api("heard", { uids: [t.uid] }, { quiet: true }).then(({ items }) => { const x = track(t.uid); if (x && items[t.uid]) { x.heard = items[t.uid]; if (current() === t.uid) render(); } }).catch(() => {}); }
   if (!t.heard?.length) return null;
   return h("div.note.hears", icon("ear"), h("div.grow", h("b", t.byear ? "Style reconnu au son" : "Ça sonne comme"), h("div.hear-l", t.heard.slice(0, 4).map(([g, p]) => { const on = t.byear && g === t.genre; return h("button.hear" + (on ? ".on" : ""), { style: { "--c": styleColor(g), "--p": p / 100 }, "data-tip": on ? "C’est bien ça : je retiens" : `C’est du ${g}`, onclick: () => setStyle([t.uid], g) }, h("span", h("i.dot"), g), h("small.mono", `${p} %`)); }))));
+}
+/* La tonalité du fichier n'est pas celle que j'entends. */
+function clash(t) {
+  if (!t.kh) return null; const [cam, key, pct] = t.kh;
+  return h("div.note.hears", icon("wheel"), h("div.grow", h("b", "Tonalité à vérifier"), h("span.block.ky-n", "Le fichier dit ", keyPill(t.cam, t.key), ", j’entends ", keyPill(cam, key), h("small.mono", `${pct} %`)), h("div.row", h("button.btn.small", { onclick: act(() => api("keys.take", { uids: [t.uid] })) }, `Prendre ${cam}`), h("button.btn.small.ghost", { onclick: act(() => api("keys.keep", { uids: [t.uid] })) }, `Garder ${t.cam}`))));
 }
 const asked = new Set();                               // morceaux déjà écoutés pour « Ça sonne comme »
 /* Pourquoi il est à vérifier, et le bouton pour dire que c'est bon. */
@@ -65,12 +71,12 @@ async function infos(t, g) {
   if (g !== gen || !d) return;
   const row = (k, v) => v && h("div.kv", h("span", k), h("b", v)), rules = [...new Set(Object.values(d.ruled || {}))].map(ruleById).filter(Boolean);
   const ads = d.ads && [d.ads.album && `album « ${d.ads.album} »`, "cover" in d.ads && "logo à la place de la pochette", d.ads.comment && "commentaire"].filter(Boolean).join(", ");
-  fill(body, h("div.kvs", row("Album", d.album), row("Année", d.year), row("Label", d.label), row("Durée", time(d.dur)), row("Tonalité", d.key && `${d.keyFr || d.key}`), row("Remixeur", d.remixer), h("div.kv", h("span", "Qualité"), quality(d, true)), row("Fichier annoncé", d.br ? `${d.br} kbps · ${d.ext.toUpperCase()}` : d.ext.toUpperCase()), d.problems?.length > 0 && row("Remarque", d.problems.join(", ")), row("Commentaire", d.comment)),
+  fill(body, h("div.kvs", row("Album", d.album), row("Année", d.year), row("Label", d.label), row("Durée", time(d.dur)), row("Tonalité", d.key && `${d.keyFr || d.key}${t.kq ? " (pas sûr)" : ""}`), d.kick > 0 && h("div.kv", h("span", "Kick"), kickBar(d)), row("Remixeur", d.remixer), h("div.kv", h("span", "Qualité"), quality(d, true)), row("Fichier annoncé", d.br ? `${d.br} kbps · ${d.ext.toUpperCase()}` : d.ext.toUpperCase()), d.problems?.length > 0 && row("Remarque", d.problems.join(", ")), row("Commentaire", d.comment)),
     d.dest && h("div.kv.col", h("span", d.lib ? "Rangé dans" : "Ira dans"), h("div.path-ex", d.dest.split("/").map((p, i, a) => [i > 0 && h("i", "›"), i === a.length - 1 ? h("b", p) : h("span", p)]))),
-    others(t), rules.length > 0 && h("div.kv.col", h("span", rules.length > 1 ? "Tes règles" : "Ta règle"), rules.map((r) => h("button.link.left.rl-mini", { "data-tip": "Modifier cette règle", onclick: () => editRule(r) }, sentence(r)))),
+    pistes.panel(t, d, (k) => listenStem(t.uid, k)), others(t), rules.length > 0 && h("div.kv.col", h("span", rules.length > 1 ? "Tes règles" : "Ta règle"), rules.map((r) => h("button.link.left.rl-mini", { "data-tip": "Modifier cette règle", onclick: () => editRule(r) }, sentence(r)))),
     h("div.kv.col", h("span", "Fichier"), h("button.link.left", { "data-tip": d.path, onclick: act(() => api("open", { uid: t.uid })) }, icon("folder"), d.file)),
     d.sources?.length > 0 && h("p.srcs", "Infos trouvées avec : " + d.sources.join(", ")), ads && h("p.srcs", `Pub de pack enlevée : ${ads}.`),
-    h("div.row.wrap", h("button.btn.small", { onclick: () => editDialog([t.uid]) }, icon("edit"), "Modifier"), h("button.btn.small", { "data-tip": "Refait toute l’analyse : son, nom, style, pochette", onclick: () => redo([t.uid]) }, icon("sync"), "Réanalyser"), h("button.btn.small", { onclick: (e) => trackMenu(e.currentTarget, [t.uid]) }, icon("dots"), "Plus")));
+    h("div.row.wrap", h("button.btn.small", { onclick: () => editDialog([t.uid]) }, icon("edit"), "Modifier"), h("button.btn.small", { "data-tip": "Refait toute l’analyse : son, nom, style, pochette", onclick: () => redo([t.uid]) }, icon("sync"), "Réanalyser"), !d.stems && !d.video && !pistes.now().queue?.includes(t.uid) && h("button.btn.small", { "data-tip": "Voix, batterie, basse et mélodie, chacune dans son fichier", onclick: () => pistes.splitDialog([t.uid]) }, icon("stems"), "Séparer"), h("button.btn.small", { onclick: (e) => trackMenu(e.currentTarget, [t.uid]) }, icon("dots"), "Plus")));
 }
 
 /* Les autres versions du même titre, ta préférée en premier. */
@@ -165,6 +171,13 @@ export const redo = act(async (ids) => {
 });
 bus.on("redo", ({ uids: L }) => redo(L));
 bus.on("redone", ({ uids: L }) => { for (const u of L) forgetWave(u); if (V && L.includes(V.uid)) V = null; if (uids.length === 1 && L.includes(uids[0])) render(); });
+/* La séparation avance : la ligne du panneau suit, sans tout redessiner. */
+let splitSig = "";
+bus.on("split", () => {
+  if (uids.length !== 1 || tab !== "infos" || !body) return; const n = pistes.now(), u = uids[0], sig = [u, n.uid === u, n.queue?.includes(u)].join();
+  const run = body.querySelector(".st-run"); if (sig === splitSig && run) { const x = pistes.panel(track(u), {}, null); if (x) body.querySelector(".st-p").replaceWith(x); return; }
+  if (sig !== splitSig) { const was = splitSig; splitSig = sig; if (was || n.queue?.includes(u)) infos(track(u), ++gen); }
+});
 bus.on("job", (j) => { if (j.id === "approfondir" && j.state !== "run") box?.querySelector(".redoing")?.classList.remove("redoing"); });
 
 /* ------------------------------------------------------------------ Se mixe avec */

@@ -1,38 +1,43 @@
 {
  "app": "MusicSorter",
- "version": "7.0.0",
+ "version": "7.1.0",
  "date": "2026-12-30",
  "moteur": 1,
- "fichier": "MusicSorter-7.0.0.msmaj",
- "taille": 8023706,
- "sha256": "bc85be0daa2fc1312e1b05d9639c6ef4ab6bd58d976f9641ce73cdb2bbf50451",
+ "fichier": "MusicSorter-7.1.0.msmaj",
+ "taille": 12239899,
+ "sha256": "9757d4f37fa2a029a19a7cffccc93050ebfe2b43767761d0626326002424138a",
  "nouveautes": {
-  "titre": "MusicSorter écoute la musique pour trouver le bon morceau.",
+  "titre": "Une écoute refaite, et la voix séparée des instruments à la demande.",
   "points": [
    [
+    "stems",
+    "Séparer voix et instruments",
+    "Voix, batterie, basse et mélodie, chacune dans son fichier. Sur la platine agrandie, coupe-les en direct."
+   ],
+   [
+    "wheel",
+    "Une tonalité plus juste",
+    "Dans mes essais, d’accord avec 31 fichiers sur 41, contre 19 avant. Outils › Tonalités montre les différences."
+   ],
+   [
+    "target",
+    "Des repères au millième",
+    "La grille est calée sur l’attaque du kick. Si le premier temps n’est pas clair, une IA tranche."
+   ],
+   [
+    "kick",
+    "Le style écouté dans les drops",
+    "Plus de styles reconnus au son. Le kick est mesuré : rond, punchy ou saturé, à filtrer dans tes listes."
+   ],
+   [
+    "bolt",
+    "Plus fluide, mieux animé",
+    "Mille artistes s’ouvrent d’un coup, les lignes glissent quand tu tries, la platine bat au rythme du morceau."
+   ],
+   [
     "ear",
-    "Vérifié au son",
-    "Il compare ton fichier à l’extrait de chaque résultat, comme Shazam. Un autre morceau au même titre est écarté."
-   ],
-   [
-    "disc",
-    "Une seule platine",
-    "Un résultat s’écoute sur le lecteur du bas, avec son onde. Le bouton A/B compare avec ton fichier."
-   ],
-   [
-    "sync",
-    "Résultats refaits",
-    "Ils arrivent site par site, sans doublons. « Réanalyser » reprend un morceau depuis zéro."
-   ],
-   [
-    "tag",
-    "Plus de 260 nouveaux styles",
-    "Disco, Funk, Soul, Melodic House, Tecktonik, Aleteo, UK Hardcore, Variété française… Trouvables aussi par leurs autres noms."
-   ],
-   [
-    "search",
-    "Les fichiers sans nom",
-    "« Piste 01 » peut être reconnu avec une clé AcoustID gratuite : Réglages › Internet."
+    "Et ta musique déjà rangée ?",
+    "Outils › Réécouter ma bibliothèque. Tes fichiers ne changent pas."
    ]
   ]
  },

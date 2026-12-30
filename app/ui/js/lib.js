@@ -61,6 +61,7 @@ const I = {
   cut: "M6 9a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM6 20a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM8 8l12 10M8 16 20 6", bolt: "M13 3 5 13.500h6L10.500 21 19 10.500h-6z",
   ear: "M8.500 17.500c0 2 1.100 3.300 2.800 3.300 3.400 0 2-4.300 4.700-6.600A6.700 6.700 0 1 0 5 9.200M8.600 9.400a3 3 0 1 1 4.300 2.700c-1.200.6-1.500 1.300-1.500 2.400",
   mic: "M12 14.500a3 3 0 0 0 3-3v-5a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3", cloud: "M7 18.500a4 4 0 0 1-.6-7.950 5.700 5.700 0 0 1 11-.5A4.250 4.250 0 0 1 17 18.500z",
+  kick: "M4 8.500c0-2 3.600-3.500 8-3.500s8 1.500 8 3.500-3.600 3.500-8 3.500-8-1.500-8-3.500zM4 8.500v7c0 2 3.600 3.500 8 3.500s8-1.500 8-3.500v-7M12 12v7", stems: "M3 12h18M7 12c4 0 3.500-6.500 7.500-6.500H21M7 12c4 0 3.500 6.500 7.500 6.500H21",
   target: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM12 12h.01",
   heart: "M12 20S4 15 4 9.200A4.200 4.200 0 0 1 12 7a4.200 4.200 0 0 1 8 2.200C20 15 12 20 12 20z", layers: "M12 3.500 3.500 8 12 12.500 20.500 8zM4 12l8 4.300L20 12M4 16l8 4.300L20 16",
   rule: "M4 5v3.500a4 4 0 0 0 4 4h11.500m0 0L16 9m3.500 3.500L16 16M4 13v7", long: "M3 12h18M3 12l3.200-3.200M3 12l3.200 3.200M21 12l-3.200-3.200M21 12l-3.200 3.200M9.500 6.500v11M14.500 6.500v11",
@@ -141,12 +142,16 @@ export const lively = () => root.dataset.anim === "on" && !still.matches;
 /* ------------------------------------------------------------------ changement de page ou de vue */
 /* Le nouveau contenu arrive en fondu, en glissant un peu. Seules l'opacité et la position bougent : c'est la
    carte graphique qui s'en charge, même sur un petit PC. */
-const FROM = { down: "translateY(.75rem)", up: "translateY(-.75rem)", swap: "translateX(.75rem)", back: "translateX(-.75rem)" };
-export function transition(fn, dir = "", el) {
-  fn(); if (!animated() || document.hidden) return Promise.resolve();
+const FROM = { down: "translateY(.875rem)", up: "translateY(-.875rem)", swap: "translateX(.875rem)", back: "translateX(-.875rem)", zoom: "scale(.955)", out: "scale(1.03)" };
+/* `at` : le bouton cliqué ; « zoom » grandit depuis cet endroit, « out » y retourne. */
+let origin = null;
+export function transition(fn, dir = "", el, at) {
+  const r = at?.getBoundingClientRect?.(); fn(); if (!animated() || document.hidden) return Promise.resolve();
   const e = el ? el() : $("#main").firstElementChild; if (!e) return Promise.resolve();
-  return e.animate([{ opacity: 0, transform: FROM[dir] || "none" }, { opacity: 1, transform: "none" }], { duration: 190, easing: "cubic-bezier(.2,.7,.3,1)" }).finished.catch(() => {});
+  if (r) { const b = e.getBoundingClientRect(); origin = `${r.left + r.width / 2 - b.left}px ${r.top + r.height / 2 - b.top}px`; } if (["zoom", "out"].includes(dir) && origin) e.style.transformOrigin = origin;
+  return e.animate([{ opacity: 0, transform: FROM[dir] || "none" }, { opacity: 1, transform: "none" }], { duration: dir === "zoom" ? 230 : 200, easing: EASE }).finished.catch(() => {}).finally(() => { e.style.transformOrigin = ""; });
 }
+export const EASE = "cubic-bezier(.2,.8,.2,1)";
 /* Changement de thème : l'ancien fond s'efface doucement par-dessus le nouveau. */
 export function fadeTheme(fn) {
   const c = getComputedStyle(document.body).backgroundColor; fn(); if (!animated()) return;

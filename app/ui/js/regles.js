@@ -2,7 +2,7 @@
 import { $$, h, fill, icon, api, act, bus, num, plural, base, choices, menu, toast, confirm, dialog, debounce, segmented, toggle, cmpText } from "./lib.js";
 import { S, library, everyone, track } from "./store.js";
 import { release } from "./player.js";
-import { moods, moodColor, voices } from "./sons.js";
+import { moods, moodColor, voices, kicks, kickColor } from "./sons.js";
 import { cover, styleItems, artistItems, labelItems, select, styleTag, pickStyle, dragRow } from "./parts.js";
 
 /* ------------------------------------------------------------------ conditions */
@@ -11,7 +11,7 @@ const RANGE = { bpm: [80, 200], energy: [1, 10], rating: [0, 5], year: [1980, ne
 const QUAL = [["bonne", "Vraie bonne qualité"], ["correcte", "Correcte"], ["gonflée", "Gonflée (faux 320)"], ["faible", "Faible"], ["abîmée", "Abîmée"]];
 const OPTS = {
   genre: () => [...styleItems(), { v: S.settings.unknown_genre, label: S.settings.unknown_genre }], main_artist: artistItems, labels: labelItems,
-  version: () => ["Original", "Extended", "Radio Edit", "Remix", "Mashup", "Live", "Acapella", "Instrumental"].map((v) => ({ v, label: v })), quality: () => QUAL.map(([v, label]) => ({ v, label })), mood: () => moods().map((v) => ({ v, label: v, swatch: moodColor(v) })), voice: () => [...voices()].reverse().map((v) => ({ v, label: v })),
+  version: () => ["Original", "Extended", "Radio Edit", "Remix", "Mashup", "Live", "Acapella", "Instrumental"].map((v) => ({ v, label: v })), quality: () => QUAL.map(([v, label]) => ({ v, label })), mood: () => moods().map((v) => ({ v, label: v, swatch: moodColor(v) })), voice: () => [...voices()].reverse().map((v) => ({ v, label: v })), kick: () => kicks().map((v) => ({ v, label: v, swatch: kickColor(v) })),
   label: () => { const n = new Map(); for (const t of everyone()) if (t.label) n.set(t.label, (n.get(t.label) || 0) + 1); return [...n].sort((a, b) => b[1] - a[1] || cmpText(a[0], b[0])).map(([v, c]) => ({ v, label: v, hint: String(c) })); },
 };
 export const newCond = (f, fields) => { const [op, v] = DEF[fields[f].type]; return { f, op, v: structuredClone(v) }; };
@@ -23,7 +23,7 @@ export function conditions(list, fields, onchange) {
   const line = (r, i) => {
     const f = fields[r.f]; let ed;
     if (f.type === "choice") {
-      const b = h("button.input", { onclick: () => choices(b, OPTS[r.f](), (v) => { r.v = v; say(); touch(); }, { multi: true, value: r.v, free: !["quality", "mood", "voice"].includes(r.f) }) }), say = () => fill(b, h("span.ell", r.v?.length ? r.v.map((v) => name(r.f, v)).join(", ") : "Choisir…"), icon("chev")); say();
+      const b = h("button.input", { onclick: () => choices(b, OPTS[r.f](), (v) => { r.v = v; say(); touch(); }, { multi: true, value: r.v, free: !["quality", "mood", "voice", "kick"].includes(r.f) }) }), say = () => fill(b, h("span.ell", r.v?.length ? r.v.map((v) => name(r.f, v)).join(", ") : "Choisir…"), icon("chev")); say();
       ed = [select([["in", "est"], ["not", "n’est pas"]], r.op, (v) => { r.op = v; touch(); }), b];
     } else if (f.type === "range") {
       const [lo, hi] = RANGE[r.f]; r.v = r.v || [lo, hi]; const inp = (k) => h("input.txt.n", { type: "number", min: lo, max: hi, value: r.v[k] ?? "", "aria-label": k ? "maximum" : "minimum", oninput: (e) => { r.v[k] = e.target.value === "" ? null : +e.target.value; touch(); } });

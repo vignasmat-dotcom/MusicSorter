@@ -141,7 +141,7 @@ def row_of(t) -> dict:
     r = getattr(t, "_ruled", None) or {}
     genre = r["was"][0] if r.get("style") and r["style"] == t.genre and r.get("was") else t.genre     # avant ta règle
     return {"genre": genre, "main_artist": names, "bpm": t.bpm, "energy": t.energy, "camelot": t.camelot, "rating": t.rating,
-            "mood": t.mood, "voice_kind": voix.of_track(t), "labels": list(t.labels), "version": versions.of_track(t), "year": t.year, "duration": t.duration,
+            "mood": t.mood, "voice_kind": voix.of_track(t), "kick": t.kick, "labels": list(t.labels), "version": versions.of_track(t), "year": t.year, "duration": t.duration,
             "verdict": (t.quality_info or {}).get("verdict", ""), "title": t.title, "artist": t.artist, "album": t.album,
             "comment": t.comment, "label": t.label, "mix": t.mix, "path": str(getattr(t, "_origin", "") or t.path)}
 

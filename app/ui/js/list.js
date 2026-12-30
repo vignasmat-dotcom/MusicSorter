@@ -1,7 +1,7 @@
 /* Grande liste de morceaux : seules les lignes visibles existent vraiment, donc fluide même avec des
    dizaines de milliers de morceaux. Quand un morceau change, seule la case concernée est refaite.
    Groupes repliables, tri par colonne, sélection au clavier. */
-import { h, fill, icon, act, bus, time, bpm, cmpText, clamp, rem, raf, plural, animated, segmented, menu, fold } from "./lib.js";
+import { h, fill, icon, act, bus, time, bpm, cmpText, clamp, rem, raf, plural, animated, lively, EASE, segmented, menu, fold } from "./lib.js";
 import { S, memo, track, styleColor, byStyle, styleBox, boxOrder, fam, prefer } from "./store.js";
 import { cover, keyPill, energy, stars, quality, rate, trackMenu, labelPicker, pickStyle, setStyle, confirmStyle, usable, editDialog } from "./parts.js";
 import { loadMini, drawWave, paintSoon, palette } from "./wave.js";
@@ -26,7 +26,7 @@ const less = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const J = (...x) => x.join("\u0001");
 const SIG = {
   title: (t, L) => { const g = fam.get(t.uid); return J(t.title, t.artist, t.file, !!t.edited, t.cv, t.genre, t.labels, t.st === "error" ? t.err : "", g ? g.uids.length : 0, L.group === "version" ? J(g?.uids[0] === t.uid, g?.chosen) : ""); },
-  wave: (t) => (t.st === "work" || t.st === "wait" ? t.st : t.video || t.st === "error" ? "-" : J(t.vs, t.dur)), genre: (t) => J(t.genre, t.heard?.[0], t.byear, t.doubt, t.video, t.st === "error" || t.st === "work" ? t.st : "", S.settings.unknown_genre), bpm: (t) => t.bpm, cam: (t) => J(t.cam, t.key), energy: (t) => t.energy, mood: (t) => J(t.mood, t.mm),
+  wave: (t) => (t.st === "work" || t.st === "wait" ? t.st : t.video || t.st === "error" ? "-" : J(t.vs, t.dur)), genre: (t) => J(t.genre, t.heard?.[0], t.byear, t.doubt, t.video, t.st === "error" || t.st === "work" ? t.st : "", S.settings.unknown_genre), bpm: (t) => t.bpm, cam: (t) => J(t.cam, t.key, t.kh?.[0], t.kq), energy: (t) => t.energy, mood: (t) => J(t.mood, t.mm),
   rating: (t) => J(t.rating, t.video, t.st === "error"), q: (t) => J(t.q, t.qt, t.br, t.ll, t.ext), dur: (t) => t.dur, added: (t) => t.added, dest: (t) => J(t.st, t.dest, t.away, t.part, t.excl, t.review, t.err, t.dup, t.video),
 };
 
@@ -68,9 +68,19 @@ export class TrackList {
     const s = this.sort;
     if (c === "title") this.sort = !s || !["title", "artist"].includes(s.by) ? { by: "artist" } : s.by === "artist" && !s.desc ? { by: "artist", desc: true } : s.by === "artist" ? { by: "title" } : !s.desc ? { by: "title", desc: true } : null;
     else this.sort = s?.by !== c ? { by: c, desc: !!COLS[c].desc } : s.desc === !!COLS[c].desc ? { by: c, desc: !s.desc } : null;
-    this.save(); this.header(); this.layout();
+    this.save(); this.header(); this.glide();
   }
-  setGroup(g) { this.group = g; this.collapsed.clear(); this.save(); this.layout(); }
+  setGroup(g) { this.group = g; this.collapsed.clear(); this.save(); this.glide(); }
+  /* Tri, groupe, bac ouvert ou fermé : les lignes qu'on voit glissent à leur nouvelle place ; celles qui viennent de loin arrivent en fondu. */
+  glide() {
+    if (!animated() || !lively() || document.hidden || !this.pool.size) return this.layout();
+    const was = new Map([...this.pool].map(([k, p]) => [k, p.y - this.top])), far = this.rh * 4; for (const p of this.pool.values()) for (const a of p.el.getAnimations()) a.cancel(); this.layout();
+    for (const [k, p] of this.pool) {
+      const y = p.y - this.top, d = (was.get(k) ?? 1e6) - y; if (y < -this.rh || y > this.vh || !d) continue; p.el.classList.remove("enter");
+      const near = Math.abs(d) <= far, from = near ? d : was.has(k) ? Math.sign(d) * this.rh * 0.8 : 0;
+      p.el.animate([{ transform: `translateY(${from}px)`, opacity: near ? 1 : 0 }, { transform: "none", opacity: 1 }], { duration: near ? 230 : 190, easing: EASE });
+    }
+  }
   /* Nouvelle liste d'identifiants (déjà filtrée). */
   setItems(uids) { this.items = uids; this.layout(); }
   sorted(ts) {
@@ -138,9 +148,9 @@ export class TrackList {
     fill(p.el, icon("chev"), this.group === "version" ? icon(r.ordinary ? "disc" : "layers") : h("i.dot"), h("b", r.label || r.g), r.sub && h("span.dim.g-sub", r.sub), h("span.count.mono", String(r.ts.length)), h("span.grow"), h("span.g-act", h("button.link.small", { "data-a": "all" }, "Tout sélectionner"), h("button.ico.small", { "aria-label": "Écouter ce groupe", "data-a": "hear" }, icon("play"))));
   }
   fold(p, e) {
-    const r = p.r; if (r.ordinary) { this.collapsed.has(r.g) ? this.collapsed.delete(r.g) : this.collapsed.add(r.g); return this.layout(); }
+    const r = p.r; if (r.ordinary) { this.collapsed.has(r.g) ? this.collapsed.delete(r.g) : this.collapsed.add(r.g); return this.glide(); }
     if (e.altKey) { const all = this.rows.filter((x) => x.g != null).map((x) => x.g); this.collapsed = r.open ? new Set(all) : new Set(); } else r.open ? this.collapsed.add(r.g) : this.collapsed.delete(r.g);
-    this.layout();
+    this.glide();
   }
   /* ---------------------------------------------------------------- lignes de morceau */
   at(e) { return +e.target.closest?.(".t-row")?.dataset.uid || 0; }
@@ -202,7 +212,7 @@ export class TrackList {
     return h("div", h("button.c-style", { style: { "--c": styleColor(t.genre) }, tabindex: "-1", "data-a": "style", "data-tip": "Changer le style" }, h("i"), h("span", t.genre || (t.st === "work" ? "…" : S.settings.unknown_genre), this.heard(t))), this.confirm(t));
   }
   bpm(t) { return h("div.mono", t.bpm ? bpm(t.bpm) : "–"); }
-  cam(t) { return h("div", keyPill(t.cam, t.key)); }
+  cam(t) { return h("div", keyPill(t.cam, t.key, t)); }
   energy(t) { return h("div", energy(t.energy)); }
   mood(t) { return h("div", moodTag(t, null)); }
   rating(t) { const u = t.uid; return h("div", !t.video && t.st !== "error" && stars(t.rating, (n) => rate(this.ids(u), n))); }

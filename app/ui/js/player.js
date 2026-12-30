@@ -7,25 +7,39 @@ import { cover, platter } from "./parts.js";
 import { passages } from "./sons.js";
 import * as hear from "./hear.js";
 import { announce } from "./encours.js";
+import * as pistes from "./pistes.js";
 export { preview, previewing, previewPart, stopPreview } from "./hear.js";
 
 const audio = new Audio();
 audio.preload = "auto";
 let media = audio;                                       // ce qui joue : un son servi par l'appli, ou le lecteur d'un site (ailleurs.js)
 /* `item` : le résultat écouté ; `wait` : son en route ; `clip` : extrait de 30 s ; `twin` : ton morceau, si c'est le même son. */
-export const P = { uid: 0, kind: "", queue: [], wave: null, cues: [], dur: 0, big: false, title: "", artist: "", item: null, wait: false, clip: false, twin: 0, note: "", site: "", dead: false, get pos() { return media.currentTime || 0; }, get playing() { return !media.paused && !media.ended; }, end: 0, cue: 0 };
+export const P = { uid: 0, kind: "", queue: [], wave: null, cues: [], dur: 0, big: false, title: "", artist: "", item: null, wait: false, clip: false, twin: 0, note: "", site: "", dead: false, stems: null, get pos() { return media.currentTime || 0; }, get playing() { return !media.paused && !media.ended; }, end: 0, cue: 0 };
 let ctx = null, ears = [], bins = null, el = {}, zoom = 6, pendingSeek = null;
 
 /* ------------------------------------------------------------------ niveau de sortie, à gauche et à droite */
-function wire() {
+let src = null, cut = null, desk = null;                 // l'entrée du son, la mesure, et la table quand les pistes sont séparées
+function wire(need) {
   if (ctx) { ctx.state === "suspended" && ctx.resume(); return; }
-  if (!lively()) return;                                 // PC lent : le son va droit aux enceintes, sans mesure
+  if (!lively() && !need) return;                        // PC lent : le son va droit aux enceintes, sans mesure
   try {
-    ctx = new AudioContext({ latencyHint: "playback" });
-    const src = ctx.createMediaElementSource(audio), cut = ctx.createChannelSplitter(2); src.connect(ctx.destination); src.connect(cut);
-    ears = [0, 1].map((k) => { const a = ctx.createAnalyser(); a.fftSize = 512; cut.connect(a, k); return a; }); bins = new Uint8Array(512);
+    ctx = new AudioContext({ latencyHint: "playback" }); src = ctx.createMediaElementSource(audio); cut = ctx.createChannelSplitter(2);
+    ears = [0, 1].map((k) => { const a = ctx.createAnalyser(); a.fftSize = 512; cut.connect(a, k); return a; }); bins = new Uint8Array(512); route(null);
   } catch (e) { console.warn(e); }
 }
+/* Le chemin du son : droit aux enceintes, ou par la table quand les pistes sont côte à côte dans le même son. */
+function route(kinds) {
+  if (!src) return; src.disconnect(); desk?.drop(); desk = kinds ? new pistes.Desk(ctx, kinds) : null; const end = desk ? desk.out : src; if (desk) src.connect(desk.input); end.connect(ctx.destination); end.connect(cut);
+}
+/* Couper, remettre ou écouter seule une piste. La première fois, le morceau est remplacé par ses pistes, au même endroit. */
+export function stem(i, solo = false) {
+  const live = P.stems?.live; if (P.kind !== "track" || !live?.[i]) return;
+  if (!desk) { const at = P.pos, on = P.playing; wire(true); if (!src) return; route(live.map((x) => x.k)); audio.src = `/stems/${P.uid}.wav`; pendingSeek = at; if (on) resume(); }
+  solo ? desk.solo(i) : desk.set(i, !desk.on[i]); stems();
+}
+const stems = () => el.stems && pistes.pads(el.stems, P, desk, stem);
+/* Écouter une seule piste, depuis le panneau. */
+export async function listenStem(uid, k) { if (P.uid !== uid || P.kind !== "track") await play(uid, { at: (track(uid)?.dur || 0) * 0.3 }); if (P.uid !== uid) return; const i = P.stems?.live.findIndex((x) => x.k === k) ?? -1; if (i < 0) return; if (!desk || !desk.on.every((v, n) => v === (n === i))) stem(i, true); resume(); big(true); }
 
 /* ------------------------------------------------------------------ commandes */
 export async function play(uid, { at = 0, queue, stopAt = 0 } = {}) {
@@ -38,7 +52,7 @@ export async function play(uid, { at = 0, queue, stopAt = 0 } = {}) {
   open({ kind: "track", uid, src: `/audio/${uid}.wav`, dur: t.dur, title: t.title || t.file, artist: t.artist, at });
   const [w, d] = await Promise.all([loadWave(uid, t.cv), api("detail", { uid }, { quiet: true }).catch(() => null)]);
   if (P.uid !== uid) return;
-  P.wave = w; P.cues = d?.cues || []; const g = gridOf(); if (g && g.pos < 4 && !P.cue) P.cue = Math.max(0, g.pos);
+  P.wave = w; P.stems = d?.stems || null; P.cues = d?.cues || []; const g = gridOf(); if (g && g.pos < 4 && !P.cue) P.cue = Math.max(0, g.pos);
   if (w && Math.abs(w.n * w.hop - P.dur) > 3) P.dur = w.n * w.hop;
   paint();
 }
@@ -51,7 +65,8 @@ export function playUrl({ kind, id, src, dur, title, artist, at = 0, stopAt = 0,
 function open({ kind, uid, id, src, dur, title, artist, at, cv, paintWith, parts = null, item = null, far = null, clip = false, note = "", site = "" }) {
   const was = P.kind; if (media !== audio) media.destroy(); if (!far) media = audio;
   if (far || !src) { audio.pause(); if (audio.getAttribute("src")) { audio.removeAttribute("src"); audio.load(); } }
-  Object.assign(P, { kind, uid, id: id ?? uid, dur, title, artist, wave: null, coverSrc: cv, paintWith, parts, item, clip, note, site, twin: 0, dead: false, wait: !!item });
+  if (desk) route(null);
+  Object.assign(P, { kind, uid, id: id ?? uid, dur, title, artist, wave: null, stems: null, coverSrc: cv, paintWith, parts, item, clip, note, site, twin: 0, dead: false, wait: !!item });
   if (kind === "result" ? was !== "result" : was === "result") bus.emit("preview", ""); if (kind !== "result" && !hear.comparing()) hear.forgetCompare();
   if (far) { media = far; follow(far); } else if (src) audio.src = src; pendingSeek = far ? null : at || null;
   media.volume = volume(); dock(); build(); if (src && !far) resume(); else { wake(); lights(); }
@@ -109,7 +124,7 @@ function make() {
     wave: h("div.p-wave", { tabindex: "0", role: "slider", "aria-label": "Position" }), cv: h("canvas"), done: h("i.p-done"), head: h("i.p-head"), hover: h("i.p-hover", h("span")), marks: h("div.p-marks"), sections: h("div.p-sections"), voice: h("div.p-voice"), at: h("i.p-at"),
     now: h("b"), tenth: h("small"), left: h("span"), bpm: h("b"), beats: h("span.beats", h("i"), h("i"), h("i"), h("i")), key: h("div.p-key"), vu: h("span.vu", { "aria-hidden": "true" }, vu(), vu()),
     vol: h("div.vol", { "data-tip": "Volume", role: "slider", "aria-label": "Volume", onpointerdown: volDrag, onwheel: (e) => { e.preventDefault(); setVolume(clamp(volume() - Math.sign(e.deltaY) * 0.05, 0, 1)); } }, h("i")),
-    zoom: h("div.deck-wave"), pads: h("div.pads"), bigJog: h("div.dk-jog", { "data-tip": "Tourne-le pour te déplacer" }),
+    zoom: h("div.deck-wave"), pads: h("div.pads"), stems: h("div.dk-stems", { role: "group", "aria-label": "Pistes séparées" }), bigJog: h("div.dk-jog", { "data-tip": "Tourne-le pour te déplacer" }),
   };
   el.shades = [...el.vu.querySelectorAll("b")]; el.time = h("div.p-time.dg", h("span.p-now", el.now, el.tenth), el.left); el.tempo = h("div.p-bpm.dg", el.bpm, el.beats);
   add(el.wave, [el.cv, el.done, el.voice, el.sections, el.marks, el.at, el.hover, el.head]);
@@ -120,7 +135,7 @@ function make() {
   el.ab = h("button.key.p-ab", { onclick: () => hear.compare() }, "A/B"); el.link = h("button.ico.small", { onclick: () => { const u = hear.page(); if (P.playing) pause(); api("web", { url: u }).catch(() => {}); } }, icon("link"));
   el.pick = h("button.btn.small.primary", { onclick: () => bus.emit("pick", { uid: P.item.uid, id: P.item.pick }) }, icon("check"), "C’est lui"); el.res = h("div.p-res", el.mode, el.link, el.pick);
   el.prev = h("button.key", { "aria-label": "Précédent", onclick: () => step(-1) }, icon("prev")); el.next = h("button.key", { "aria-label": "Suivant", onclick: () => step(1) }, icon("next"));
-  fill(el.box, h("div.deck", h("div.dk-side", el.bigJog, el.jumps), h("div.dk-main", h("div.dk-wave", el.zoom, h("i.dk-head"), h("div.dk-zoom", h("button.key", { "aria-label": "Voir plus large", "data-tip": "Voir plus large (molette)", onclick: () => zoomBy(1.4) }, icon("minus")), h("button.key", { "aria-label": "Voir de plus près", "data-tip": "Voir de plus près (molette)", onclick: () => zoomBy(0.7) }, icon("plus")))), el.pads)),
+  fill(el.box, h("div.deck", h("div.dk-side", el.bigJog, el.jumps), h("div.dk-main", h("div.dk-wave", el.zoom, h("i.dk-head"), h("div.dk-zoom", h("button.key", { "aria-label": "Voir plus large", "data-tip": "Voir plus large (molette)", onclick: () => zoomBy(1.4) }, icon("minus")), h("button.key", { "aria-label": "Voir de plus près", "data-tip": "Voir de plus près (molette)", onclick: () => zoomBy(0.7) }, icon("plus")))), el.pads), el.stems),
     h("div.p-row", el.jog, el.cue, el.play, h("div.p-skip", el.prev, el.next), h("div.p-names", el.title, el.artist, (el.site = h("small.p-site"))), el.wave, el.time, el.tempo, el.key, el.ab, el.res, h("div.p-out", el.vu, el.vol),
       h("div.p-end", h("button.ico.small.p-mini", { "data-tip": "Mini-lecteur", "aria-label": "Mini-lecteur", onclick: () => bus.emit("mini") }, icon("mini")), h("button.ico.small", { "data-tip": "Fermer le lecteur", "aria-label": "Fermer le lecteur", onclick: close }, icon("x")))));
   wavePointer(); deckPointer(); jogPointer();
@@ -181,7 +196,7 @@ function paint() {
   const sec = cues.filter((c) => c.kind !== "rb");
   fill(el.sections, sec.map((c, i) => h("i", { style: { left: pc(c.pos), width: pc((sec[i + 1]?.pos ?? D) - c.pos), "--c": c.color } })));
   fill(el.voice, sungNow().map(([a, b]) => h("i", { style: { left: pc(a), width: pc(b - a) }, "data-tip": "Ici, ça chante" })));
-  pads(cues); el.beats.hidden = !gridOf()?.bpm; el.tempo.classList.toggle("free", el.beats.hidden); ride(); deck(); tick(true);
+  pads(cues); stems(); el.beats.hidden = !gridOf()?.bpm; el.tempo.classList.toggle("free", el.beats.hidden); ride(); deck(); tick(true);
 }
 /* Un pad par repère, huit au minimum : un pad éteint attend un repère. */
 function pads(cues) {
@@ -205,11 +220,18 @@ function wavePointer() {
 /* La tête de lecture, le plateau et l'onde agrandie sont des animations longues comme le morceau : c'est la carte
    graphique qui les fait avancer, au rythme du son. Le programme ne fait que les recaler. */
 const TURN = 1.8, moves = [];
+/* Un halo bat sur chaque temps du morceau, plus fort sur le premier de la mesure. Au-delà de 165 BPM, un temps sur deux. */
+const BEAT = (n) => Array.from({ length: n }, (_, k) => [{ opacity: k ? 0.6 : 1, transform: "scale(1)", offset: k / n, easing: "cubic-bezier(.1,.6,.4,1)" }, { opacity: 0, transform: `scale(${k ? 1.11 : 1.18})`, offset: (k + 0.62) / n }, { opacity: 0, transform: "scale(1)", offset: (k + 0.999) / n }]).flat();
+function pulse(D) {
+  const g = gridOf(); if (!g?.bpm || !lively()) return; const n = g.bpm > 165 ? 2 : 4, bar = 240000 / g.bpm, first = (g.pos + (((1 - g.beat) % 4 + 4) % 4) * (60 / g.bpm)) * 1000 - bar;
+  for (const e of [el.disc?.halo, P.big && el.disc2?.halo]) if (e) { const a = e.animate(BEAT(n), { duration: bar, delay: first, iterations: Math.ceil((D * 1000 - first) / bar) }); a.pause(); moves.push(a); }
+}
 function ride() {
   for (const a of moves.splice(0)) a.cancel(); const D = P.dur; if (!(D > 0) || !el.box) return;
   const go = (e, from, to) => { const a = e.animate([{ transform: from }, { transform: to }], { duration: D * 1000, fill: "both" }); a.pause(); moves.push(a); };
   go(el.head, "translateX(0)", `translateX(${waveW}px)`); go(el.done, "scaleX(0)", "scaleX(1)"); go(el.disc.mark, "rotate(0deg)", `rotate(${(D / TURN) * 360}deg)`);
   if (P.big) { go(el.disc2.mark, "rotate(0deg)", `rotate(${(D / TURN) * 360}deg)`); if (deckW) go(strip.el, "translateX(0)", `translateX(${(-D * deckW) / span()}px)`); }
+  pulse(D);
   sync(true);
 }
 function sync(force) {
@@ -218,7 +240,8 @@ function sync(force) {
 }
 
 /* ------------------------------------------------------------------ platine agrandie */
-export function big(on) { P.big = on; document.documentElement.classList.toggle("deck-open", on); el.jog.setAttribute("aria-label", on ? "Réduire la platine" : "Agrandir la platine"); if (on) requestAnimationFrame(() => { deckW = 0; deck(); }); ride(); }
+let opening = 0;
+export function big(on) { P.big = on; document.documentElement.classList.toggle("deck-open", on); if (on) { el.box.classList.add("opening"); clearTimeout(opening); opening = setTimeout(() => el.box.classList.remove("opening"), 620); } el.jog.setAttribute("aria-label", on ? "Réduire la platine" : "Agrandir la platine"); if (on) requestAnimationFrame(() => { deckW = 0; deck(); }); ride(); }
 const strip = new Strip(), flags = h("div.dk-flags"), span = () => zoom * 2; let deckW = 0, deckH = 0, flagSig = "";
 const zoomBy = (k) => { zoom = clamp(zoom * k, 1.5, 30); deck(true); };
 /* Avancer ou reculer d'un nombre de temps, calé sur le tempo. */
@@ -281,7 +304,7 @@ function meter() {
 }
 function loop() {
   timer = 0; if (!P.kind || !el.box) return; const on = P.playing; if (on && !document.hidden) tick(); else if (on) { if (P.end && P.pos >= P.end) { P.end = 0; pause(); } }
-  const live = ears.length > 0 && lively() && meter(); if (on || live) timer = setTimeout(loop, 50);
+  let live = ears.length > 0 && lively() && meter(); if (desk && P.big && pistes.meter(el.stems, desk, on)) live = true; if (on || live) timer = setTimeout(loop, 50);
 }
 const wake = () => { if (!timer) timer = setTimeout(loop, 0); };
 /* Les mêmes réactions, que le son vienne de l'appli ou d'un site. */
@@ -296,6 +319,8 @@ follow(audio);
 audio.addEventListener("ended", () => { if (P.kind === "track") step(1); });
 audio.addEventListener("error", () => { if (!audio.getAttribute("src") || media !== audio) return; if (P.kind === "result") return hear.noSound(); const w = S.work || {}; toast(w.away?.length || w.lib ? "Lecture impossible : son disque n’est pas branché." : "Lecture impossible : le fichier a peut-être été déplacé.", "error"); if (!w.away?.length && !w.lib) api("look", {}, { quiet: true }).catch(() => {}); });
 bus.on("tracks", (ids) => { if (P.uid && ids.has(P.uid)) { const t = track(P.uid); if (!t) return close(); P.title = t.title || t.file; P.artist = t.artist; const v = t.vs; build(); outside(); if (v !== P.vs) { P.vs = v; paint(); } } });
+bus.on("split", stems); bus.on("tracks", (ids) => { if (P.kind === "track" && ids.has(P.uid) && !!track(P.uid)?.stems !== !!P.stems) reloadStems(); });
+const reloadStems = async () => { const uid = P.uid, d = await api("detail", { uid }, { quiet: true }).catch(() => null); if (!d || P.uid !== uid) return; if (desk && !d.stems) { const at = P.pos, on = P.playing; route(null); audio.src = `/audio/${uid}.wav`; pendingSeek = at; if (on) resume(); } P.stems = d.stems || null; stems(); };
 bus.on("library", () => { if (P.uid < 0 && !track(P.uid)) close(); });
 bus.on("palette", () => { waveW = deckW = 0; strip.sig = ""; paint(); });
 export const redraw = () => paint();

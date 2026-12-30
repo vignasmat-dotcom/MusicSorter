@@ -64,7 +64,7 @@ def points(y: np.ndarray, sr: int) -> np.ndarray:
         return np.zeros((0, 2), np.int32)
     V = np.lib.stride_tricks.sliding_window_view(y, SIZE)[::HOP]
     out = []
-    step, edge = 2048, AROUND_T
+    step, edge = 256, AROUND_T
     for a in range(0, n, step):                           # par morceaux : la mémoire reste petite, même pour un mix de 2 h
         lo, hi = max(0, a - edge), min(n, a + step + edge)
         S = np.abs(np.fft.rfft(V[lo:hi] * _WIN, axis=1)[:, LOW - AROUND_F:HIGH + AROUND_F]).astype(np.float32)

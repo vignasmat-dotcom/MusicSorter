@@ -12,10 +12,10 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Callable
 
-from . import ambiance, analysis, artists as A, calme, covers, empreinte, files, history, identity, learn, marks, media, memo, oreille, pubs, quality, regles
+from . import ambiance, analysis, artists as A, calme, covers, empreinte, files, history, identity, keys, kick, learn, marks, media, memo, oreille, pubs, quality, regles
 from . import rekordbox, samesound
-from . import structure, tags, voix, waves
-from .config import AUDIO_EXTENSIONS, DUPLICATES_DIR, META_DIR, PLAYLISTS_DIR, Settings, data_dir
+from . import structure, tags, temps, tonalite, voix, waves
+from .config import AUDIO_EXTENSIONS, DUPLICATES_DIR, META_DIR, PLAYLISTS_DIR, STEMS_DIR, Settings, data_dir
 from . import genres as G
 from .errlog import log_error
 
@@ -61,7 +61,7 @@ def music(root, dest: str = "", recursive: bool = True):
     """(chemin, entrée du dossier) de chaque morceau et de chaque vidéo, sans nos propres dossiers."""
     ours = {files.real(os.path.join(dest, d)) for d in (META_DIR, DUPLICATES_DIR, PLAYLISTS_DIR)} if dest else set()
     names = {META_DIR, DUPLICATES_DIR, PLAYLISTS_DIR}
-    for p, e in files.walk(root, recursive, lambda d: os.path.basename(d) in names and files.real(d) in ours):
+    for p, e in files.walk(root, recursive, lambda d: os.path.basename(d) == STEMS_DIR or os.path.basename(d) in names and files.real(d) in ours):
         ext = os.path.splitext(e.name)[1].lower()
         if (ext in AUDIO_EXTENSIONS or ext in media.VIDEO_EXTENSIONS) and not e.name.startswith(("._", files.TEMP)):
             yield p, e
@@ -220,21 +220,22 @@ class Pipeline:
         known = {} if self.redo else memo.get(akey)
         if known and self._from_memo(t, known, akey, need_key, need_bpm, need_energy, will_cue):
             return                                        # déjà écouté (même renommé ou déplacé)
-        audio = feats = probe = None
+        audio = feats = probe = low = None
         if (t.duration or 0) <= analysis.LONG_TRACK:
             probe = quality.Probe()
             try:
                 audio = analysis.decode(t.path, probe)
                 feats = analysis.features(*audio)
+                low = analysis.resample(*audio, analysis.LOW_SR)
             except Exception as e:
                 if os.path.exists(t.path):             # (disque débranché : ce n'est pas la faute du fichier)
                     log_error(f"Décodage {t.path}", e)
-                audio = feats = probe = None
+                audio = feats = probe = low = None
         res = {}
         if audio is not None or need_key or need_bpm or need_energy:
             try:
                 res = analysis.analyze(t.path, t.duration, need_key or audio is not None, need_bpm,
-                                       need_energy or audio is not None, known_bpm=t.bpm, audio=audio, feats=feats)
+                                       need_energy or audio is not None, known_bpm=t.bpm, audio=audio, feats=feats, low=low)
                 self._apply_audio(t, res, need_key, need_bpm, need_energy)
             except Exception as e:
                 t.error = (t.error + " | " if t.error else "") + f"Analyse : {e}"
@@ -248,6 +249,17 @@ class Pipeline:
         if will_cue and t.bpm:
             try:
                 t.cues = structure.detect_audio(*audio, t.bpm, feats)
+                if need_bpm and structure.faint(t.cues) and temps.available():      # aucune pulsation nette : le tempo mesuré n'est pas sûr
+                    b, cues = structure.no_pulse(*audio, t.bpm, self.stop.is_set)
+                    if abs(b / t.bpm - 1) > 0.03:
+                        t.bpm = res["bpm_measured"] = round(b, 1)
+                        t.cues = cues
+                    elif cues:
+                        t.cues = cues
+                g = structure.grid_of(t.cues) if need_bpm else None
+                if g and abs(float(g["bpm"]) / t.bpm - 1) < 0.004:                  # la grille est calée au millième : 150 et non 149,9
+                    b = float(g["bpm"])
+                    t.bpm = res["bpm_measured"] = float(round(b)) if abs(b - round(b)) < 0.03 else round(b, 2)
                 if t.cues:
                     t.add_source("repères auto")
             except Exception as e:
@@ -260,16 +272,21 @@ class Pipeline:
             log_error(f"Forme d'onde {t.path}", e)
         if s.check_sound:
             try:                                      # empreinte, pour vérifier au son les résultats trouvés en ligne
-                empreinte.save(akey, empreinte.points(*audio))
+                empreinte.save(akey, empreinte.points(low, analysis.LOW_SR))
             except Exception as e:
                 log_error(f"Empreinte {t.path}", e)
         if s.style_by_ear:
             try:
-                t.ear = oreille.portrait(*audio) or "-"
+                t.ear = oreille.portrait(*audio, cues=t.cues) or "-"
             except Exception as e:
                 log_error(f"Oreille {t.path}", e)
+        try:
+            t.kick = kick.measure(low, t.cues)
+        except Exception as e:
+            log_error(f"Kick {t.path}", e)
         if res:
-            memo.put(akey, key=res.get("key"), key_confidence=res.get("key_confidence"),
+            memo.put(akey, key=res.get("key"), key_confidence=res.get("key_confidence"), kv=res.get("kv"), kick=t.kick or None,
+                     no_cues=structure.CUE_VERSION if will_cue and t.bpm and not t.cues else None,
                      bpm=res.get("bpm_measured"), bpm_bad=res.get("bpm_was"), energy=res.get("energy"),
                      quality=t.quality_info, loudness=t.loudness, sound=t.sound or None, ear=t.ear or None,
                      cues=t.cues if will_cue and t.cues else None, cues_bpm=t.bpm if will_cue and t.cues else None)
@@ -278,6 +295,8 @@ class Pipeline:
     def _apply_audio(t: Track, res: dict, need_key: bool, need_bpm: bool, need_energy: bool) -> None:
         if need_key and res.get("key"):
             t.key, t.key_confidence = res["key"], res.get("key_confidence") or 0
+        if res.get("kv") == tonalite.VERSION:                            # (gardée à part : le fichier en annonce peut-être une autre)
+            t.key_heard = keys.pack(res["key"], res.get("key_confidence") or 0)
         t._bpm_measured = res.get("bpm_measured") or 0.0                 # type: ignore[attr-defined]
         if need_bpm and res.get("bpm"):
             t.bpm = res["bpm"]
@@ -295,9 +314,12 @@ class Pipeline:
         if not known.get("bpm") and need_bpm or not known.get("key") and need_key \
                 or not known.get("energy") and need_energy or not known.get("quality") or not waves.exists(akey):
             return False
+        if need_key and known.get("kv") != tonalite.VERSION and tonalite.available():
+            return False                                  # tonalité trouvée par l'ancienne méthode
         bpm = known["bpm"] if need_bpm else t.bpm
-        if will_cue and not (known.get("cues") and abs((known.get("cues_bpm") or 0) - bpm) < 0.6
-                             and not structure.outdated(known["cues"])):
+        none = known.get("no_cues") == structure.CUE_VERSION          # déjà cherchés : il n'y en a pas
+        if will_cue and not none and not (known.get("cues") and abs((known.get("cues_bpm") or 0) - bpm) < 0.6
+                                          and not structure.outdated(known["cues"])):
             return False
         bad = known.get("bpm_bad")
         if not need_bpm and not bad and t.bpm and known.get("bpm") and \
@@ -309,9 +331,11 @@ class Pipeline:
         t.sound = known.get("sound") or samesound.sign(waves.load(akey) or b"\0" * 16)
         t.ear = known.get("ear") or ""
         t.voice = known.get("voice") or ""
+        t.kick = int(known.get("kick") or 0)
         if will_cue:
-            t.cues = [dict(c) for c in known["cues"]]
-            t.add_source("repères auto")
+            t.cues = [] if none else [dict(c) for c in known["cues"]]
+            if t.cues:
+                t.add_source("repères auto")
         return True
 
     def finish(self, t: Track) -> None:
@@ -701,7 +725,7 @@ class Pipeline:
         t.ear = memo.get(k).get("ear") or ""
         if not t.ear:
             try:
-                t.ear = oreille.portrait(*analysis.decode(t.path)) or "-"
+                t.ear = oreille.portrait(*analysis.decode(t.path), cues=t.cues) or "-"
             except Exception as e:
                 if not os.path.exists(t.path):
                     return False
@@ -710,30 +734,75 @@ class Pipeline:
             memo.put(k, ear=t.ear)
         return True
 
-    def give_voice(self, t: Track) -> bool:
-        """Cherche où ça chante dans un morceau (et fait son portrait s'il lui en manque un)."""
-        if voix.heard(t.voice) or self.stop.is_set() or (t.duration or 0) > analysis.LONG_TRACK or not voix.available():
+    def give_voice(self, t: Track, voice: bool = True) -> bool:
+        """Seconde écoute, en arrière-plan : le premier temps des mesures s'il n'était pas net, puis où ça chante (`voice`),
+        et le portrait du son s'il en manque un."""
+        voice = voice and not voix.heard(t.voice) and voix.available()
+        grid = structure.unsure(t.cues)
+        if not (voice or grid) or self.stop.is_set() or (t.duration or 0) > analysis.LONG_TRACK:
             return False
         k = memo.audio_key(t.path)
         known = memo.get(k)
         t.ear = t.ear or known.get("ear") or ""
-        if voix.heard(known.get("voice")) and t.ear:
-            t.voice = known["voice"]
-            return True
+        if voice and voix.heard(known.get("voice")) and t.ear:
+            t.voice, voice = known["voice"], False
+            if not grid:
+                return True
+        new = None
         try:
             y, sr = analysis.decode(t.path)
+            if grid:
+                new = structure.second_look(y, sr, t.bpm, [dict(c) for c in t.cues], self.stop.is_set)
+                if new is None:
+                    return False                         # arrêté en route : on reprendra plus tard
+                t.cues = new
+                if not any(c.get("manual") for c in new):
+                    memo.put(k, cues=new, cues_bpm=t.bpm)
             if not t.ear and self.s.style_by_ear:
-                t.ear = oreille.portrait(y, sr) or "-"
-            found = voix.listen(y, sr, self.stop.is_set)
-            if found is None:
-                return False                             # arrêté en route : on reprendra plus tard
-            t.voice = voix.pack(found)
+                t.ear = oreille.portrait(y, sr, cues=t.cues) or "-"
+            if voice:
+                found = voix.listen(y, sr, self.stop.is_set)
+                if found is None:
+                    return new is not None
+                t.voice = voix.pack(found)
         except Exception as e:
             if not os.path.exists(t.path):
                 return False                             # rangé ou effacé entre-temps : ce n'est pas une erreur
-            log_error(f"Voix {t.path}", e)
-            t.voice = "-"
-        memo.put(k, voice=t.voice, ear=t.ear or None)
+            log_error(f"Seconde écoute {t.path}", e)
+            if voice:
+                t.voice = "-"
+            for c in t.cues or []:
+                c.pop("doubt", None)
+        memo.put(k, voice=t.voice or None, ear=t.ear or None)
+        return True
+
+    def relisten(self, t: Track) -> bool:
+        """Réécoute un morceau déjà rangé : repères, tonalité entendue, grosse caisse, portrait du son. Rien ne change dans le
+        fichier, et ce que tu as posé à la main (ou dans rekordbox) reste."""
+        if self.stop.is_set() or (t.duration or 0) > analysis.LONG_TRACK:
+            return False
+        y, sr = analysis.decode(t.path)
+        low, k, kept = analysis.resample(y, sr, analysis.LOW_SR), memo.audio_key(t.path), {}
+        if tonalite.available() and len(y) > sr * 5:
+            pc, minor, sure = tonalite.listen(low)
+            t.key_heard = keys.pack(keys.name(pc, minor), sure)
+            kept.update(key=keys.name(pc, minor), key_confidence=round(sure, 2), kv=tonalite.VERSION)
+        if t.bpm and self.s.auto_cues and not (t.rb or {}).get("marks"):
+            new = structure.detect_audio(y, sr, t.bpm, analysis.features(y, sr))
+            if structure.unsure(new):
+                new = structure.second_look(y, sr, t.bpm, new, self.stop.is_set)
+                if new is None:
+                    return False
+            if any(c.get("manual") for c in t.cues or []):
+                grid = structure.grid_of(new)
+                t.cues = ([grid] if grid else []) + [c for c in t.cues if structure.kind_of(c) != "grid"] if grid else t.cues
+            elif new:
+                t.cues = new
+                kept.update(cues=new, cues_bpm=t.bpm)
+        t.kick = kick.measure(low, t.cues)
+        if self.s.style_by_ear:
+            t.ear = oreille.portrait(y, sr, cues=t.cues) or t.ear or "-"
+        memo.put(k, kick=t.kick or None, ear=t.ear or None, **kept)
         return True
 
     def ear_examples(self, tracks: list[Track]) -> list[tuple[str, str, float]]:
@@ -886,7 +955,7 @@ class Pipeline:
             if t.cover_source and ("choisie" in t.cover_source or t.cover_source == "ton image"):
                 new.cover_file, new.cover_source = t.cover_file, t.cover_source
             new.edited, new.from_filename = True, set()
-        new.rating, new.labels = t.rating, list(t.labels)
+        new.rating, new.labels, new.stems = t.rating, list(t.labels), t.stems
         return new
 
     def refine(self, tracks: list[Track]) -> int:

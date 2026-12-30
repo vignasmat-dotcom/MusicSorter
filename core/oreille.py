@@ -19,6 +19,7 @@ import numpy as np
 
 FILE = Path(__file__).with_name("oreille.npz")
 EXCERPTS = 12                       # extraits de 2 s répartis dans le morceau
+FEWER, IN_DROPS, WEIGHT = 8, 8, 0.6  # avec des drops : 8 partout et 8 dedans, là où le style s'entend le mieux (et leur poids dans l'avis)
 DIM, TOP = 192, 24                  # taille du portrait, styles gardés avec lui
 FRAMES, MELS = 128, 96              # une image de son : 128 instants x 96 hauteurs
 
@@ -189,16 +190,40 @@ def _images(y: np.ndarray, sr: int, count: int) -> np.ndarray:
     return images_at(y, sr, np.linspace(0.07 * room, 0.93 * room, k) if k > 1 else np.array([room * 0.5]))
 
 
-def portrait(y: np.ndarray, sr: int, count: int = EXCERPTS) -> str:
-    """Portrait d'un morceau (mono), en 350 caractères. Vide si le son est trop court ou muet."""
+def _drop_images(y: np.ndarray, sr: int, cues: list[dict], count: int) -> np.ndarray:
+    """Images prises dans les drops (d'après les repères). Tableau vide s'il n'y en a pas."""
+    marks = sorted((float(c.get("pos") or 0), c.get("kind")) for c in cues if c.get("kind") not in ("grid", None))
+    parts = [(a, b) for (a, k), b in zip(marks, [m[0] for m in marks[1:]] + [len(y) / sr]) if k == "drop" and b - a > 4]
+    total, span = sum(b - a for a, b in parts), _span(sr)
+    if not parts or len(y) < 2 * span:
+        return np.zeros((0, FRAMES, MELS), np.float32)
+    at = []
+    for z in np.linspace(0, total, count + 2)[1:-1]:
+        for a, b in parts:
+            if z < b - a:
+                at.append((a + z) * sr - span / 2)
+                break
+            z -= b - a
+    return images_at(y, sr, np.clip(at, 0, len(y) - span))
+
+
+def portrait(y: np.ndarray, sr: int, count: int = EXCERPTS, cues: list[dict] = ()) -> str:
+    """Portrait d'un morceau (mono), en 350 caractères. Vide si le son est trop court ou muet.
+    `cues` : ses repères, pour écouter aussi dans les drops (l'avis sur le style ; la partie qui se compare d'un morceau
+    à l'autre reste prise partout)."""
     if len(y) < sr * 3 or not available() or float(np.abs(y[::97]).max()) < 1e-3:
         return ""
     net = _net()
-    X = _images(y, sr, count)
+    drops = _drop_images(y, sr, cues, IN_DROPS) if cues else ()
+    X = _images(y, sr, min(count, FEWER) if len(drops) else count)
+    n = len(X)
+    if len(drops):
+        X = np.concatenate([X, drops])
     with np.errstate(over="ignore", under="ignore"):
         got = [net.run(X[i:i + 2]) for i in range(0, len(X), 2)]
-    acts = np.concatenate([a for a, _e in got]).mean(0)
-    vec = np.concatenate([e for _a, e in got]).mean(0) @ net.proj
+    acts = np.concatenate([a for a, _e in got])
+    acts = acts[:n].mean(0) if len(X) == n else (1 - WEIGHT) * acts[:n].mean(0) + WEIGHT * acts[n:].mean(0)
+    vec = np.concatenate([e for _a, e in got])[:n].mean(0) @ net.proj
     raw = np.round(vec / max(1e-9, float(np.abs(vec).max())) * 127).astype(np.int8).tobytes()
     best = np.argsort(-acts)[:TOP]
     raw += best.astype("<u2").tobytes() + np.round(acts[best] * 255).astype(np.uint8).tobytes()

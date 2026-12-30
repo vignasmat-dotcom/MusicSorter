@@ -65,6 +65,26 @@ def parse(s: str) -> tuple[int, bool] | None:
     return None
 
 
+def pack(key: str, sure: float) -> str:
+    """Tonalité entendue et certitude, en une ligne : « Am:0.93 »."""
+    return f"{key}:{sure:.2f}" if key else ""
+
+
+def unpack(text: str) -> tuple[str, float]:
+    k, _, s = (text or "").partition(":")
+    try:
+        return k, float(s)
+    except ValueError:
+        return k, 0.0
+
+
+def other(written: str, heard: str, least: float = 0.7) -> tuple[str, float] | None:
+    """La tonalité entendue, si elle contredit celle qui est écrite et que l'écoute est assez sûre d'elle."""
+    k, sure = unpack(heard)
+    a, b = parse(written), parse(k)
+    return (k, sure) if a and b and a != b and sure >= least else None
+
+
 # Les 24 tonalités dans l'ordre de la roue de Camelot : 1A..12A puis 1B..12B
 ALL_KEYS = [name(*_from_camelot(n, minor)) for minor in (True, False) for n in range(1, 13)]
 

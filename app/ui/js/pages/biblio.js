@@ -3,8 +3,9 @@ import { $, h, fill, add, icon, api, act, bus, num, plural, hours, fold, cmpText
 import { S, memo, library, track, set, matcher, styleColor, keyColor, styleBox, boxOrder, unsure } from "../store.js";
 import { cover, styleItems, labelItems, sortEditor, sortLabel, chip, usable, select, confirmStyle } from "../parts.js";
 import { conditions } from "../regles.js";
-import { moods, moodColor, voices } from "../sons.js";
+import { moods, moodColor, voices, kicks, kickOf, kickColor } from "../sons.js";
 import { TrackList, groupMenu } from "../list.js";
+import { Shelf } from "../shelf.js";
 import { play } from "../player.js";
 import * as side from "../inspector.js";
 import { notice } from "../travaux.js";
@@ -15,19 +16,23 @@ export function mount(el) {
   saved(); root = el;
   els.search = h("input", { type: "search", placeholder: "Chercher dans ta bibliothèque…", spellcheck: "false" });
   els.search.addEventListener("input", debounce(() => { q = els.search.value; if (q && !open && view !== "morceaux") { view = "morceaux"; seg.set(view); render(); } else render(true); }, 100));
-  seg = segmented([{ v: "styles", label: "Styles" }, { v: "artistes", label: "Artistes" }, { v: "morceaux", label: "Morceaux" }, { v: "playlists", label: "Playlists" }], view, (v) => { view = v; open = null; memo.set("biblio", v); transition(() => render(), "swap", () => els.body); });
+  seg = segmented([{ v: "styles", label: "Styles" }, { v: "artistes", label: "Artistes" }, { v: "morceaux", label: "Morceaux" }, { v: "playlists", label: "Playlists" }], view, (v) => { view = v; open = null; back = 0; memo.set("biblio", v); transition(() => render(), "swap", () => els.body); });
   els.title = h("div.grow"); els.body = h("div.biblio-body");
   fill(root, h("header.b-head", els.title, h("label.field.search", icon("search"), els.search), seg), (els.note = h("div.notice")), els.body);
   const tell = () => notice(els.note, "biblio"); bus.on("work", tell); tell();
   const again = calmly(() => { if (S.page === "biblio") render(true); }, 80), slow = calmly(() => { if (S.page === "biblio") render(true); }, 600);
   for (const ev of ["library", "playlists", "settings"]) bus.on(ev, again);
   bus.on("tracks", (ids) => { if ([...ids].some((i) => i < 0)) { if (S.page === "biblio") { list?.update(ids); (S.jobs.size ? slow : again)(); } if (flips.length) lookFlips(); if (better.length) lookStyles(); } });
-  bus.on("library", lookFlips); lookFlips(); bus.on("library", lookStyles); lookStyles();
+  bus.on("library", lookFlips); lookFlips(); bus.on("library", lookStyles); lookStyles(); bus.on("library", lookStale); lookStale();
 }
 /* Rangés avant l’arrivée d’un style qui leur va mieux (Retro House classé dans House) : proposé, jamais fait sans toi. */
 let better = [];
 const lookStyles = debounce(() => library().length && api("restyle", {}, { quiet: true }).then(({ items }) => { const was = better.length; better = items; if (was !== items.length && S.page === "biblio" && !open) render(true); }).catch(() => {}), 400);
 const styleNote = () => { const k = [...new Set(better.map((x) => x.to))]; return h("div.mx-back", icon("tag"), h("span.grow", `${better.length > 1 ? `${num(better.length)} morceaux iraient` : "Un morceau irait"} mieux dans ${k.length > 2 ? `${k.length} styles ajoutés récemment, dont ${k[0]}` : k.join(" ou ")}.`), h("button.btn.small", { onclick: () => bus.emit("goto", { page: "outils", arg: { view: "restyle" } }) }, "Voir")); };
+/* L’écoute s’est améliorée depuis que ces morceaux ont été rangés : proposé une fois, jamais lancé sans toi. */
+let stale = 0;
+const lookStale = debounce(() => library().length && !memo.get("ecoute71") && api("stale", {}, { quiet: true }).then(({ n }) => { const was = stale; stale = n; if (!was !== !n && S.page === "biblio" && !open) render(true); }).catch(() => {}), 500);
+const staleNote = () => h("div.mx-back", icon("ear"), h("span.grow", `J’écoute mieux qu’avant : repères calés au millième, tonalité plus juste, type de kick. ${stale > 1 ? `${num(stale)} morceaux rangés peuvent` : "Un morceau rangé peut"} en profiter, sans toucher aux fichiers.`), h("button.btn.small", { onclick: act(async () => { memo.set("ecoute71", true); stale = 0; await api("library.relisten"); toast("Je réécoute ta bibliothèque. Tu peux continuer à travailler."); render(true); }) }, "Réécouter"), h("button.ico.small", { "aria-label": "Pas maintenant", "data-tip": "Pas maintenant. C’est aussi dans Outils.", onclick: () => { memo.set("ecoute71", true); stale = 0; render(true); } }, icon("x")));
 /* Rangés par une ancienne version avec le titre et l’artiste échangés : proposé ici, corrigé en un clic. */
 let flips = [];
 const lookFlips = debounce(() => library().length && api("inverted", {}, { quiet: true }).then(({ items }) => { const was = flips.length; flips = items; if (was !== items.length && S.page === "biblio" && !open) render(true); }).catch(() => {}), 300);
@@ -37,11 +42,12 @@ export const lister = () => (open || view === "morceaux" ? list : null);
 export const focusSearch = () => els.search?.focus();
 
 let now = { ids: [], ts: [] };                          // ce que la liste montre
-function head(title, sub, ...right) { els.hs = ""; fill(els.title, h("div.b-title", open && h("button.ico", { "aria-label": "Retour", onclick: () => { open = null; side.hide(); transition(() => render(), "back", () => els.body); } }, icon("left")), h("div", h("h1", title), h("p.dim", sub)), h("span.grow"), ...right)); }
+function head(title, sub, ...right) { els.hs = ""; fill(els.title, h("div.b-title", open && h("button.ico", { "aria-label": "Retour", onclick: () => { open = null; side.hide(); transition(() => render(), "out", () => els.body); } }, icon("left")), h("div", h("h1", title), h("p.dim", sub)), h("span.grow"), ...right)); }
 function render(soft) {
   const ts = library();
   root.classList.toggle("empty", !ts.length);
   if (!ts.length) { head("Bibliothèque", "Ta musique rangée apparaîtra ici."); return fill(els.body, h("div.nothing.tall", icon("crates"), h("p", "Rien ici pour l’instant. Va dans « Trier », analyse un dossier, puis clique sur Ranger."), h("button.btn.primary", { onclick: () => bus.emit("goto", { page: "trier" }) }, "Aller trier"))); }
+  if (open || view === "morceaux" || view === "playlists") { shelf?.destroy(); shelf = null; }
   if (open || view === "morceaux") return tracks(soft);
   list?.destroy(); list = null;
   if (view === "playlists") return playlists();
@@ -55,17 +61,14 @@ function crates(ts, soft) {
   const names = [...G.keys()].sort(view === "styles" ? boxOrder() : (a, b) => cmpText(a, b));
   head("Bibliothèque", `${plural(ts.length, "morceau", "morceaux")} · ${hours(ts.reduce((a, t) => a + t.dur, 0))} · ${plural(names.length, view === "styles" ? "style" : "artiste")}`, h("button.btn.small", { onclick: (e) => arrange(e.currentTarget) }, icon("folder"), `Dossiers par ${sortLabel()}`));
   /* Rien de neuf dans les bacs : on n'y touche pas (sinon les pochettes clignotent pendant une écoute). */
-  const sig = JSON.stringify([view, q, flips.length, better.length, names.map((n) => [n, G.get(n).length, styleColor(n), arts(G.get(n)).map((t) => t.uid + t.cv)])]); if (soft && sig === els.sig && $(".crates", els.body)) return; els.sig = sig; const top = soft ? els.body.firstElementChild?.scrollTop : 0;
-  const box = h("div.scroll", flips.length > 0 && !q && flipNote(), better.length > 0 && !q && styleNote()), grid = h("div.crates" + (view === "artistes" ? ".small" : "") + (soft ? "" : ".fresh")); let L = "";
-  const add = (from, to) => { const f = document.createDocumentFragment(); for (let i = from; i < Math.min(to, names.length); i++) {
-    const n = names[i], l = fold(n).charAt(0).toUpperCase();
-    if (view === "artistes" && names.length > 30 && l !== L) { L = l; f.append(h("div.letter", /[A-Z]/.test(l) ? l : "#")); }
-    f.append(crate(n, G.get(n), view === "styles" ? styleColor(n) : "var(--accent)", i, () => openCrate({ kind: view === "styles" ? "genre" : "main", name: n })));
-  } grid.append(f); };
-  /* Des centaines d'artistes : l'écran d'abord, le reste par petits paquets, sans jamais bloquer la fenêtre. */
-  const first = top ? names.length : 60; add(0, first); box.append(grid); fill(els.body, box); if (top) box.scrollTop = top;
-  let at = first; const more = () => { if (!grid.isConnected) return; add(at, (at += 90)); if (at < names.length) setTimeout(more, 36); }; if (at < names.length) setTimeout(more, 220);
+  const sig = JSON.stringify([view, q, flips.length, better.length, stale > 0, names.map((n) => [n, G.get(n).length, styleColor(n), arts(G.get(n)).map((t) => t.uid + t.cv)])]); if (soft && sig === els.sig && $(".racks", els.body)) return; els.sig = sig; const top = soft ? els.body.firstElementChild?.scrollTop : back; back = 0;
+  const small = view === "artistes", box = h("div.scroll", flips.length > 0 && !q && flipNote(), better.length > 0 && !q && styleNote(), stale > 0 && !q && staleNote()), items = []; let L = "";
+  names.forEach((n) => { const l = fold(n).charAt(0).toUpperCase(), c = /[A-Z]/.test(l) ? l : "#"; if (small && names.length > 30 && c !== L) items.push({ letter: (L = c) }); items.push({ n, i: items.length }); });
+  shelf?.destroy(); fill(els.body, box);
+  shelf = new Shelf(box, { items, min: small ? 8.750 : 11.500, gap: small ? [1, 0.8125] : [1.250, 1], cls: small ? ".small" : "", fresh: !soft, make: ({ n, i }) => crate(n, G.get(n), small ? "var(--accent)" : styleColor(n), i, (e) => openCrate({ kind: small ? "main" : "genre", name: n }, e.currentTarget)) });
+  shelf.size(); if (top) { box.scrollTop = top; shelf.draw(); }
 }
+let shelf = null, back = 0;                             // (`back` : où on était dans les bacs avant d'en ouvrir un)
 /* Quatre pochettes différentes, les mieux notées d'abord. */
 function arts(ts) {
   const seen = new Set(), best = []; for (const n of [5, 4, 3, 2, 1, 0]) for (const c of [true, false]) for (const t of ts) { if ((t.rating || 0) !== n || !!t.cv !== c) continue; const k = t.album || t.cv || t.uid; if (seen.has(k)) continue; seen.add(k); best.push(t); if (best.length === 4) return best; }
@@ -75,7 +78,7 @@ function crate(name, ts, color, i, onclick, sub) {
   const A = arts(ts), bs = ts.map((t) => t.bpm).filter(Boolean).sort((a, b) => a - b), mid = bs[bs.length >> 1], few = A.length < 4 ? A.slice(0, 1) : A;
   return h("button.crate", { style: { "--c": color, "--i": Math.min(i, 18) }, onclick }, h("div.crate-art" + (few.length === 4 ? ".four" : ""), few.map((t) => cover(t, few.length === 4 ? 6 : 12))), h("b.crate-t", name), h("div.crate-sub", h("span", sub || plural(ts.length, "morceau", "morceaux")), mid && h("span.mono", `${Math.round(mid)} BPM`)));
 }
-function openCrate(o) { open = o; q = els.search.value = ""; filters = {}; side.hide(); transition(() => render(), "swap", () => els.body); }
+function openCrate(o, at) { back = open ? back : els.body.firstElementChild?.scrollTop || 0; open = o; q = els.search.value = ""; filters = {}; side.hide(); transition(() => render(), at ? "zoom" : "swap", () => els.body, at); }
 
 /* ------------------------------------------------------------------ morceaux et filtres */
 function tracks(soft) {
@@ -109,17 +112,17 @@ function wider(ts) {
   if ($(".wider", els.title)) return; const go = act(async () => { await api("deep", { uids: ts.map((t) => t.uid) }); });
   $(".b-title", els.title).append(h("button.btn.small.wider", { title: "Cherche ces morceaux sur Deezer, YouTube, Apple Music, Audius…", onclick: go }, icon("spark"), "Chercher plus loin"));
 }
-const passes = (t) => { const f = filters; return (!f.only || f.only.includes(t.uid)) && (!f.genre?.length || f.genre.includes(t.genre)) && (!f.labels?.length || f.labels.some((l) => (t.labels || []).includes(l))) && (!f.cam?.length || f.cam.includes(t.cam)) && (!f.rating || t.rating >= f.rating) && (!f.bpm || (t.bpm >= f.bpm[0] && t.bpm <= f.bpm[1])) && (!f.energy || (t.energy >= f.energy[0] && t.energy <= f.energy[1])) && (!f.q || ["gonflée", "abîmée", "faible"].includes(t.q)) && (!f.mood?.length || f.mood.includes(t.mood)) && (!f.voice?.length || f.voice.includes(t.vk)); };
+const passes = (t) => { const f = filters; return (!f.only || f.only.includes(t.uid)) && (!f.genre?.length || f.genre.includes(t.genre)) && (!f.labels?.length || f.labels.some((l) => (t.labels || []).includes(l))) && (!f.cam?.length || f.cam.includes(t.cam)) && (!f.rating || t.rating >= f.rating) && (!f.bpm || (t.bpm >= f.bpm[0] && t.bpm <= f.bpm[1])) && (!f.energy || (t.energy >= f.energy[0] && t.energy <= f.energy[1])) && (!f.q || ["gonflée", "abîmée", "faible"].includes(t.q)) && (!f.mood?.length || f.mood.includes(t.mood)) && (!f.voice?.length || f.voice.includes(t.vk)) && (!f.kick?.length || f.kick.includes(kickOf(t))) && (!f.kh || t.kh); };
 export function compat(cam) { const m = /^(\d+)([AB])$/.exec(cam || ""); if (!m) return []; const n = +m[1]; return [cam, `${((n + 10) % 12) + 1}${m[2]}`, `${(n % 12) + 1}${m[2]}`, `${n}${m[2] === "A" ? "B" : "A"}`]; }
 function filterBar(bar, ts) {
   const f = filters, up = (k) => { Object.assign(filters, k); render(true); }, any = Object.values(f).some((v) => (Array.isArray(v) ? v.length : v));
   const b = (label, on, onclick) => h("button.filter", { "aria-pressed": String(!!on), onclick: (e) => onclick(e.currentTarget) }, label);
   const range = (k, label, lo, hi, step, unit = "") => b(f[k] ? `${f[k][0]}–${f[k][1]}${unit}` : label, f[k], (a) => rangePop(a, { lo, hi, step, value: f[k], label, onchange: (v) => up({ [k]: v }) }));
   const bs = ts.map((t) => t.bpm).filter(Boolean), lo = bs.length ? Math.floor(Math.min(...bs)) : 80, hi = bs.length ? Math.ceil(Math.max(...bs)) : 180;
-  const sig = JSON.stringify([f, open, lo, hi, list.group, ts.some((t) => ["gonflée", "abîmée", "faible"].includes(t.q))]); if (bar.dataset.sig === sig) return; bar.dataset.sig = sig;
+  const sig = JSON.stringify([f, open, lo, hi, list.group, ts.some((t) => ["gonflée", "abîmée", "faible"].includes(t.q)), ts.some((t) => t.kick)]); if (bar.dataset.sig === sig) return; bar.dataset.sig = sig;
   fill(bar, h("div.chips-row", f.only && b(f.onlyLabel || "Sélection", true, () => up({ only: null, onlyLabel: "" })), open?.kind !== "genre" && b(f.genre?.length ? f.genre.join(", ") : "Style", f.genre?.length, (a) => choices(a, styleItems().filter((x) => x.hint), (v) => up({ genre: v }), { multi: true, value: f.genre || [] })), range("bpm", "BPM", lo, Math.max(lo + 1, hi), 1, " BPM"),
     b(f.cam?.length ? (f.camOf ? `Se mixe avec ${f.camOf}` : f.cam.join(", ")) : "Tonalité", f.cam?.length, (a) => { const ks = Array.from({ length: 24 }, (_, i) => `${(i >> 1) + 1}${i % 2 ? "B" : "A"}`); choices(a, ks.map((k) => ({ v: k, label: k, hint: "et ce qui se mixe avec", swatch: keyColor(k) })), (k) => up({ cam: compat(k), camOf: k }), { width: "17rem" }); }), range("energy", "Énergie", 1, 10, 1),
-    b(f.mood?.length ? f.mood.join(", ") : "Ambiance", f.mood?.length, (a) => choices(a, moods().map((m) => ({ v: m, label: m, swatch: moodColor(m), hint: num(now.ts.reduce((n, t) => n + (t.mood === m), 0)) })), (v) => up({ mood: v }), { multi: true, value: f.mood || [], width: "14rem" })), S.info.voice && b(f.voice?.length ? f.voice.join(", ") : "Voix", f.voice?.length, voiceMenu),
+    b(f.mood?.length ? f.mood.join(", ") : "Ambiance", f.mood?.length, (a) => choices(a, moods().map((m) => ({ v: m, label: m, swatch: moodColor(m), hint: num(now.ts.reduce((n, t) => n + (t.mood === m), 0)) })), (v) => up({ mood: v }), { multi: true, value: f.mood || [], width: "14rem" })), S.info.voice && b(f.voice?.length ? f.voice.join(", ") : "Voix", f.voice?.length, voiceMenu), (f.kick?.length || ts.some((t) => t.kick)) && b(f.kick?.length ? "Kick " + f.kick.join(", ").toLowerCase() : "Kick", f.kick?.length, (a) => choices(a, kicks().map((k) => ({ v: k, label: k, swatch: kickColor(k), hint: num(now.ts.reduce((n, t) => n + (kickOf(t) === k), 0)) })), (v) => up({ kick: v }), { multi: true, value: f.kick || [], width: "13rem" })),
     b(f.rating ? "★".repeat(f.rating) + " et plus" : "Étoiles", f.rating, (a) => menu(a, [5, 4, 3, 2, 1].map((n) => ({ label: "★".repeat(n) + (n < 5 ? " et plus" : ""), checked: f.rating === n, onclick: () => up({ rating: f.rating === n ? 0 : n }) })))),
     b(f.labels?.length ? f.labels.join(", ") : "Étiquette", f.labels?.length, (a) => choices(a, labelItems(), (v) => up({ labels: v }), { multi: true, value: f.labels || [], width: "16rem" })), ts.some((t) => ["gonflée", "abîmée", "faible"].includes(t.q)) && b("Fausse qualité", f.q, () => up({ q: !f.q })),
     any && h("button.link.small", { onclick: () => { filters = {}; render(true); } }, icon("x"), "Effacer")), h("span.grow"), any && open?.kind !== "playlist" && h("button.btn.small", { onclick: () => editPlaylist({ name: "", rules: toRules() }) }, icon("save"), "En faire une playlist"), groupMenu(list, [{ v: "none", label: "Simple liste", icon: "list" }, { v: "style", label: "Par style", icon: "tag" }, { v: "artist", label: "Par artiste", icon: "disc" }, { v: "key", label: "Par tonalité", icon: "wheel" }, { v: "mood", label: "Par ambiance", icon: "cloud" }, { v: "version", label: "Par version", icon: "layers" }]));
@@ -129,7 +132,7 @@ function voiceMenu(a) {
   const left = library().filter((t) => t.vk == null).length, cur = filters.voice || [], flip = (v) => { Object.assign(filters, { voice: cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v] }); render(true); };
   menu(a, [...[...voices()].reverse().map((v) => ({ label: v, checked: cur.includes(v), key: num(library().reduce((n, t) => n + (t.vk === v), 0)), onclick: () => flip(v) })), left > 0 && { sep: 1 }, left > 0 && { label: S.jobs.has("voix") ? "J’écoute où ça chante…" : `Écouter ${left > 1 ? `les ${num(left)} restants` : "le dernier"}`, icon: "mic", disabled: S.jobs.has("voix"), onclick: act(() => api("voices.listen")) }]);
 }
-const toRules = () => { const f = filters, r = []; if (open?.kind === "genre") r.push({ f: "genre", op: "in", v: [open.name] }); if (open?.kind === "main") r.push({ f: "main_artist", op: "in", v: [open.name] }); if (f.genre?.length) r.push({ f: "genre", op: "in", v: f.genre }); if (f.bpm) r.push({ f: "bpm", op: "between", v: f.bpm }); if (f.camOf) r.push({ f: "camelot", op: "mix", v: f.camOf }); if (f.energy) r.push({ f: "energy", op: "between", v: f.energy }); if (f.mood?.length) r.push({ f: "mood", op: "in", v: f.mood }); if (f.voice?.length) r.push({ f: "voice", op: "in", v: f.voice }); if (f.rating) r.push({ f: "rating", op: "between", v: [f.rating, 5] }); if (f.labels?.length) r.push({ f: "labels", op: "in", v: f.labels }); if (f.q) r.push({ f: "quality", op: "in", v: ["gonflée", "faible", "abîmée"] }); if (q) r.push({ f: "text", op: "has", v: q }); return r; };
+const toRules = () => { const f = filters, r = []; if (open?.kind === "genre") r.push({ f: "genre", op: "in", v: [open.name] }); if (open?.kind === "main") r.push({ f: "main_artist", op: "in", v: [open.name] }); if (f.genre?.length) r.push({ f: "genre", op: "in", v: f.genre }); if (f.bpm) r.push({ f: "bpm", op: "between", v: f.bpm }); if (f.camOf) r.push({ f: "camelot", op: "mix", v: f.camOf }); if (f.energy) r.push({ f: "energy", op: "between", v: f.energy }); if (f.mood?.length) r.push({ f: "mood", op: "in", v: f.mood }); if (f.voice?.length) r.push({ f: "voice", op: "in", v: f.voice }); if (f.kick?.length) r.push({ f: "kick", op: "in", v: f.kick }); if (f.rating) r.push({ f: "rating", op: "between", v: [f.rating, 5] }); if (f.labels?.length) r.push({ f: "labels", op: "in", v: f.labels }); if (f.q) r.push({ f: "quality", op: "in", v: ["gonflée", "faible", "abîmée"] }); if (q) r.push({ f: "text", op: "has", v: q }); return r; };
 /* Double curseur. */
 export function rangePop(anchor, { lo, hi, step = 1, value, label, onchange }) {
   let [a, b] = value || [lo, hi]; const span = hi - lo || 1, out = h("b.mono"), track_ = h("div.range", h("i.r-fill"), h("i.r-a"), h("i.r-b"));

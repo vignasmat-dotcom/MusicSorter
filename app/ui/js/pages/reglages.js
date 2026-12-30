@@ -47,7 +47,7 @@ const P = {
       group("Où chercher", on("use_deezer", "Deezer"), on("use_itunes", "Apple Music"), on("use_youtube", "YouTube", "Bootlegs, mashups, vieux titres. Rien n’est téléchargé."), on("use_audius", "Audius", "Jeunes producteurs et remixes."), row("Spotify", S.settings.has_spotify_secret ? "Relié. Dans l’onglet Résultats d’un morceau." : "Dans l’onglet Résultats. Il faut un compte Premium.", S.settings.has_spotify_secret ? h("div.row", h("button.btn.small.ghost", { onclick: act(async () => { await api("settings.set", { changes: { spotify_id: "", spotify_secret: "" } }); draw(); }) }, "Oublier la clé"), toggle(S.settings.use_spotify, (v) => set({ use_spotify: v }), "Spotify")) : h("button.btn.small", { onclick: () => spotifyDialog(draw) }, "Relier")), on("use_musicbrainz", "MusicBrainz"), on("use_discogs", "Discogs", "Avec la clé gratuite ci-dessous.")),
       group("Reconnaître au son", on("check_sound", "Vérifier les résultats au son", "Compare l’extrait de 30 s des sites à ton fichier, comme Shazam : fini les homonymes. Tout se passe sur ton PC."),
         key("acoustid_key", "AcoustID", "Donne le nom d’un fichier « Piste 01 ». Gratuit : crée une « application », puis colle sa clé.", "https://acoustid.org/new-application"),
-        key("audd_token", "AudD", "Pour ce qu’AcoustID ne connaît pas. 300 essais offerts, payant ensuite. Reçoit 12 s du morceau.", "https://dashboard.audd.io")),
+        key("audd_token", "AudD", "Pour ce qu’AcoustID ne connaît pas. Un essai de 300 recherches, payant ensuite. Reçoit 12 s du morceau.", "https://dashboard.audd.io")),
       group("Clés gratuites, facultatives", key("discogs_token", "Discogs", "La plus utile : styles très précis.", "https://www.discogs.com/settings/developers"), key("lastfm_key", "Last.fm", "Styles des morceaux rares.", "https://www.last.fm/api/account/create"), h("p.hint.set-pad", "Une clé enregistrée reste sur ce PC et ne s’affiche plus."))];
   },
   /* ---------------------------------------------------------------- */
@@ -73,10 +73,19 @@ const P = {
   /* ---------------------------------------------------------------- */
   avance: () => [
     group("Écoute des morceaux", on("audio_analysis", "Écouter chaque morceau", "Pour le BPM, la tonalité, les repères et la qualité."), on("reanalyze", "Recalculer même si le fichier a déjà ses infos"), on("compute_energy", "Mesurer l’énergie de 1 à 10"), S.info.voice && on("find_voice", "Repérer où ça chante", "En arrière-plan, juste après l’analyse : le trait rose sur la forme d’onde."), sel("workers", "Morceaux écoutés en même temps", "", [[0, "Automatique"], [1, "1"], [2, "2"], [4, "4"], [6, "6"], [8, "8"], [12, "12"], [16, "16"]], true)),
+    group("Séparer voix et instruments", splitter()),
     group("Rangement", on("organize", "Ranger dans des dossiers", "Sinon, seules les infos sont écrites, les fichiers ne bougent pas."), row("Nom du dossier des styles inconnus", "", h("input.txt.w", { value: S.settings.unknown_genre, onchange: (e) => e.target.value.trim() && set({ unknown_genre: e.target.value.trim() }) })), on("save_folder_cover", "Une image de pochette dans chaque dossier"), sel("cover_size", "Taille des pochettes", "", [[600, "600 px"], [1000, "1000 px"], [1400, "1400 px"], [3000, "La plus grande"]], true)),
     group("Entretien", row("Mémoire des recherches", "À vider si une info reste fausse.", h("button.btn.small", { onclick: act(async () => { await api("cache.clear"); toast("Mémoire des recherches vidée", "ok"); }) }, "Vider")), row("Dossier des réglages", "Réglages, corrections, historique.", h("button.btn.small", { onclick: act(() => api("open", { folder: "data" })) }, icon("folder"), "Ouvrir")), row("Pays d’Apple Music", "", h("input.txt.w", { value: S.settings.itunes_country, maxLength: 2, onchange: (e) => set({ itunes_country: e.target.value.trim().toUpperCase() || "US" }) })), row("Contact pour MusicBrainz", "Une adresse e-mail, demandée par leur règlement.", h("input.txt.w", { value: S.settings.contact_email, onchange: (e) => set({ contact_email: e.target.value.trim() }) }))),
   ],
 };
+/* Le module de séparation : téléchargé seulement si on s'en sert. */
+function splitter() {
+  const box = h("div.set-r"), redo = async () => {
+    const r = await api("stems", {}, { quiet: true }).catch(() => null); if (!r) return; const mo = num(Math.round(r.size / 1e6));
+    fill(box, h("div.grow", h("b", "Module de séparation"), h("small", !r.supported ? "Il faut MusicSorter installé avec son installateur, sur Windows 64 bits." : r.ready ? "Prêt. Clic droit sur un morceau, puis « Séparer voix et instruments ». Tout se passe sur ton PC." : `Se télécharge la première fois que tu sépares un morceau (${mo} Mo).`)),
+      r.ready && h("button.btn.small.ghost", { onclick: act(async () => { if (!(await confirm("Effacer le module de séparation ?", "Il libère environ 370 Mo et se retéléchargera au besoin. Les pistes déjà séparées restent.", "Effacer"))) return; const x = await api("stems.forget"); toast(`${num(x.mo)} Mo libérés`, "ok"); redo(); }) }, icon("trash"), "Effacer"));
+  }; redo(); return box;
+}
 /* ------------------------------------------------------------------ ordre des styles, à la souris */
 let absent = false;
 function order() {

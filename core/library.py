@@ -32,7 +32,11 @@ COLUMNS = ["path", "title", "artist", "albumartist", "album", "genre", "genre_ra
            # v6.2 : pourquoi le morceau est à vérifier, dossier choisi à la main
            "doubt", "folder",
            # v6.2 : passages chantés, ambiance
-           "voice", "mood"]
+           "voice", "mood",
+           # v7.1 : tonalité entendue, grosse caisse ronde ou saturée
+           "key_heard", "kick",
+           # v7.1 : dossier des pistes séparées
+           "stems"]
 
 CSV_HEADERS = {
     "path": "Fichier", "title": "Titre", "artist": "Artiste", "main_artist": "Artiste principal",
@@ -40,7 +44,7 @@ CSV_HEADERS = {
     "album": "Album", "genre": "Style", "genre_raw": "Style d'origine", "year": "Année",
     "tracknumber": "Piste", "discnumber": "Disque", "bpm": "BPM", "key": "Tonalité",
     "camelot": "Camelot", "energy": "Énergie", "color": "Couleur", "rating": "Note",
-    "mood": "Ambiance", "voice": "Voix",
+    "mood": "Ambiance", "voice": "Voix", "kick": "Kick",
     "labels": "Étiquettes", "comment": "Commentaire", "remixer": "Remixeur", "mix": "Mix",
     "duration": "Durée (s)", "bitrate": "Débit (kbit/s)",
     "lossless": "Sans perte", "isrc": "ISRC", "label": "Label", "sources": "Sources",
@@ -178,7 +182,7 @@ class Library:
             "qinfo": json.dumps(t.quality_info, ensure_ascii=False) if t.quality_info else "",
             "loudness": t.loudness or None, "labels": "; ".join(t.labels), "cover": int(bool(t.has_cover)),
             "sound": t.sound, "ear": t.ear, "doubt": t.doubt, "folder": t.folder,
-            "voice": t.voice, "mood": t.mood,
+            "voice": t.voice, "mood": t.mood, "key_heard": t.key_heard, "kick": t.kick or None, "stems": t.stems,
         }
         if was:
             row.update({k: was[k] for k in ("added_at", "source_path") if was.get(k)})
@@ -434,6 +438,7 @@ def track_from_row(r: dict, root: Path, uid: int = 0, size: int = -1) -> Track:
     t.ear = r.get("ear") or ""
     t.doubt, t.folder = r.get("doubt") or "", r.get("folder") or ""
     t.voice, t.mood = r.get("voice") or "", r.get("mood") or ""
+    t.key_heard, t.kick, t.stems = r.get("key_heard") or "", num("kick", int), r.get("stems") or ""
     t.has_cover = r.get("cover") != 0      # (inconnu dans les bibliothèques d'avant la v6 : oui)
     t.status = "Rangé"
     t.dest = p

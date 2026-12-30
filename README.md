@@ -70,7 +70,28 @@ Double-clique un morceau : il joue en bas, avec sa forme d'onde en trois couleur
 - **CUE** marche comme sur une platine : en pause, il pose le repère ou l'écoute tant que tu appuies ; en lecture, il y revient.
 - Clique sur le **petit plateau** pour tout agrandir : grande forme d'onde qui défile, plateau à tourner à la souris, sauts de 4 ou
   16 temps, et un pad par repère (A à H). Un pad vide pose un repère à cet endroit.
+- À droite de l'onde, les **pistes séparées** : coupe la voix, la batterie, la basse ou la mélodie en direct (touches V, B, N
+  et virgule), clic droit pour n'en écouter qu'une.
 - La couleur des voyants, le fond noir ou clair et les animations se choisissent dans Réglages › Apparence.
+
+### Séparer voix et instruments
+
+Clic droit sur un morceau › « Séparer voix et instruments… », ou le bouton de la platine agrandie. Tu obtiens cinq fichiers : voix,
+instrumental, batterie, basse et mélodie, en FLAC ou en MP3 320, dans le dossier `_Séparés` de ta bibliothèque. Ton morceau ne change pas.
+
+- La première fois, un module de 332 Mo se télécharge (une seule fois, contrôlé avant d'être gardé). Ensuite, tout se passe sur ton PC.
+- Le calcul passe par la carte graphique si elle va plus vite, sinon par le processeur. Compte de quelques secondes à quelques minutes.
+- Tu peux en demander plusieurs à la suite et continuer à travailler. Le module s'efface dans Réglages › Avancé.
+
+### Tonalité, tempo et repères
+
+- La **tonalité** vient d'un réseau de neurones de Deezer Research. Un simple contour, sans fond, signale une tonalité peu sûre. Si ton fichier en
+  annonce une autre, une pastille orange le montre : le panneau propose de prendre celle que j'entends, et Outils › **Tonalités** les
+  passe toutes en revue. Rien ne change sans ton accord.
+- La **grille** est calée au millième sur l'attaque de la grosse caisse. Quand le premier temps de la mesure n'est pas évident, un second
+  réseau (« Beat This! », université de Linz) réécoute le morceau en arrière-plan et tranche.
+- Le **kick** est mesuré dans les drops : rond, punchy ou saturé. Il sert dans les filtres, les règles et les playlists intelligentes.
+- Outils › **Réécouter ma bibliothèque** applique tout ça à ce qui est déjà rangé. Les fichiers et tes repères à la main ne bougent pas.
 
 ### Ce qui joue, dans Windows
 
@@ -116,7 +137,7 @@ Deux morceaux peuvent avoir le même titre. MusicSorter compare donc le son de t
 Apple Music et Audius, avec la technique de Shazam : les points les plus forts du son, à leur place. Un résultat au même son passe devant,
 un homonyme est écarté, même si le BPM a été un peu changé (± 6 %). Tout se passe sur ton PC, et ça se coupe dans Réglages › Internet.
 
-- Un fichier sans nom (« Piste 01 ») peut être reconnu avec une clé **AcoustID** (gratuite) ou **AudD** (300 recherches offertes, payant
+- Un fichier sans nom (« Piste 01 ») peut être reconnu avec une clé **AcoustID** (gratuite) ou **AudD** (un essai de 300 recherches, payant
   ensuite). AudD ne sert que si AcoustID ne trouve pas, 100 fois au plus par analyse, et reçoit 12 secondes du morceau.
 - Shazam lui-même n'est pas ouvert aux logiciels Windows. En cas de doute, fais écouter le morceau à ton téléphone et tape le nom dans les résultats.
 - Un remix pirate ou un mashup n'a souvent d'extrait nulle part : il reste reconnu par son nom, comme avant.
@@ -180,6 +201,7 @@ corrections de style, playlists, règles et réglages voyagent. La musique et te
 | C | CUE |
 | ← → (avec Maj : 30 s) | reculer / avancer de 5 s |
 | 1 à 8 | aller à un repère |
+| V, B, N, virgule | couper la voix, la batterie, la basse ou la mélodie d'un morceau séparé (avec Maj : l'écouter seule) |
 | ↑ ↓, Entrée | choisir un morceau, l'écouter |
 | Maj + 1 à 5 | étoiles |
 | E | étiquettes |
@@ -215,6 +237,8 @@ python musicsorter.py --help
 Polices : Saira et Instrument Sans (licence libre OFL, voir `app/ui/fonts/LICENCES.txt`).
 Reconnaissance au son : réseau Discogs-EffNet du Music Technology Group, Universitat Pompeu Fabra (usage non commercial,
 voir `core/oreille-LICENCE.txt`). Sans le fichier `core/oreille.npz`, tout le reste marche (sans style au son, voix ni ambiance précise).
+Tonalité : réseau S-KEY de Deezer Research ; premier temps : réseau Beat This! de l'université Johannes Kepler de Linz ; séparation :
+HT Demucs de Meta AI et ONNX Runtime de Microsoft, téléchargés à la demande (tous sous licence MIT, voir `core/*-LICENCE.txt`).
 Empreintes AcoustID : `bin/fpcalc.exe` de Chromaprint 1.5.1, non modifié (LGPL, voir `bin/LICENCE-fpcalc.txt`).
 
 ## Fabriquer l'installateur et publier

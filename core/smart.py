@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import versions, voix
+from . import kick, versions, voix
 from .config import DUPLICATES_DIR, PLAYLISTS_DIR, data_dir
 from .textutil import norm, safe_component
 
@@ -26,6 +26,7 @@ FIELDS = {
     "energy": ("Énergie", "range"),
     "mood": ("Ambiance", "choice"),
     "voice": ("Voix", "choice"),
+    "kick": ("Kick", "choice"),
     "camelot": ("Tonalité", "keys"),
     "rating": ("Étoiles", "range"),
     "labels": ("Étiquettes", "choice"),
@@ -48,6 +49,7 @@ PRESETS = [
     {"name": "Extended seulement", "rules": [{"f": "version", "op": "in", "v": ["Extended"]}]},
     {"name": "À racheter en vrai 320", "rules": [{"f": "quality", "op": "in", "v": ["gonflée", "faible", "abîmée"]}]},
     {"name": "Sans voix", "rules": [{"f": "voice", "op": "in", "v": ["Instrumental"]}]},
+    {"name": "Kick saturé", "rules": [{"f": "kick", "op": "in", "v": ["Saturé"]}], "sort": "bpm"},
     {"name": "Planant", "rules": [{"f": "mood", "op": "in", "v": ["Planant"]}]},
     {"name": "Pas encore notés", "rules": [{"f": "rating", "op": "between", "v": [0, 0]}], "sort": "added"},
     {"name": "Dur (150 BPM et plus)", "rules": [{"f": "bpm", "op": "between", "v": [150, 220]}]},
@@ -88,6 +90,8 @@ def value_of(row: dict, field: str):
         return row.get("version") or versions.detect(row.get("title") or "", row.get("mix") or "")
     if field == "voice":
         return voix.of_row(row)
+    if field == "kick":
+        return kick.kind(_num(row.get("kick")))
     if field == "duration":
         return _num(row.get("duration")) / 60
     if field == "quality":

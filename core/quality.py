@@ -47,11 +47,10 @@ class Probe:
         self.power += (S.real ** 2 + S.imag ** 2).mean(axis=2).sum(axis=0)
         self.n_spec += PER_BLOCK
         part = ch[:n // 3]                                               # un tiers suffit pour la saturation
-        a = np.abs(part)
-        self.clip += int(np.count_nonzero(a >= 0.9995))
+        self.clip += int(np.count_nonzero(part >= 0.9995) + np.count_nonzero(part <= -0.9995))
         self.checked += part.size
-        e = (part.astype(np.float64) ** 2).mean(axis=0)
-        self.energy[:len(e)] += e
+        for c in range(part.shape[1]):
+            self.energy[c] += float(np.dot(part[:, c], part[:, c])) / len(part)
 
     # ----------------------------------------------------------------------------------
     def cutoff(self) -> tuple[float, float]:

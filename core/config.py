@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 APP_NAME = "MusicSorter"
-VERSION = "7.0.0"
+VERSION = "7.1.0"
 SETTINGS_VERSION = 9
 ACCENT = "#1f93ff"                      # bleu des voyants, couleur de départ
 CUE_KINDS = ("intro", "break", "build", "drop", "outro")   # voir core/structure.py
@@ -26,6 +26,7 @@ AUDIO_EXTENSIONS = {
 DUPLICATES_DIR = "_Doublons"
 DOUBTS_DIR = "À vérifier"            # styles (ou artistes) pas assez sûrs, si le réglage est coché
 PLAYLISTS_DIR = "_Playlists"
+STEMS_DIR = "_Séparés"                # voix, batterie, basse et mélodie des morceaux séparés
 META_DIR = ".musicsorter"
 
 
@@ -195,6 +196,8 @@ class Settings:
     prefer_online_genre: bool = False   # le style trouvé en ligne prime sur celui du fichier
     guess_style_bpm: bool = False       # deviner le style d'un morceau « Électro » d'après son BPM
     style_by_ear: bool = True           # reconnaître au son les styles qu'internet ne connaît pas
+    stems_format: str = "flac"          # pistes séparées : flac (parfait) ou mp3 (plus léger)
+    stems_kinds: list = field(default_factory=lambda: ["voix", "instrumental", "batterie", "basse", "melodie"])       # celles qu'on garde
     find_voice: bool = True             # chercher où ça chante, en arrière-plan après l'analyse
     strip_ads: bool = True              # enlever la pub des packs (album, logo, liens)
     doubts_apart: bool = True           # un style pas sûr va dans « À vérifier », pas dans un mauvais dossier

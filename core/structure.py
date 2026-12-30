@@ -11,7 +11,9 @@ morceau est lu à basse résolution (~11 kHz mono), puis :
    un passage plus calme (ou un silence juste avant), le break est le début de ce passage,
    la montée est la partie où les aigus grimpent juste avant le drop, l'outro est la
    dernière baisse qui ne remonte plus.
-Les positions sont calées sur les temps, comme le ferait un DJ.
+Les positions sont calées sur les temps, comme le ferait un DJ, puis la grille est précisée au
+millième (grille.py). Quand le premier temps n'est pas net, c'est noté dans la grille (« doubt ») et
+temps.py tranche plus tard, en arrière-plan.
 """
 from __future__ import annotations
 
@@ -19,13 +21,14 @@ from pathlib import Path
 
 import numpy as np
 
+from . import grille, temps
 from .analysis import _frames_stft
 
 SR = 11025
 N_FFT, HOP = 512, 128
 FPS = SR / HOP
 _LAG = -0.032       # décalage (s) entre l'attaque mesurée et le vrai début du temps (calibré)
-CUE_VERSION = 2     # change quand la détection change : les anciens repères sont recalculés
+CUE_VERSION = 3     # change quand la détection change : les anciens repères sont recalculés
 
 # Types de repères (réglables un par un) et couleurs des hot cues dans rekordbox (R, V, B)
 KINDS = ("intro", "break", "build", "drop", "outro")
@@ -36,6 +39,8 @@ CUE_COLORS = {"Intro": KIND_COLORS["intro"], "Break": KIND_COLORS["break"],
               "Montée": KIND_COLORS["build"], "Drop": KIND_COLORS["drop"], "Outro": KIND_COLORS["outro"]}
 CUE_ORDER = ("Intro", "Break", "Montée", "Drop", "Outro")
 BANDS = ((35, 160), (160, 600), (600, 2500), (2500, 5500))      # grave, bas-médium, médium, aigus
+FAINT = 2.75                # en dessous : aucune pulsation nette (folk, jazz, piano…), même le tempo est à vérifier
+UNSURE, SHARP = 0.6, 3.2    # hésitation sur le premier temps, et netteté de la pulsation, à partir desquelles temps.py tranche
 _last: dict = {}            # valeurs intermédiaires (pour les tests et le réglage)
 
 
@@ -244,8 +249,9 @@ def _db(x: np.ndarray) -> np.ndarray:
     return 10 * np.log10(x + 1e-12)
 
 
-def _downbeat(Bb: np.ndarray, Fb: np.ndarray, first: int) -> tuple[int, int]:
-    """Indice du premier temps des mesures (0..3) et des phrases de 8 mesures (0..31)."""
+def _downbeat(Bb: np.ndarray, Fb: np.ndarray, first: int, known: int | None = None) -> tuple[int, int, float]:
+    """Indice du premier temps des mesures (0..3) et des phrases de 8 mesures (0..31), et l'hésitation entre les
+    deux meilleurs choix (0 : aucun doute, 1 : à égalité). `known` : premier temps déjà connu."""
     X = np.column_stack([Bb, Fb])
     X = np.maximum(X, np.percentile(X, 95, axis=0) - 30)
     nb, W = len(X), 4
@@ -264,12 +270,16 @@ def _downbeat(Bb: np.ndarray, Fb: np.ndarray, first: int) -> tuple[int, int]:
             j4 = first % 4                          # ex aequo : le 1er son est souvent un 1er temps
     else:                                           # morceau sans changement net : 1er son
         j4 = first % 4
+    order = np.sort(h)
+    unsure = 1.0 if h.max() <= 0 else float(order[-2] / order[-1])
+    if known is not None:
+        j4, unsure = known, 0.0
     ph = np.zeros(8)
     for k in peaks:
         if (k - j4) % 4 == 0:
             ph[((k - j4) // 4) % 8] += nov[k]
     _last["bar_score"] = h.copy()
-    return j4, j4 + 4 * int(np.argmax(ph))
+    return j4, j4 + 4 * int(np.argmax(ph)), unsure
 
 
 # ======================================================================================
@@ -344,9 +354,10 @@ def _build_start(E: np.ndarray, Es: np.ndarray, mel: np.ndarray, starts: list[in
 # ======================================================================================
 # Détection
 # ======================================================================================
-def detect(y: np.ndarray, bpm: float, feats=None) -> list[dict]:
+def detect(y: np.ndarray, bpm: float, feats=None, fixed: tuple | None = None) -> list[dict]:
     """Renvoie les repères [{"name": "Drop", "pos": 120.31, "kind": "drop"}, …] (secondes)
-    plus la grille de tempo ({"kind": "grid", "pos": 1er temps, "bpm": …, "beat": 1..4})."""
+    plus la grille de tempo ({"kind": "grid", "pos": 1er temps, "bpm": …, "beat": 1..4}).
+    `fixed` : (un temps en s, durée d'un temps, True si c'est un premier temps), quand la grille est déjà connue."""
     _last.clear()
     if not bpm or bpm < 60 or bpm > 250:
         return []
@@ -362,10 +373,14 @@ def detect(y: np.ndarray, bpm: float, feats=None) -> list[dict]:
             return []
         P, onset = _features(y / peak)
         punch = P[:, 0]
-    grid = _beat_grid(onset, bpm, punch)
-    if grid is None:
-        return []
-    period, phase, sharp = grid
+    if fixed:
+        period, sharp = fixed[1] * FPS, 9.0
+        phase = ((fixed[0] + _LAG) * FPS) % period
+    else:
+        grid = _beat_grid(onset, bpm, punch)
+        if grid is None:
+            return []
+        period, phase, sharp = grid
     if sharp < 1.6:                       # pas de pulsation franche (ambient, parlé…)
         return []
     n = len(onset)
@@ -390,7 +405,8 @@ def detect(y: np.ndarray, bpm: float, feats=None) -> list[dict]:
     # regarde sur quel temps de la mesure ils tombent.
     audible = np.nonzero(Fb > Fb.max() - 35)[0]
     first = int(audible[0]) if audible.size else 0
-    j4, j32 = _downbeat(Bb, Fb, first)
+    known = int(round(((fixed[0] + _LAG) * FPS - phase) / period)) % 4 if fixed and fixed[2] else None
+    j4, j32, unsure = _downbeat(Bb, Fb, first, known)
 
     bar_starts = np.arange(j4, nb - 3, 4)
     nbar = len(bar_starts)
@@ -569,25 +585,104 @@ def detect(y: np.ndarray, bpm: float, feats=None) -> list[dict]:
         out.append({"name": name, "pos": round(max(0.0, t_of_bar(bar)), 3), "kind": kind,
                     "auto": CUE_VERSION})
     t0 = float(beats[0] / FPS) - _LAG
-    out.append({"name": "Grille", "kind": "grid", "pos": round(max(0.0, t0), 4),
-                "bpm": round(60 * FPS / period, 3), "beat": int((-j4) % 4) + 1,
-                "auto": CUE_VERSION})
+    out.append({"name": "Grille", "kind": "grid", "pos": round(t0, 4), "bpm": round(60 * FPS / period, 3),
+                "beat": int((-j4) % 4) + 1, "auto": CUE_VERSION,
+                **({"doubt": 2 if sharp < FAINT else 1} if not fixed and (unsure > UNSURE or sharp < SHARP) or fixed and unsure > UNSURE else {})})
     _last.update(drops=drops, cues=cues, bar_starts=bar_starts, beats=beats)
     return out
 
 
-def detect_file(path: Path, bpm: float) -> list[dict]:
+def faint(cues) -> bool:
+    """Aucune pulsation nette dans ce morceau ?"""
+    g = grid_of(cues)
+    return not g or g.get("doubt") == 2
+
+
+def unsure(cues) -> bool:
+    """La grille trouvée par le logiciel est-elle à faire confirmer par temps.py ?"""
+    g = grid_of(cues)
+    return bool(g and g.get("doubt")) and temps.available()
+
+
+def second_look(y: np.ndarray, sr: int, bpm: float, cues: list[dict], stop=lambda: False) -> list[dict] | None:
+    """Premier temps pas net : temps.py réécoute le morceau et tranche. Repères corrigés, ou None s'il a été arrêté.
+    Les repères posés à la main ne bougent pas."""
+    g = grid_of(cues)
+    if not g:
+        return cues
+    per = 60.0 / float(g["bpm"])
+    t0 = float(g["pos"]) + ((1 - int(g["beat"])) % 4) * per
+    v = temps.judge(y, sr, t0, per, cues, stop)
+    if v is None:
+        return None
+    g.pop("doubt", None)
+    if not v["shift"] and not v["beat"]:
+        return cues
+    new = detect_audio(y, sr, bpm, None, (t0 + (v["shift"] + v["beat"]) * per, per))
+    if not grid_of(new):
+        return cues
+    grid_of(new).pop("doubt", None)
+    mine = [c for c in cues if c.get("manual")]
+    return [grid_of(new), *[c for c in cues if kind_of(c) != "grid"]] if mine else new
+
+
+def no_pulse(y: np.ndarray, sr: int, bpm: float, stop=lambda: False) -> tuple[float, list[dict]]:
+    """Aucune grosse caisse nette (folk, jazz, piano…) : temps.py cherche les temps comme une oreille. (BPM, repères) ;
+    le BPM reste celui d'avant si le réseau n'entend rien de régulier."""
+    v = temps.find(y, sr, stop) if temps.available() else None
+    if not v or not v["bpm"]:
+        return bpm, []
+    cues = detect_audio(y, sr, v["bpm"], None, (v["first"], 60.0 / v["bpm"])) if v["first"] is not None else []
+    for c in cues:
+        c.pop("doubt", None)
+    return v["bpm"], cues
+
+
+def detect_file(path: Path, bpm: float, stop=lambda: False) -> list[dict]:
+    """Repères d'un fichier, avec la seconde écoute s'il y a un doute."""
     from .analysis import decode_full, features
     y, sr = decode_full(Path(path))
-    return detect_audio(y, sr, bpm, features(y, sr))
+    cues = detect_audio(y, sr, bpm, features(y, sr))
+    return second_look(y, sr, bpm, cues, stop) or cues if unsure(cues) else cues
 
 
-def detect_audio(y: np.ndarray, sr: int, bpm: float, feats=None) -> list[dict]:
-    """Repères à partir du morceau déjà décodé (decode), avec ses spectres s'ils sont prêts."""
-    if feats is not None and abs(feats.fps - FPS) < 0.5:
-        return detect(y, bpm, feats)
+def detect_audio(y: np.ndarray, sr: int, bpm: float, feats=None, down: tuple | None = None) -> list[dict]:
+    """Repères à partir du morceau déjà décodé (decode), avec ses spectres s'ils sont prêts. `down` : (premier temps d'une
+    mesure en s, durée d'un temps), quand temps.py l'a trouvé."""
     from .analysis import resample
-    return detect(resample(y, sr, SR), bpm)
+    ready = feats is not None and abs(feats.fps - FPS) < 0.5
+    low = y if ready else resample(y, sr, SR)
+    cues = detect(low, bpm, feats if ready else None, (*down, True) if down else None)
+    g = grid_of(cues)
+    if not g:
+        return cues
+    t0, per = float(g["pos"]), 60.0 / float(g["bpm"])
+    t1, p, drift, ok = grille.fine_grid(y, sr, t0, per)
+    if not ok or drift or abs(p / per - 1) > 0.004:
+        return _settle(cues, t0, per, t0, per)
+    if abs(p / per - 1) * len(y) / sr > 0.12 * per and not down:             # le tempo n'était pas tout à fait le bon : on relit avec le vrai
+        again = detect(low, 60.0 / p, feats if ready else None, (t1, p, False))
+        if grid_of(again):
+            if g.get("doubt"):
+                grid_of(again)["doubt"] = g["doubt"]
+            return _settle(again, float(grid_of(again)["pos"]), p, t1, p)
+    return _settle(cues, t0, per, t1, p)
+
+
+def _settle(cues: list[dict], t0: float, per: float, t1: float, p: float) -> list[dict]:
+    """Repères posés sur la grille exacte : le temps n° n passe de t0 + n × per à t1 + n × p."""
+    for c in cues:
+        if kind_of(c) != "grid":
+            c["pos"] = round(float(max(0.0, t1 + round((float(c["pos"]) - t0) / per) * p)), 3)
+    g = grid_of(cues)
+    k = round((t0 - t1) / p)                                 # le même temps qu'avant, à sa place exacte
+    pos, beat = t1 + k * p, int(g["beat"])
+    while pos < -0.005:
+        pos, beat = pos + p, beat % 4 + 1
+    while pos - p >= -0.005:
+        pos, beat = pos - p, (beat - 2) % 4 + 1
+    g.update(pos=round(float(max(0.0, pos)), 4), bpm=round(float(60.0 / p), 3), beat=beat)
+    return cues
 
 
 # ======================================================================================

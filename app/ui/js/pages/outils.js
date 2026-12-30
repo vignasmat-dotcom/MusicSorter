@@ -7,6 +7,7 @@ import { arrange } from "./biblio.js";
 import { Wheel } from "../wheel.js";
 import { manque } from "./manque.js";
 import { ambiances } from "./ambiances.js";
+import { tonalites } from "./tonalites.js";
 
 let root, els = {}, view = "";
 const BAD = ["gonflée", "abîmée", "faible"], VIDEO = /\.(mp4|m4v|mov|mkv|webm|avi|wmv|flv|mpe?g|ts|3gp)$/i;
@@ -15,7 +16,7 @@ export function mount(el) {
   const again = calmly(() => { if (S.page === "outils" && !view) home(true); }, 400); for (const ev of ["library", "tracks", "settings", "job"]) bus.on(ev, again);
   const feel = calmly(() => { if (view === "ambiances" && S.page === "outils") ambiances(head, els.body, true); }, 500); for (const ev of ["library", "tracks", "job"]) bus.on(ev, feel);
   bus.on("log", (e) => { if (view === "journal" && S.page === "outils") line(e); });
-  bus.on("job", (j) => { if (S.page !== "outils") return; if ({ packs: "packs", longues: "longues", bords: "bords" }[j.id] === view) live?.(j); if (j.state !== "end") return; if (j.id === "qualite" && !view) home(true); if (view === "historique") historique(); if (j.id === "reorganiser" && view === "packs") packs(); });
+  bus.on("job", (j) => { if (S.page !== "outils") return; if ({ packs: "packs", longues: "longues", bords: "bords", reperes: "tonalites" }[j.id] === view) live?.(j); if (j.state !== "end") return; if (j.id === "qualite" && !view) home(true); if (view === "historique") historique(); if (j.id === "reorganiser" && view === "packs") packs(); });
   bus.on("packs", (items) => { if (view === "packs" && S.page === "outils") live?.(null, items); }); bus.on("longs", (d) => { if (view === "longues" && S.page === "outils") live?.(null, d); }); bus.on("edges", (d) => { if (view === "bords" && S.page === "outils") live?.(null, d); });
   bus.on("preview", () => $$(".pl", els.body).forEach((e) => fill(e, icon(previewing() === e.dataset.p ? "pause" : "play"))));
 }
@@ -30,7 +31,7 @@ const head = (title, sub, ...right) => fill(els.title, h("div.b-title", view && 
 
 /* ------------------------------------------------------------------ accueil */
 function home(soft) {
-  head("Outils", "Tout ce qui tient ta musique propre, sans y penser."); const lib = library(), unheard = S.info.voice ? lib.filter((t) => t.vk == null).length : 0, edge = lib.filter((t) => t.edge).length, vers = new Set(fam.values()).size, ads = lib.filter((t) => t.ad).length, bad = lib.filter((t) => BAD.includes(t.q)).length, todo = lib.filter((t) => !t.q).length, vids = all().filter((t) => t.video).length, need = !lib.length && "Range d’abord des morceaux.", watch = S.jobs.has("surveiller");
+  head("Outils", "Tout ce qui tient ta musique propre, sans y penser."); const lib = library(), unheard = S.info.voice ? lib.filter((t) => t.vk == null).length : 0, edge = lib.filter((t) => t.edge).length, vers = new Set(fam.values()).size, ads = lib.filter((t) => t.ad).length, bad = lib.filter((t) => BAD.includes(t.q)).length, clash = lib.filter((t) => t.kh).length, todo = lib.filter((t) => !t.q).length, vids = all().filter((t) => t.video).length, need = !lib.length && "Range d’abord des morceaux.", watch = S.jobs.has("surveiller");
   const T = [
     ["Explorer ta musique", [
       ["cloud", "Voix et ambiance", unheard ? `${plural(unheard, "morceau", "morceaux")} où je n’ai pas encore cherché la voix.` : "Joyeux, sombre, agressif ou planant, chanté ou non : pioche selon l’envie.", () => go("ambiances"), need],
@@ -46,7 +47,8 @@ function home(soft) {
       ["edit", "Noms de fichiers", "Enlève « Official Video », les numéros et les restes de téléchargement.", () => go("noms"), !all().length && "Analyse d’abord un dossier."],
       ["folder", "Changer le rangement", `Aujourd’hui : un dossier par ${sortLabel()}.`, () => arrange(), need],
       ["tag", "Revoir les styles", "Repasse toute la bibliothèque avec tes corrections. Rien ne bouge avant « Ranger ».", act(async () => { if (await confirm("Revoir les styles de ta bibliothèque ?", [`Les ${num(lib.length)} morceaux reviennent dans « Trier » avec des styles recalculés.`, "Tu vérifies, puis tu cliques sur Ranger pour appliquer."], "Revoir")) { await api("library.restyle"); bus.emit("goto", { page: "trier" }); } }), need],
-      ["spark", "Refaire les repères", "Intro, break, montée, drop, outro. Ceux que tu as posés restent.", act(async () => { if (await confirm("Refaire les repères ?", "Je réécoute toute ta bibliothèque. Tes repères posés à la main ne changent pas.", "Refaire")) await api("library.recue"); }), need],
+      ["wheel", "Tonalités", clash ? `${plural(clash, "morceau", "morceaux")} où j’entends autre chose que ce que dit le fichier.` : "Compare la tonalité écrite dans tes fichiers avec celle que j’entends.", () => go("tonalites"), need],
+      ["ear", "Réécouter ma bibliothèque", "Repères calés au millième, tonalité et kick, avec la dernière version de l’écoute.", act(async () => { if (!(await confirm("Réécouter ta bibliothèque ?", ["Je refais les repères, la tonalité entendue et la mesure du kick.", "Tes fichiers ne changent pas, et tes repères posés à la main restent."], "Réécouter"))) return; const r = await api("library.relisten", { everything: true }); if (r.n) toast(`Je réécoute ${plural(r.n, "morceau", "morceaux")}…`); }), need],
     ]],
     ["Exporter et convertir", [
       ["save", "rekordbox", "Collection, playlists, repères, couleurs et étoiles.", rekordbox, need],
@@ -218,5 +220,5 @@ const line = (e) => { if (!logBox?.isConnected) return; const near = els.body.sc
 const row = (e) => h("p" + (/^⚠|erreur/i.test(e.m || "") ? ".warnc" : ""), h("span.mono.dim", new Date(e.t * 1000).toLocaleTimeString("fr-BE")), h("span", e.m || ""));
 function journal() { head("Journal", "Ce que MusicSorter a fait depuis l’ouverture.", h("button.btn.small", { onclick: act(() => api("open", { folder: "data" })) }, icon("folder"), "Dossier des réglages"), h("button.btn.small", { onclick: act(async () => { await navigator.clipboard.writeText(S.logs.map((e) => e.m).join("\n")); toast("Journal copié", "ok"); }) }, icon("list"), "Copier")); logBox = h("div.log", S.logs.length ? S.logs.map(row) : h("p.dim", "Rien à signaler.")); fill(els.body, logBox); els.body.scrollTop = 1e9; }
 
-const VIEWS = { doublons, packs, longues, bords: edges, manque: () => manque(head, els.body), ambiances: (soft) => ambiances(head, els.body, soft), inverses, restyle, noms, stats, historique, synchro, journal };
+const VIEWS = { doublons, packs, longues, tonalites: () => tonalites({ head, body: els.body, open: () => view === "tonalites" && S.page === "outils", live: (f) => { live = f; }, working }), bords: edges, manque: () => manque(head, els.body), ambiances: (soft) => ambiances(head, els.body, soft), inverses, restyle, noms, stats, historique, synchro, journal };
 export { $, $$, clamp, byStyle, styleTag, track, toggle, animated };

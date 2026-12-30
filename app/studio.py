@@ -19,8 +19,8 @@ from contextlib import nullcontext
 from dataclasses import asdict, fields
 from pathlib import Path
 
-from core import ambiance, analysis, bords, calme, covers, djtools, files, history, identity, learn, longues, marks, media, memo, mixer, news, oreille, pubs, quality
-from core import regles, rekordbox, reorg, samesound, smart, structure, sync, tags, versions, voix, waves
+from core import ambiance, analysis, bords, calme, covers, djtools, files, history, identity, keys, kick, learn, longues, marks, media, memo, mixer, news, oreille, pubs
+from core import quality, regles, rekordbox, reorg, samesound, smart, structure, sync, tags, tonalite, versions, voix, waves
 from core import majour, mashup as mashups, travail
 from core.cleaner import apply_renames, needs_cleaning, plan_renames
 from core.config import (APP_DIR, APP_NAME, CUE_KINDS, DOUBTS_DIR, META_DIR, NAME_FORMATS, SORT_LEVELS, TEMPLATE_FIELDS, TEMPLATES,
@@ -37,6 +37,7 @@ from core.pipeline import Pipeline, _inside, artist_keys, export_rekordbox, fres
 from core.textutil import accord, safe_component
 
 from .miseajour import MiseAJour
+from .pistes import Pistes
 from .resultats import Resultats
 from .reprise import Reprise, short
 
@@ -61,7 +62,7 @@ class Job:
         self._last = 0.0
 
 
-class Studio(Reprise, Resultats, MiseAJour):
+class Studio(Reprise, Resultats, MiseAJour, Pistes):
     def __init__(self, emit=lambda ev: None):
         self._emit = emit
         # mémoire de l'interface (volume, vues, tri, mix en cours) : la page change d'adresse à chaque
@@ -72,6 +73,8 @@ class Studio(Reprise, Resultats, MiseAJour):
         self._packs_seen = False
         self._ear_kept: tuple = (None, None)
         self._paused = None                                                         # écoute des voix à reprendre
+        self._split_queue: list[tuple] = []                                         # morceaux à séparer : (morceau, pistes, format)
+        self._split_now: dict = {}
         self._held: set[str] = set()                                                # fichiers à ne pas ouvrir en ce moment
         self._opened: dict[str, int] = {}                                           # fichiers en cours d'écoute
         self._longs: longues.Finder | None = None
@@ -270,6 +273,16 @@ class Studio(Reprise, Resultats, MiseAJour):
             "st": STATUS.get(t.status, "done" if lib else "wait"), "rating": t.rating, "labels": list(t.labels),
             "cv": self._cover_version(t), "q": q.get("verdict", ""), "ver": versions.of_track(t), "label": t.label, "mood": t.mood,
         }
+        if t.kick:
+            d["kick"] = t.kick
+        if t.stems:
+            d["stems"] = True
+        if t.key_heard:
+            other = keys.other(t.key, t.key_heard)
+            if other:
+                d["kh"] = [keys.camelot(*keys.parse(other[0])), other[0], round(100 * other[1])]      # j'entends une autre tonalité
+            elif keys.unpack(t.key_heard)[1] < 0.5 and keys.parse(t.key) == keys.parse(keys.unpack(t.key_heard)[0]):
+                d["kq"] = True                                                # (tonalité trouvée au son, sans certitude)
         if voix.heard(t.voice):
             d["vk"] = voix.kind(voix.unpack(t.voice), float(t.duration or 0), d["ver"])      # chanté ou non…
             if len(t.voice) > 2:
@@ -329,6 +342,7 @@ class Studio(Reprise, Resultats, MiseAJour):
         if r is None and getattr(t, "_from_library", False):
             r = regles.decide(t, style=not regles.chosen_by_hand(t))
         d["ruled"] = (r or {}).get("by") or {}
+        d["stems"] = self.stems_json(t)
         d["moods"] = [[m, round(100 * p)] for m, p in getattr(t, "_moods", None) or []]
         return d
 
@@ -390,10 +404,10 @@ class Studio(Reprise, Resultats, MiseAJour):
             "curves": djtools.CURVES, "mixKinds": mixer.KIND_LABELS, "ffmpeg": media.available(),
             "platform": sys.platform, "native": bool(self.desktop and self.desktop.native), "logs": self.logs[-200:],
             "sync": {"last": sync.last(), "pc": sync.pc_name(self.s)}, "labelsUsed": marks.get().labels(), "ear": oreille.available(),
-            "moods": list(ambiance.MOODS), "voices": list(voix.KINDS), "voice": voix.available(),
+            "moods": list(ambiance.MOODS), "kicks": list(kick.KINDS), "voices": list(voix.KINDS), "voice": voix.available(),
             "doubtsDir": DOUBTS_DIR, "rules": regles.load_all(), "ruleFields": {k: {"label": a, "type": b} for k, (a, b) in regles.FIELDS.items()},
             "mode": self.desktop.kind if self.desktop else "navigateur", "ui": dict(self.ui), "upgraded": self.upgraded,
-            "work": self.work_json(), "restored": self.restored,
+            "work": self.work_json(), "restored": self.restored, "split": self._split_state(),
             "update": self.update_json(), "news": majour.news(),
         }
 
@@ -787,10 +801,11 @@ class Studio(Reprise, Resultats, MiseAJour):
                     lib.update(t.path, mood=t.mood)
         return changed
 
-    def _unheard(self, tracks: list[Track]) -> list[Track]:
-        """Morceaux où la voix n'a pas encore été cherchée."""
-        return [t for t in tracks if not voix.heard(t.voice) and not t.is_video and 0 < (t.duration or 0) <= analysis.LONG_TRACK
-                and t.status not in (ST_ERROR, ST_PENDING, ST_WORKING)]
+    def _unheard(self, tracks: list[Track], voice: bool = True) -> list[Track]:
+        """Morceaux où la voix n'a pas encore été cherchée, ou dont le premier temps est à confirmer."""
+        voice = voice and voix.available()
+        return [t for t in tracks if (voice and not voix.heard(t.voice) or structure.unsure(t.cues)) and not t.is_video
+                and 0 < (t.duration or 0) <= analysis.LONG_TRACK and t.status not in (ST_ERROR, ST_PENDING, ST_WORKING)]
 
     def _hands_off(self, tracks: list[Track]) -> None:
         """Attend que ces fichiers ne soient plus en cours d'écoute (Windows ne déplace pas un fichier ouvert)."""
@@ -801,10 +816,13 @@ class Studio(Reprise, Resultats, MiseAJour):
             time.sleep(0.05)
 
     def _listen(self, tracks: list[Track], silent: bool = True) -> int:
-        """Cherche où ça chante, en arrière-plan : le résultat s'affiche au fur et à mesure."""
-        todo = list({os.path.normcase(str(t.path)): t for t in self._unheard(tracks)}.values())
-        todo.sort(key=lambda t: getattr(t, "_from_library", False))                   # (les nouveaux d'abord)
-        if not (todo and voix.available() and self.s.audio_analysis and (self.s.find_voice or not silent)) or "voix" in self.jobs:
+        """Confirme le premier temps des morceaux où il n'était pas net, puis cherche où ça chante, en arrière-plan : le
+        résultat s'affiche au fur et à mesure."""
+        voice = self.s.find_voice or not silent
+        todo = list({os.path.normcase(str(t.path)): t for t in self._unheard(tracks, voice)}.values())
+        order = lambda t: (not structure.unsure(t.cues), getattr(t, "_from_library", False))      # (les repères, puis les nouveaux)   # noqa: E731
+        todo.sort(key=order)
+        if not (todo and self.s.audio_analysis) or "voix" in self.jobs:
             return 0
 
         def job(job: Job):
@@ -821,17 +839,20 @@ class Studio(Reprise, Resultats, MiseAJour):
                     return
                 self._opened[k] = 1
                 try:
-                    got = p.give_voice(t)
+                    unsure = structure.unsure(t.cues)
+                    got = p.give_voice(t, voice)
                 finally:
                     self._opened.pop(k, None)
                 if got:
                     same = {id(o): o for o in [t, self.by_uid.get(t.uid), *twins.get(k, [])] if o is not None}
                     for o in same.values():
                         o.voice, o.ear = t.voice, o.ear or t.ear
+                        if unsure and structure.unsure(o.cues):
+                            o.cues = [dict(c) for c in t.cues]
                     ambiance.fill(list(same.values()), self.mapper, brain=brain)
                     if lib and _inside(t.path, root):
                         with self.lock:
-                            lib.update(t.path, voice=t.voice, ear=t.ear, mood=t.mood)
+                            lib.update(t.path, voice=t.voice, ear=t.ear, mood=t.mood, **({"cues": json.dumps(t.cues)} if unsure else {}))
                     self.touch(*[o for o in same.values() if o.uid in self.by_uid])
                 with self.lock:
                     done[0] += 1
@@ -843,7 +864,7 @@ class Studio(Reprise, Resultats, MiseAJour):
                     twins.setdefault(os.path.normcase(str(o.path)), []).append(o)
                 with ThreadPoolExecutor(max_workers=calme.few() if silent else calme.many()) as ex:
                     list(ex.map(one, left))
-                left = [t for t in self._unheard(list(self.tracks)) if os.path.normcase(str(t.path)) not in seen]     # arrivés entre-temps
+                left = [t for t in self._unheard(list(self.tracks), voice) if os.path.normcase(str(t.path)) not in seen]     # arrivés entre-temps
                 todo.extend(left)
             if job.stop.is_set():
                 return ""
@@ -859,15 +880,15 @@ class Studio(Reprise, Resultats, MiseAJour):
         return len(todo)
 
     def _keep_voice(self, t: Track) -> None:
-        """Retient la voix trouvée pour un morceau de la bibliothèque."""
+        """Retient ce que la seconde écoute a trouvé pour un morceau de la bibliothèque."""
         root = Path(self.s.dest_dir) if self.s.dest_dir else None
         if root and _inside(t.path, root) and (root / META_DIR / "library.db").exists():
             with self.lock:
-                Library(root).update(t.path, voice=t.voice, ear=t.ear)
+                Library(root).update(t.path, voice=t.voice, ear=t.ear, cues=json.dumps(t.cues) if t.cues else "")
         self.touch(t)
 
     def api_voices(self) -> dict:
-        return {"left": len(self._unheard(self.lib)), "running": "voix" in self.jobs, "ready": voix.available()}
+        return {"left": sum(not voix.heard(t.voice) for t in self._unheard(self.lib)), "running": "voix" in self.jobs, "ready": voix.available()}
 
     def api_voices_listen(self) -> dict:
         """Cherche la voix dans toute la bibliothèque."""
@@ -1757,7 +1778,7 @@ class Studio(Reprise, Resultats, MiseAJour):
         """Bibliothèque sous forme de lignes (règles des playlists)."""
         return [{"uid": t.uid, "path": str(t.path), "title": t.title, "artist": t.artist, "main_artist": getattr(t, "_artist_folder", "") or main_artist(t),
                  "album": t.album, "genre": t.genre, "bpm": t.bpm, "energy": t.energy, "camelot": t.camelot, "rating": t.rating, "labels": t.labels,
-                 "mood": t.mood, "voice_kind": voix.of_track(t),
+                 "mood": t.mood, "voice_kind": voix.of_track(t), "kick": t.kick,
                  "year": t.year, "added_at": getattr(t, "_added", ""), "duration": t.duration, "verdict": (t.quality_info or {}).get("verdict", ""),
                  "label": t.label, "comment": t.comment, "mix": t.mix, "version": versions.of_track(t)} for t in self.lib]
 
@@ -1842,7 +1863,7 @@ class Studio(Reprise, Resultats, MiseAJour):
                 m["quality"].setdefault("debut", 0.0)
                 m["quality"].setdefault("fin", 0.0)
                 if self.s.style_by_ear and not t.ear:                       # (le son est déjà décodé : autant l'apprendre)
-                    m["ear"] = oreille.portrait(y, sr) or "-"
+                    m["ear"] = oreille.portrait(y, sr, cues=t.cues) or "-"
                 memo.put(k, **m)
                 waves.save(k, raw)
             except Exception as e:
@@ -1941,29 +1962,92 @@ class Studio(Reprise, Resultats, MiseAJour):
         self.start("qualite", "Vérification de la qualité", job)
         return {"n": len(todo)}
 
-    def api_library_recue(self) -> dict:
-        """Recalcule les repères de toute la bibliothèque (sauf ceux placés à la main)."""
+    def _stale(self) -> list[Track]:
+        """Morceaux rangés que la dernière version de l'écoute n'a pas encore entendus."""
+        return [t for t in self.lib if 0 < (t.duration or 0) <= analysis.LONG_TRACK and (not t.key_heard and tonalite.available()
+                or t.bpm and structure.outdated(t.cues) and not (t.rb or {}).get("marks"))]
+
+    def api_stale(self) -> dict:
+        return {"n": 0 if "reperes" in self.jobs or self.lib_away else len(self._stale())}
+
+    def api_library_relisten(self, everything: bool = False) -> dict:
+        """Réécoute la bibliothèque : repères calés au millième, tonalité entendue, grosse caisse. Les fichiers ne changent pas."""
         lib = Library(self._need_library())
-        todo = [t for t in self.lib if t.bpm and not any(c.get("manual") for c in t.cues or []) and not (t.rb or {}).get("marks")]
+        todo = [t for t in self.lib if 0 < (t.duration or 0) <= analysis.LONG_TRACK] if everything else self._stale()
+        if not todo or "reperes" in self.jobs:
+            return {"n": 0}
 
         def job(job: Job):
-            done = [0]
+            done, own = [0], Pipeline(self.s.copy(), log=self.log, stop_event=job.stop)
 
             def one(t: Track):
-                if job.stop.is_set():
+                k = os.path.normcase(str(t.path))
+                if job.stop.is_set() or k in self._held:
                     return
+                self._opened[k] = 1
                 try:
-                    t.cues = structure.detect_file(t.path, t.bpm)
-                    lib.set_cues(t.path, t.cues)
+                    if own.relisten(t):
+                        with self.lock:
+                            lib.update(t.path, cues=json.dumps(t.cues) if t.cues else "", key_heard=t.key_heard, kick=t.kick or None, ear=t.ear)
+                        self.touch(t)
                 except Exception as e:
-                    log_error(f"Repères {t.path}", e)
-                done[0] += 1
+                    if os.path.exists(t.path):
+                        log_error(f"Réécoute {t.path}", e)
+                finally:
+                    self._opened.pop(k, None)
+                with self.lock:
+                    done[0] += 1
                 self.progress(job, done[0], len(todo))
             with ThreadPoolExecutor(max_workers=calme.many()) as ex:
                 list(ex.map(one, todo))
-            return f"Repères recalculés pour {done[0]} morceau(x)"
-        self.start("reperes", "Repères", job)
+            if any(r.get("f") == "kick" for q in smart.load_all() for r in q.get("rules") or []):
+                self._write_playlists()
+                self.emit("playlists", items=self._playlists())
+            n = len(self._clashes())
+            return f"{done[0]} morceau(x) réécouté(s)" + (f", {n} tonalité(s) à regarder" if n else "")
+        self.start("reperes", "Je réécoute ta bibliothèque", job).again = lambda: self.api_library_relisten()
         return {"n": len(todo)}
+
+    # ------------------------------------------------------------------ tonalités
+    def _clashes(self) -> list[Track]:
+        """Morceaux dont la tonalité écrite n'est pas celle que j'entends."""
+        return [t for t in self.pool() if t.status != ST_ERROR and keys.other(t.key, t.key_heard)]
+
+    def api_keys(self) -> dict:
+        items = []
+        for t in self._clashes():
+            k, sure = keys.other(t.key, t.key_heard)
+            items.append({"uid": t.uid, "key": t.key, "cam": t.camelot, "heard": k, "hcam": keys.camelot(*keys.parse(k)), "sure": round(100 * sure),
+                          "fr": t.key_fr, "hfr": keys.name_fr(*keys.parse(k)), "near": keys.camelot(*keys.parse(k)) in smart.compatible_keys(t.camelot)})
+        items.sort(key=lambda x: (x["near"], -x["sure"]))
+        return {"items": items, "left": len(self._stale()), "running": "reperes" in self.jobs}
+
+    def api_keys_take(self, uids: list) -> dict:
+        """Prend la tonalité entendue à la place de celle du fichier."""
+        by: dict[str, list[int]] = {}
+        for t in self.many(uids):
+            k = keys.unpack(t.key_heard)[0]
+            if k and keys.parse(k) != keys.parse(t.key):
+                by.setdefault(k, []).append(t.uid)
+        if not by:
+            raise UserError("Rien à changer : je n'entends pas d'autre tonalité.")
+        n = 0
+        for k, ids in by.items():
+            n += self.api_edit(ids, {"key": k}).get("n", 0)
+        return {"n": n}
+
+    def api_keys_keep(self, uids: list) -> dict:
+        """« La mienne est la bonne » : on n'en reparle plus."""
+        ts = self.many(uids)
+        root = Path(self.s.dest_dir) if self.s.dest_dir else None
+        lib = Library(root) if root and (root / META_DIR / "library.db").exists() else None
+        for t in ts:
+            t.key_heard = keys.pack(keys.name(*keys.parse(t.key)), 1.0) if keys.parse(t.key) else ""
+            if lib and _inside(t.path, root):
+                with self.lock:
+                    lib.update(t.path, key_heard=t.key_heard)
+        self.touch(*ts)
+        return {"n": len(ts)}
 
     def api_library_restyle(self) -> dict:
         """Remet toute la bibliothèque dans « Trier » pour revoir les styles (rien ne bouge avant Ranger)."""
@@ -2046,7 +2130,7 @@ class Studio(Reprise, Resultats, MiseAJour):
             try:
                 if not fresh():
                     raise mixer.Outdated
-                if self.s.find_voice and p.give_voice(t):
+                if p.give_voice(t, self.s.find_voice):
                     self._keep_voice(t)
                 return mixer.prepare(t, wanted=fresh)
             except mixer.Outdated:

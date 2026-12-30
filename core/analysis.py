@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import keys
+from . import keys, tonalite
 
 ANALYSIS_SECONDS = 120      # durée analysée (au milieu du morceau)
 TARGET_SR = 22050
@@ -59,6 +59,19 @@ def _decimate(y: np.ndarray, sr: int) -> tuple[np.ndarray, int]:
     return _avg(y, factor), sr // factor
 
 
+def _half(block: np.ndarray, q: int) -> np.ndarray:
+    """Stéréo -> mono, et q fois moins de points. Par petits paquets, qui tiennent dans la mémoire rapide du processeur."""
+    if block.shape[1] != 2 or not block.flags.c_contiguous:
+        y = _avg(_mono(block), q)
+        return y if q > 1 else y.copy()
+    n = len(block) // q
+    out, w = np.empty(n, np.float32), np.full(2 * q, 0.5 / q, np.float32)
+    for a in range(0, n, 16384):
+        o = out[a:a + 16384]
+        np.matmul(block[a * q:(a + len(o)) * q].reshape(len(o), 2 * q), w, out=o)
+    return out
+
+
 def _mono(block: np.ndarray) -> np.ndarray:
     if block.shape[1] == 1:
         return block[:, 0]
@@ -80,6 +93,7 @@ def resample(y: np.ndarray, sr: int, sr_out: int) -> np.ndarray:
     return np.interp(np.arange(n) * (sr / sr_out), np.arange(len(y)), y).astype(np.float32)
 
 
+LOW_SR = 11025              # le morceau à cette fréquence sert à la tonalité, à l'empreinte et au kick
 LONG_TRACK = 20 * 60        # au-delà (mix de DJ…) : pas de décodage complet
 
 
@@ -97,13 +111,14 @@ def decode(path: Path, probe=None) -> tuple[np.ndarray, int]:
                 probe.start(sr, f.channels, f.frames)
             parts = []
             size = q * 131072
+            room = np.empty((size, f.channels), np.float32)       # (toujours la même place : la mémoire n'est pas redemandée à chaque fois)
             while True:                          # (f.blocks() répète le dernier bloc d'un fichier coupé)
-                b = f.read(size, dtype="float32", always_2d=True)
+                b = f.read(out=room)
                 if not len(b):
                     break
                 if probe is not None:
                     probe.feed(b)
-                parts.append(_avg(_mono(b), q))
+                parts.append(_half(b, q))
                 if len(b) < size:
                     break
         if parts:
@@ -129,7 +144,7 @@ def decode(path: Path, probe=None) -> tuple[np.ndarray, int]:
                     b = np.frombuffer(raw, dtype="<f4").reshape(-1, 2)
                     if probe is not None:
                         probe.feed(b)
-                    parts.append(_avg(_mono(b), 2))
+                    parts.append(_half(b, 2))
             if parts:
                 y = np.concatenate(parts)
                 if y.size > TARGET_SR:
@@ -566,9 +581,9 @@ def loudness(feats: Features) -> float:
 # ======================================================================================
 def analyze(path: Path, duration_hint: float = 0.0, want_key: bool = True,
             want_bpm: bool = True, want_energy: bool = False, known_bpm: float = 0.0,
-            audio: tuple[np.ndarray, int] | None = None, feats: Features | None = None) -> dict:
+            audio: tuple[np.ndarray, int] | None = None, feats: Features | None = None, low: np.ndarray | None = None) -> dict:
     """`audio` : morceau déjà décodé (decode) ; sinon seul le milieu est lu. `feats` : spectres
-    déjà calculés (features)."""
+    déjà calculés (features). `low` : le même son à 11 025 Hz."""
     whole, start = None, 0
     if audio is not None:
         y, sr = middle(*audio), audio[1]
@@ -586,7 +601,11 @@ def analyze(path: Path, duration_hint: float = 0.0, want_key: bool = True,
     y = (y / peak).astype(np.float32)
     out: dict = {}
     if want_key:
-        pc, minor, conf = key_from_chroma(_chroma(y, sr))
+        if tonalite.available():
+            pc, minor, conf = tonalite.listen(low if low is not None else resample(whole if whole is not None else y, sr, tonalite.SR))
+            out["kv"] = tonalite.VERSION
+        else:
+            pc, minor, conf = key_from_chroma(_chroma(y, sr))
         out["key"] = keys.name(pc, minor)
         out["camelot"] = keys.camelot(pc, minor)
         out["key_confidence"] = round(conf, 2)

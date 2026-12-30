@@ -15,6 +15,7 @@ import * as reglages from "./pages/reglages.js";
 import { resetPalette } from "./wave.js";
 import { mountMini } from "./mini.js";
 
+const STEM_KEYS = ["KeyV", "KeyB", "KeyN", "KeyM"];                 // quatre touches voisines : V B N , sur un clavier AZERTY
 const PAGES = {
   trier: { label: "Trier", icon: "sort", mod: trier }, biblio: { label: "Bibliothèque", icon: "crates", mod: biblio }, mixer: { label: "Mixer", icon: "wheel", mod: mixer },
   nouveautes: { label: "Nouveautés", icon: "spark", mod: news }, outils: { label: "Outils", icon: "tools", mod: outils }, reglages: { label: "Réglages", icon: "gear", mod: reglages, end: true },
@@ -41,16 +42,19 @@ export function go(page, arg) {
     if (!views[page]) { views[page] = h("div.page", { class: "page-" + page }); PAGES[page].mod.mount(views[page]); }
     if (page !== "trier" && page !== "biblio") side.hide();
     fill($("#main"), views[page]); PAGES[page].mod.show?.(arg); for (const [e, y] of kept.get(page) || []) if (y && e.isConnected) e.scrollTop = y;
-    document.querySelectorAll("#nav button[data-page]").forEach((b) => b.setAttribute("aria-current", b.dataset.page === page ? "page" : "false"));
+    document.querySelectorAll("#nav button[data-page]").forEach((b) => b.setAttribute("aria-current", b.dataset.page === page ? "page" : "false")); line();
   };
   transition(swap, dir);
   try { sessionStorage.setItem("page", page); } catch { /* rien */ }
 }
 
+/* Le trait bleu glisse jusqu'à la page choisie. */
+let navLine = null;
+function line() { const b = $(`#nav [data-page="${S.page}"]`); if (!b || !navLine) return; const H = b.offsetHeight; navLine.style.transform = `translateY(${b.offsetTop + H * 0.12}px) scaleY(${(H * 0.76) / 100})`; navLine.classList.add("on"); }
 function nav() {
   const btn = ([k, p]) => h("button.nav-b", { "data-page": k, "data-tip": "", onclick: () => go(k) }, h("span.nav-i", icon(p.icon), h("i.badge")), h("span", p.label));
   const E = Object.entries(PAGES);
-  fill($("#nav"), h("div.logo", { "aria-hidden": "true" }, h("i"), h("i"), h("i")), E.filter(([, p]) => !p.end).map(btn), h("span.grow"), maj.mark(),
+  fill($("#nav"), (navLine = h("i.nav-line", { "aria-hidden": "true" })), h("div.logo", { "aria-hidden": "true" }, h("i"), h("i"), h("i")), E.filter(([, p]) => !p.end).map(btn), h("span.grow"), maj.mark(),
     h("button.nav-b.themer", { "aria-label": "Changer de thème", onclick: () => fadeTheme(() => { set({ theme_mode: S.settings.theme_mode === "light" ? "dark" : "light" }); api("window", { action: "theme" }, { quiet: true }).catch(() => {}); }) }, h("span.nav-i", icon("sun"), icon("moon"))), E.filter(([, p]) => p.end).map(btn));
 }
 function badges() {
@@ -107,6 +111,7 @@ addEventListener("keydown", (e) => {
   if (mod || e.altKey) return;
   if (e.key === "ArrowLeft" || e.key === "ArrowRight") { if (hearing()) { e.preventDefault(); return hear.seekBy((e.key === "ArrowRight" ? 1 : -1) * 5); } if (player.P.kind) { e.preventDefault(); player.seek(player.P.pos + (e.key === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 30 : 5)); } return; }
   if (/^Digit[1-8]$/.test(e.code) && !e.shiftKey) return player.jumpCue(+e.code.slice(5) - 1);
+  const cut = STEM_KEYS.indexOf(e.code); if (cut >= 0 && player.P.stems?.live?.[cut]) { if (!e.repeat) player.stem(cut, e.shiftKey); return; }
   if (e.key.toLowerCase() === "c" && player.P.kind) { if (!e.repeat) player.cueDown(); return; }
   if (e.key === "Escape") { if (hearing()) return hear.stopPreview(); if (player.P.big) player.big(false); else bus.emit("unselect"); return; }
   const n = Object.keys(PAGES)["f1f2f3f4f5f6".indexOf(e.key.toLowerCase()) / 2]; if (/^F[1-6]$/.test(e.key) && n && e.key !== "F2") { e.preventDefault(); go(n); }
@@ -118,7 +123,7 @@ const undo = act(async () => { const { items } = await api("history"), last = it
 async function start() {
   if (new URLSearchParams(location.search).has("mini")) return mountMini();
   await refresh(); applyTheme(); nav(); connect(); drops(); side.mount($("#side"));
-  bus.on("settings", applyTheme);
+  bus.on("settings", applyTheme); new ResizeObserver(line).observe($("#nav")); bus.on("update", () => requestAnimationFrame(line)); bus.on("palette", line);
   bus.on("toast", (t) => toast(t.msg, t.kind, t.path ? { action: () => api("open", { path: t.path }), label: "Montrer" } : {}));
   bus.on("job", (j) => { badges(); if (j.id === "ranger" || j.id === "reorganiser") { if (j.state === "run" && !j.done) player.release(); } if (j.state === "end" && j.msg && !["analyse", "ranger", "affiner", "surveiller"].includes(j.id)) toast(j.msg, "ok"); });
   bus.on("news", badges);

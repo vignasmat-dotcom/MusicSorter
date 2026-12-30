@@ -1,4 +1,39 @@
 {
+ "7.1.0": {
+  "titre": "Une écoute refaite, et la voix séparée des instruments à la demande.",
+  "points": [
+   [
+    "stems",
+    "Séparer voix et instruments",
+    "Voix, batterie, basse et mélodie, chacune dans son fichier. Sur la platine agrandie, coupe-les en direct."
+   ],
+   [
+    "wheel",
+    "Une tonalité plus juste",
+    "Dans mes essais, d’accord avec 31 fichiers sur 41, contre 19 avant. Outils › Tonalités montre les différences."
+   ],
+   [
+    "target",
+    "Des repères au millième",
+    "La grille est calée sur l’attaque du kick. Si le premier temps n’est pas clair, une IA tranche."
+   ],
+   [
+    "kick",
+    "Le style écouté dans les drops",
+    "Plus de styles reconnus au son. Le kick est mesuré : rond, punchy ou saturé, à filtrer dans tes listes."
+   ],
+   [
+    "bolt",
+    "Plus fluide, mieux animé",
+    "Mille artistes s’ouvrent d’un coup, les lignes glissent quand tu tries, la platine bat au rythme du morceau."
+   ],
+   [
+    "ear",
+    "Et ta musique déjà rangée ?",
+    "Outils › Réécouter ma bibliothèque. Tes fichiers ne changent pas."
+   ]
+  ]
+ },
  "7.0.0": {
   "titre": "MusicSorter écoute la musique pour trouver le bon morceau.",
   "points": [

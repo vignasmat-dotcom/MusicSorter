@@ -1,22 +1,24 @@
 /* Morceaux d'interface partagés : pochettes, étoiles, tonalité, énergie, menus et corrections. */
-import { h, add, fill, icon, api, act, bus, bpm, choices, clamp, dialog, menu, toast, rem, plural, segmented, confirm, base, popover, fold, cmpText } from "./lib.js";
+import { h, add, fill, icon, api, act, bus, bpm, choices, clamp, dialog, menu, toast, rem, plural, segmented, confirm, base, popover, fold, cmpText, animated, lively } from "./lib.js";
 import { S, track, everyone, styleColor, keyColor, set, byStyle, main } from "./store.js";
 import { pickMood } from "./sons.js";
 
 /* ------------------------------------------------------------------ pochette nette à toute taille */
 const bare = new Set();                               // fichiers sans pochette : on ne redemande pas
+const late = (e) => { const x = e.target; if (performance.now() - x._t > 60 && animated() && lively()) x.animate([{ opacity: 0 }, { opacity: 1 }], 160); };
 export function cover(t, size = 3, cls = "") {
   const px = Math.ceil(size * rem() * (devicePixelRatio || 1));
   const el = h("div.cover", { class: cls, style: { "--c": styleColor(t?.genre) } });
   const ph = () => h("span.ph", { "aria-hidden": "true" }, (t?.artist || t?.title || "?").trim().charAt(0).toUpperCase());
-  el.append(t?.cv && !bare.has(t.uid + t.cv) ? h("img", { src: `/cover/${t.uid}?s=${px}&v=${t.cv}`, alt: "", loading: "lazy", decoding: "async", draggable: false, onerror: (e) => { bare.add(t.uid + t.cv); e.target.replaceWith(ph()); } }) : ph());
+  el.append(t?.cv && !bare.has(t.uid + t.cv) ? h("img", { src: `/cover/${t.uid}?s=${px}&v=${t.cv}`, alt: "", loading: "lazy", decoding: "async", draggable: false, onload: late, onerror: (e) => { bare.add(t.uid + t.cv); e.target.replaceWith(ph()); } }) : ph()); el.firstChild._t = performance.now();
   return el;
 }
 /* Un plateau de platine : la pochette au centre, l'anneau, et le repère qui tourne (.mark). */
-export function platter(cls = "", art) { const mark = h("i.pt-mark"); return Object.assign(h("div.platter", { class: cls, "aria-hidden": "true" }, h("i.pt-rim"), h("div.pt-art", art), mark), { mark }); }
+export function platter(cls = "", art) { const mark = h("i.pt-mark"), halo = h("i.pt-halo"); return Object.assign(h("div.platter", { class: cls, "aria-hidden": "true" }, halo, h("i.pt-rim"), h("div.pt-art", art), mark), { mark, halo }); }
 export const remote = (url) => (url ? `/img?u=${encodeURIComponent(url)}` : "");
 
-export const keyPill = (cam, key = "") => (cam ? h("b.key.mono", { style: { "--k": keyColor(cam) }, "data-tip": key }, cam) : h("span.none", "–"));
+/* `t` : son morceau, pour signaler une tonalité incertaine, ou contredite par ce que j'entends. */
+export const keyPill = (cam, key = "", t = null) => (cam ? h("b.key.mono" + (t?.kh ? ".clash" : t?.kq ? ".maybe" : ""), { style: { "--k": keyColor(cam) }, "data-tip": t?.kh ? `${key} dans le fichier, mais j’entends ${t.kh[1]} (${t.kh[0]})` : t?.kq ? `${key}, sans certitude` : key }, cam) : h("span.none", "–"));
 export const energy = (e) => (e ? h("span.nrj", { "data-tip": `Énergie ${e} sur 10`, style: { "--e": e } }, h("i"), h("small.mono", String(e))) : h("span.none", "–"));
 /* Cinq étoiles en un seul élément : l'étoile est découpée par la feuille de style. */
 export function stars(value, onset, cls = "") {
@@ -24,7 +26,7 @@ export function stars(value, onset, cls = "") {
   const at = (e) => { const r = el.getBoundingClientRect(); return clamp(Math.ceil(((e.clientX - r.left) / r.width) * 5), 1, 5); }; let seen = 0;
   el.addEventListener("pointermove", (e) => { const n = at(e); if (n !== seen) { seen = n; el.style.setProperty("--note", n); el.classList.add("aim"); } });
   el.addEventListener("pointerleave", () => { seen = 0; el.style.setProperty("--note", v); el.classList.remove("aim"); });
-  el.addEventListener("click", (e) => { e.stopPropagation(); const n = at(e); onset(n === v ? 0 : n); });
+  el.addEventListener("click", (e) => { e.stopPropagation(); const n = at(e); if (animated()) el.animate([{ transform: "scale(1)" }, { transform: "scale(1.12)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 260, easing: "ease-out" }); onset(n === v ? 0 : n); });
   return el;
 }
 const QC = { "bonne": "good", "correcte": "ok", "gonflée": "fake", "faible": "fake", "abîmée": "broken" };
@@ -85,6 +87,7 @@ export function trackMenu(anchor, uids, ctx = {}) {
     ok.length > 0 && { label: "Changer le style…", icon: "tag", onclick: () => pickStyle(anchor, one?.genre, (g) => setStyle(ids, g), one?.heard) },
     ok.length > 0 && { label: "Étiquettes…", icon: "plus", onclick: () => labelPicker(anchor, ids) },
     ok.length > 0 && { label: "Étoiles", icon: "star", sub: () => [5, 4, 3, 2, 1, 0].map((n) => ({ label: n ? "★".repeat(n) : "Aucune", checked: one && one.rating === n, onclick: () => rate(ids, n) })) },
+    ok.some((t) => t.kh) && { label: one ? `Prendre la tonalité entendue (${one.kh[0]})` : `Prendre les tonalités entendues (${ok.filter((t) => t.kh).length})`, icon: "wheel", onclick: act(() => api("keys.take", { uids: ok.filter((t) => t.kh).map((t) => t.uid) })) },
     ok.length > 0 && { label: "Ambiance…", icon: "cloud", onclick: () => pickMood(anchor, ids) },
     ok.length > 0 && { label: one ? "Modifier les infos…" : "Modifier ensemble…", icon: "edit", key: "F2", onclick: () => editDialog(ids) },
     { sep: 1 },
@@ -92,6 +95,7 @@ export function trackMenu(anchor, uids, ctx = {}) {
     one && usable(one) && { label: "Avec quoi le mixer ?", icon: "wheel", onclick: () => bus.emit("inspect", { uid: one.uid, tab: "mixe" }) },
     ok.length > 1 && { label: ok.length === 2 ? "Essayer la transition" : "Mixer ces morceaux", icon: "shuffle", onclick: () => bus.emit("mixwith", { uids: ids }) },
     one && usable(one) && { label: "Ajouter au mix", icon: "shuffle", onclick: () => bus.emit("mixadd", { uids: ids }) },
+    ok.length > 0 && { label: one ? "Séparer voix et instruments…" : `Séparer ces ${ok.length} morceaux…`, icon: "stems", onclick: () => bus.emit("split-ask", { uids: ids }) },
     { sep: 1 },
     vids.length > 0 && { label: vids.length > 1 ? `Convertir ${vids.length} vidéos en MP3` : "Convertir en MP3", icon: "video", onclick: act(() => api("videos", { uids: vids.map((t) => t.uid) })) },
     ts.some((t) => !t.video) && { label: "Réanalyser", icon: "sync", onclick: () => bus.emit("redo", { uids: ts.filter((t) => !t.video).map((t) => t.uid) }) },
