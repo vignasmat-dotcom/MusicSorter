@@ -1,5 +1,5 @@
 /* Démarrage : navigation, thème, raccourcis, dépôt de fichiers. */
-import { $, $$, h, add, fill, icon, api, act, bus, toast, transition, fadeTheme, resized, animated, closePopover, confirm, dialog, plural, clamp } from "./lib.js";
+import { $, $$, h, add, fill, icon, api, act, bus, toast, transition, animated, closePopover, confirm, dialog, plural } from "./lib.js";
 import { S, memo, connect, refresh, set, all, track, main as mainJob } from "./store.js";
 import * as hear from "./hear.js";
 import { save, hello } from "./travaux.js";
@@ -12,10 +12,11 @@ import * as mixer from "./pages/mixer.js";
 import * as platines from "./pages/platines.js";
 import * as dj from "./dj/dehors.js";
 import * as midi from "./dj/midi.js";
+import { detach, attach } from "./dj/lien.js";
+import { applyTheme, flip } from "./themes.js";
 import * as news from "./pages/nouveautes.js";
 import * as outils from "./pages/outils.js";
 import * as reglages from "./pages/reglages.js";
-import { resetPalette } from "./wave.js";
 import { mountMini } from "./mini.js";
 import * as party from "./soiree.js";
 import "./ecoutes.js";
@@ -29,13 +30,6 @@ const PAGES = {
 };
 const views = {}, kept = new Map();
 
-function applyTheme() {
-  const s = S.settings, r = document.documentElement;
-  r.dataset.theme = s.theme_mode === "light" ? "light" : "dark"; r.dataset.anim = s.anim_mode === "off" ? "off" : s.anim_mode === "lite" || (s.anim_mode !== "full" && memo.get("lite")) ? "lite" : "on";
-  const ac = /^#[0-9a-f]{6}$/i.test(s.accent || "") ? s.accent : "#1f93ff", [R, G, B] = [1, 3, 5].map((i) => { const c = parseInt(ac.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.400; });
-  r.style.setProperty("--accent", ac); r.style.setProperty("--on-accent", 0.2126 * R + 0.7152 * G + 0.0722 * B > 0.2 ? "#00101f" : "#fff"); r.style.setProperty("--ui", clamp((s.ui_scale || 100) / 100, 0.7, 2.500)); resized();
-  resetPalette(); requestAnimationFrame(() => bus.emit("palette"));
-}
 
 export function go(page, arg) {
   if (!PAGES[page]) return;
@@ -62,7 +56,7 @@ function nav() {
   const btn = ([k, p]) => h("button.nav-b", { "data-page": k, "data-tip": "", onclick: () => go(k) }, h("span.nav-i", icon(p.icon), h("i.badge")), h("span", p.label));
   const E = Object.entries(PAGES);
   fill($("#nav"), (navLine = h("i.nav-line", { "aria-hidden": "true" })), h("div.logo", { "aria-hidden": "true" }, h("i"), h("i"), h("i")), E.filter(([, p]) => !p.end).map(btn), h("span.grow"), maj.mark(),
-    h("button.nav-b.themer", { "aria-label": "Changer de thème", onclick: () => fadeTheme(() => { set({ theme_mode: S.settings.theme_mode === "light" ? "dark" : "light" }); api("window", { action: "theme" }, { quiet: true }).catch(() => {}); }) }, h("span.nav-i", icon("sun"), icon("moon"))), E.filter(([, p]) => p.end).map(btn));
+    h("button.nav-b.themer", { "aria-label": "Changer de thème", onclick: flip }, h("span.nav-i", icon("sun"), icon("moon"))), E.filter(([, p]) => p.end).map(btn));
 }
 function badges() {
   const n = (S.news || []).filter((x) => !x.vu && !x.avenir).length, b = $('[data-page="nouveautes"] .badge'), j = $('[data-page="trier"] .badge');
@@ -139,7 +133,7 @@ async function start() {
   bus.on("play", ({ uid }) => player.play(uid)); bus.on("unselect", () => { trier.lister()?.select([]); biblio.lister()?.select([]); side.hide(); });
   bus.on("inspect", ({ uid, tab }) => side.show([uid], tab)); bus.on("exclude", act((uids) => api("exclude", { uids: uids.filter((u) => u > 0), value: !uids.every((u) => track(u)?.excl) })));
   bus.on("convert", act((uids) => api("videos", { uids }))); bus.on("mixwith", ({ uids }) => go("mixer", { uids, now: true })); bus.on("mixadd", ({ uids }) => { mixer.addTracks(uids); toast(`${plural(uids.length, "morceau ajouté", "morceaux ajoutés")} au mix`, "ok", { action: () => go("mixer", { tab: "set" }), label: "Voir" }); });
-  bus.on("goto", ({ page, arg }) => go(page, arg)); bus.on("mini", mini); bus.on("party", party.toggle); bus.on("release", (uids) => { if (uids.includes(player.P.uid)) player.release(); }); bus.on("relay", relay); for (const ev of ["playing", "playstate"]) bus.on(ev, tellMini);
+  bus.on("goto", ({ page, arg }) => go(page, arg)); bus.on("mini", mini); bus.on("detach", act(detach)); bus.on("attach", attach); bus.on("party", party.toggle); bus.on("release", (uids) => { if (uids.includes(player.P.uid)) player.release(); }); bus.on("relay", relay); for (const ev of ["playing", "playstate"]) bus.on(ev, tellMini);
   player.onEmptyPlay(() => { const l = S.page === "biblio" ? biblio.lister() : trier.lister(); if (l?.flat?.length) l.play(l.cursor || l.flat[0].u); });
   let p = "trier"; try { p = sessionStorage.getItem("page") || p; } catch { /* rien */ }
   document.documentElement.classList.add("boot"); setTimeout(() => document.documentElement.classList.remove("boot"), 1400);
@@ -165,7 +159,7 @@ async function mini() {
   if (!window.documentPictureInPicture) return toast("Le mini-lecteur a besoin d’une version plus récente d’Edge ou de Chrome.", "error");
   try { pip = await documentPictureInPicture.requestWindow({ width: 460, height: 132 }); } catch { return; }      // (deux clics de suite)
   document.querySelectorAll('link[rel="stylesheet"]').forEach((l) => pip.document.head.append(l.cloneNode()));
-  for (const k of ["theme", "anim"]) pip.document.documentElement.dataset[k] = document.documentElement.dataset[k];
+  for (const k of ["theme", "skin", "anim"]) pip.document.documentElement.dataset[k] = document.documentElement.dataset[k];
   pip.document.documentElement.style.cssText = document.documentElement.style.cssText;
   mountMini(pip, relay); pip.addEventListener("pagehide", () => { pip = null; }); tellMini();
 }

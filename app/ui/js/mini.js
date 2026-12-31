@@ -17,7 +17,7 @@ export function mountMini(win = null, send = null) {
     if (change) { fill(art, x.uid && x.cv ? h("img", { src: `/cover/${x.uid}?s=256&v=${x.cv}`, alt: "" }) : icon("music")); wave = x.uid ? await loadWave(x.uid) : null; draw(); }
   };
   if (win) win.addEventListener("mini", (e) => got(e.detail)); else { const go = () => { const ws = new WebSocket(`ws://${location.host}/ws`); ws.onmessage = (e) => { const d = JSON.parse(e.data); if (d.ev === "relay" && d.msg?.to === "mini") got(d.msg); if (d.ev === "settings") theme(d.settings); }; ws.onopen = () => say("hello"); ws.onclose = () => setTimeout(go, 1000); }; go(); }
-  const theme = (s) => { doc.documentElement.dataset.theme = s.theme_mode; doc.documentElement.style.setProperty("--accent", s.accent); };
+  const theme = (s) => { doc.documentElement.dataset.theme = s.theme_mode; doc.documentElement.dataset.skin = s.theme_mode === "light" ? "clair" : s.skin; doc.documentElement.style.setProperty("--accent", s.accent); };
   if (!win) fetch("/api/state", { method: "POST", body: "{}" }).then((r) => r.json()).then((r) => theme(r.data.settings));
   /* Quatre fois par seconde suffisent : la fenêtre ne coûte presque rien. */
   let was = ""; const loop = () => { const f = clamp(pos() / (m.dur || 1), 0, 1), t = m.uid || m.kind ? `${time(pos())} / ${time(m.dur)}` : "", k = `${(f * 500) | 0}${t}`; if (k !== was) { was = k; top.style.clipPath = `inset(0 0 0 ${(f * 100).toFixed(2)}%)`; now.textContent = t; } };

@@ -1,43 +1,33 @@
 {
  "app": "MusicSorter",
- "version": "7.3.0",
+ "version": "7.4.0",
  "date": "2026-12-31",
  "moteur": 1,
- "fichier": "MusicSorter-7.3.0.msmaj",
- "taille": 12502058,
- "sha256": "55c5f56616f68b2b72cd6763ac5004bd3733e3a14284385110e9d0be74e748e7",
+ "fichier": "MusicSorter-7.4.0.msmaj",
+ "taille": 12539019,
+ "sha256": "6ca1c18aea43355cae9bd852179f178d92af13703fc43330866e81dec35057f8",
  "nouveautes": {
-  "titre": "Deux platines, et ta DDJ-FLX4 branchée dessus.",
+  "titre": "Six ambiances, tes platines sur un deuxième écran, et des exercices pour ton oreille.",
   "points": [
    [
-    "decks",
-    "Deux platines (touche F7)",
-    "Ondes qui défilent, synchro, plateaux, égalisation, filtre et crossfader. Glisse un morceau dessus."
+    "image",
+    "Ambiances complètes",
+    "Cabine, Studio, Bleu nuit, Néon, Vinyle ou Rouge club : le boîtier, les voyants et les ondes changent ensemble. Et ta photo derrière, si tu veux."
    ],
    [
-    "gearbox",
-    "Ta DDJ-FLX4 est reconnue",
-    "Branche-la et ferme rekordbox : plateaux, pads, faders et voyants. Les autres DDJ et les Hercules aussi. Un modèle inconnu s’apprend bouton par bouton."
+    "undock",
+    "Platines détachées",
+    "Le bouton en haut des platines les met dans leur propre fenêtre, sur ton deuxième écran. Le contrôleur suit."
    ],
    [
-    "phones",
-    "Préécoute au casque",
-    "Sur la prise casque de ta table, sur une autre sortie du PC, ou avec un câble en Y."
+    "ear",
+    "Entraîne ton oreille",
+    "Caler sans SYNC, retrouver un tempo, entendre un changement de ton : cinq exercices notés, dans Outils. La DDJ-FLX4 marche aussi."
    ],
    [
-    "loop",
-    "Huit modes de pads",
-    "Repères, boucles, sauts, pistes séparées, effets, tonalité et sons de DJ. Un repère posé sur un pad garde sa lettre dans rekordbox."
-   ],
-   [
-    "spark",
-    "Transition assistée (Smart)",
-    "Bouge le crossfader : il échange les basses, glisse d’un tempo à l’autre et finit en écho."
-   ],
-   [
-    "bulb",
-    "La soirée suit tes platines",
-    "Le mode soirée et tes ampoules suivent celle qu’on entend."
+    "hand",
+    "Mode tactile",
+    "De gros boutons, le menu en gardant le doigt posé, un morceau qu’on emporte au doigt. Réglages › Apparence."
    ]
   ]
  },

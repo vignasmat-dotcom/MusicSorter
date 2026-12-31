@@ -2,12 +2,15 @@
 import { bus, clamp, toast } from "../lib.js";
 import { S } from "../store.js";
 import * as T from "./table.js";
-import * as page from "../pages/platines.js";
+import * as here from "../pages/platines.js";
+import { away, chosenThere, pageDo } from "./lien.js";
 import { pad } from "./dehors.js";
 
+/* La liste et les ondes : ici, ou dans la fenêtre détachée. */
+const page = new Proxy(here, { get: (o, k) => (!away() ? o[k] : k === "chosen" ? chosenThere : ["browse", "zoom", "cycleFits", "focusSearch"].includes(k) ? (...a) => pageDo(k, ...a) : o[k]) });
 const { decks, desk } = T, down = { a: {}, b: {} }, shifted = { a: false, b: false }, adj = { a: "", b: "" };
 export const anyShift = () => shifted.a || shifted.b;
-const see = () => { if (S.page !== "platines") bus.emit("goto", { page: "platines" }); };
+const see = () => { if (S.page !== "platines" && !away()) bus.emit("goto", { page: "platines" }); };
 let tour = 720; export const setTour = (n) => { tour = n || 720; };
 /* Régler le début ou la fin de la boucle avec le plateau. */
 const nudgeLoop = (d, n) => { const k = decks[d], s = (n / tour) * 0.9; T.order(d, "loop", adj[d] === "in" ? k.in + s : k.in, adj[d] === "out" ? k.out + s : k.out); };

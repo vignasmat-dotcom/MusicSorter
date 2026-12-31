@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 APP_NAME = "MusicSorter"
-VERSION = "7.3.0"
+VERSION = "7.4.0"
 SETTINGS_VERSION = 9
 ACCENT = "#1f93ff"                      # bleu des voyants, couleur de départ
 CUE_KINDS = ("intro", "break", "build", "drop", "outro")   # voir core/structure.py
@@ -229,7 +229,12 @@ class Settings:
 
     # Apparence
     theme_mode: str = "dark"            # dark | light
+    skin: str = "cabine"                # ambiance sombre : cabine | studio | nuit | neon | vinyle | rouge
     accent: str = ACCENT
+    backdrop: str = ""                  # ta photo en fond : signature de l'image gardée dans les réglages ("" : aucune)
+    backdrop_blur: int = 35             # flou de 0 à 100
+    backdrop_dim: int = 62              # assombrir (ou éclaircir, en clair), de 0 à 95
+    touch_mode: str = "auto"            # gros boutons pour le doigt : auto | on | off
     view_mode: str = "list"             # list | covers
     group_by_style: bool = True         # liste groupée par style ou par artiste (en-têtes repliables)
     anim_mode: str = "auto"             # animations : auto | full | lite | off (auto : allégées si le PC ne suit pas)

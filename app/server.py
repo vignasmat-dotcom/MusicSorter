@@ -19,6 +19,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 import numpy as np
 
+from core import fond
 from core.config import data_dir
 from core.errlog import log_error
 
@@ -244,6 +245,9 @@ class Handler(BaseHTTPRequestHandler):
             if parts[0] == "cover" and len(parts) == 2:
                 b = self.server.studio.cover_bytes(int(parts[1]), int(q.get("s") or 256), "pack" in q)
                 return self._send(200, b, "image/jpeg", "private, max-age=31536000, immutable") if b else self._send(404)
+            if path == "/fond":
+                b = fond.view(int(q.get("b") or 0), int(q.get("w") or 1920))
+                return self._send(200, b, "image/jpeg", "private, max-age=31536000, immutable") if b else self._send(404)
             if parts[0] == "wave" and len(parts) == 2:
                 b = self.server.studio.wave_bytes(int(parts[1]), int(q.get("n") or 0))
                 return self._send(200, b, "application/octet-stream") if b else self._send(404)
@@ -288,9 +292,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(500)
             except OSError:
                 return None
-        return self._static(path)
+        return self._static(path, q.get("vue", ""))
 
-    def _static(self, path: str) -> None:
+    # La fenêtre détachée des platines charge les mêmes fichiers sous « /m/ », sauf la table : là-bas, c'est un miroir sans son
+    MIRROR = {"/js/dj/table.js": "/js/dj/miroir.js", "/js/dj/vrai.js": "/js/dj/table.js"}
+
+    def _static(self, path: str, view: str = "") -> None:
+        if path.startswith("/m/js/"):
+            path = self.MIRROR.get(path[2:], path[2:])
         f = (UI / (path.strip("/") or "index.html")).resolve()
         if UI not in f.parents or not f.is_file():
             return self._send(404)
@@ -298,14 +307,23 @@ class Handler(BaseHTTPRequestHandler):
         if ctype.startswith("text/"):
             ctype += "; charset=utf-8"
         st = f.stat()
-        tag = f'"{int(st.st_mtime)}-{st.st_size}"'
+        look, page = "", f.name == "index.html"
+        if page:                                         # la bonne ambiance dès la première image : pas d'éclair noir ou blanc
+            s = self.server.studio.s
+            look = "light" if s.theme_mode == "light" else re.sub(r"\W", "", s.skin) or "cabine"
+            view = "platines" if view == "platines" else ""
+        tag = f'"{int(st.st_mtime)}-{st.st_size}{look}{view if page else ''}"'
         if self.headers.get("If-None-Match") == tag:
             return self._send(304, ctype=ctype, cache="no-cache", ETag=tag)
         extra = {"ETag": tag}
-        if f.name == "index.html":
+        raw = f.read_bytes()
+        if page:
+            raw = raw.replace(b'data-theme="dark" data-skin="cabine"', f'data-theme="{"light" if look == "light" else "dark"}" data-skin="{"clair" if look == "light" else look}"'.encode())
+            if view:
+                raw = raw.replace(b'src="/js/main.js"', b'src="/m/js/dj/fenetre.js"').replace(b"<title>MusicSorter</title>", b"<title>Platines - MusicSorter</title>").replace(b'<html ', b'<html class="solo" ', 1)
             extra["Content_Security_Policy"] = ("default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; "
                                                 "style-src 'self' 'unsafe-inline'; connect-src 'self' ws://127.0.0.1:* ws://localhost:*; font-src 'self'; frame-src https://www.youtube-nocookie.com https://open.spotify.com; frame-ancestors 'none'")
-        return self._send(200, f.read_bytes(), ctype, "no-cache", **extra)
+        return self._send(200, raw, ctype, "no-cache", **extra)
 
     def _bytes(self, data: bytes, ctype: str) -> None:
         """Petit son gardé en mémoire, avec reprise (Range)."""

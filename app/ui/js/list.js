@@ -1,7 +1,7 @@
 /* Grande liste de morceaux : seules les lignes visibles existent vraiment, donc fluide même avec des
    dizaines de milliers de morceaux. Quand un morceau change, seule la case concernée est refaite.
    Groupes repliables, tri par colonne, sélection au clavier. */
-import { h, fill, icon, act, bus, time, bpm, cmpText, clamp, rem, raf, plural, animated, lively, EASE, segmented, menu, fold } from "./lib.js";
+import { h, fill, icon, act, bus, toast, time, bpm, cmpText, clamp, rem, raf, plural, animated, lively, EASE, segmented, menu, fold, touchy } from "./lib.js";
 import { S, memo, track, styleColor, byStyle, styleBox, boxOrder, fam, prefer } from "./store.js";
 import { cover, keyPill, energy, stars, quality, rate, trackMenu, labelPicker, pickStyle, setStyle, confirmStyle, usable, editDialog } from "./parts.js";
 import { loadMini, drawWave, paintSoon, palette } from "./wave.js";
@@ -44,7 +44,8 @@ export class TrackList {
     new ResizeObserver(() => { if (this.view.offsetWidth) { this.measure(); this.draw(); } }).observe(this.view);
     this.view.addEventListener("keydown", (e) => this.key(e));
     this.body.addEventListener("pointerdown", (e) => this.down(e)); this.body.addEventListener("click", (e) => this.tap(e));
-    this.body.addEventListener("contextmenu", (e) => { if (!this.at(e)) return; e.preventDefault(); this.menu(e); });
+    this.body.addEventListener("contextmenu", (e) => { if (!this.at(e)) return; e.preventDefault(); if (performance.now() - (this.heldAt || -9e9) > 1500) this.menu(e); });
+    this.body.addEventListener("touchmove", (e) => { if (this.lifted) e.preventDefault(); }, { passive: false });              // un morceau soulevé ne fait plus défiler la liste
     this.off = [bus.on("playing", () => this.refresh()), bus.on("playstate", () => this.refresh()), bus.on("families", () => { this.group === "version" ? this.layout() : this.update({ has: () => true }); }), bus.on("palette", () => { for (const r of this.pool.values()) if (r.u) delete r.sig.wave; this.spare.clear(); this.update({ has: () => true }); })];
     this.header();
   }
@@ -52,7 +53,7 @@ export class TrackList {
   measure() {
     const v = this.view, w0 = v.clientWidth; this.vh = v.clientHeight; if (!w0 || (w0 === this.vw && this.rem === rem())) return; this.vw = w0; this.rem = rem();
     this.head.style.paddingRight = `calc(1.750rem + ${v.offsetWidth - w0}px)`;                       // place de la barre de défilement
-    const r = rem(); this.rh = Math.round(3.125 * r); this.gh = Math.round(2.500 * r); this.body.style.setProperty("--rh", `${this.rh}px`); this.body.style.setProperty("--gh", `${this.gh}px`);
+    const r = rem(); const big = touchy(); this.rh = Math.round((big ? 3.5 : 3.125) * r); this.gh = Math.round((big ? 2.875 : 2.500) * r); this.body.style.setProperty("--rh", `${this.rh}px`); this.body.style.setProperty("--gh", `${this.gh}px`);
     /* colonnes retirées une à une quand la place manque */
     const MIN = { title: 13, wave: 8.500, genre: 8.500, bpm: 3.750, cam: 3.500, energy: 5, mood: 6.500, rating: 5.500, q: 4.750, dur: 3.750, dest: 8, added: 6 }, w = w0 / r - 6;
     let cols = [...this.want]; const need = () => cols.reduce((a, c) => a + MIN[c] + 0.875, 0);
@@ -163,7 +164,17 @@ export class TrackList {
   /* ---------------------------------------------------------------- lignes de morceau */
   at(e) { return +e.target.closest?.(".t-row")?.dataset.uid || 0; }
   ids(u) { return this.sel.has(u) ? [...this.sel] : [u]; }
+  /* Au doigt. Un toucher choisit, sur la pochette il écoute, deux touchers écoutent. Le doigt posé un instant soulève le morceau :
+     relâché sur place, c'est le menu ; déplacé, il part vers un dossier ou une platine. */
+  finger(e) {
+    const u = this.at(e); if (!u || e.target.closest("button, input, a, .stars")) return; const x = e.clientX, y = e.clientY, art = e.target.closest(".c-cover"), el = e.target.closest(".t-row"); let up = false;
+    const off = () => { clearTimeout(hold); removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", off); el.classList.remove("held"); this.lifted = false; };
+    const move = (ev) => { if (Math.hypot(ev.clientX - x, ev.clientY - y) < 10) return; off(); if (up && this.drag?.on()) { this.lifted = true; addEventListener("pointerup", () => { this.lifted = false; }, { once: true }); this.grab(ev, u); } };
+    const end = (ev) => { off(); if (up) { if (!this.sel.has(u)) this.select([u], u); this.heldAt = performance.now(); return this.menu(ev); } if (this.multi) { this.click(u, { ctrlKey: true }); if (!this.sel.size) this.multi = false; return; } if (art) return P.uid === u && !this.onplay ? toggle() : this.play(u); this.twice(u, ev, 26); this.select([u], u); };
+    const hold = setTimeout(() => { up = this.lifted = true; el.classList.add("held"); navigator.vibrate?.(12); }, 380); addEventListener("pointermove", move); addEventListener("pointerup", end); addEventListener("pointercancel", off);
+  }
   down(e) {
+    if (e.pointerType === "touch") return this.finger(e);
     const u = this.at(e); if (!u) return; const art = this.drag?.on() && !e.button && e.target.closest(".c-cover"); if (e.target.closest("button, input, a, .stars") && !art) return;
     if (e.button === 2) { if (!this.sel.has(u)) this.select([u], u); return; } if (e.button) return;
     const plain = !e.shiftKey && !e.ctrlKey && !e.metaKey, many = this.sel.size > 1 && this.sel.has(u) && plain && this.drag?.on(); if (plain && !art) this.twice(u, e);
@@ -171,10 +182,10 @@ export class TrackList {
   }
   /* Double-clic : le premier clic ouvre le panneau, donc la liste a pu bouger sous la souris (ou le panneau passer dessous).
      On retient la ligne du premier clic ; ce qui se trouve sous le deuxième ne compte pas. */
-  twice(u, e) {
+  twice(u, e, near = 8) {
     this.forget?.(); const x = e.clientX, y = e.clientY, t = e.timeStamp, eat = (c) => { c.stopPropagation(); c.preventDefault(); };
     const again = (ev) => {
-      this.forget(); if (ev.button || ev.timeStamp - t > 450 || Math.hypot(ev.clientX - x, ev.clientY - y) > 8) return;
+      this.forget(); if (ev.button || ev.timeStamp - t > 450 || Math.hypot(ev.clientX - x, ev.clientY - y) > near) return;
       eat(ev); addEventListener("click", eat, { capture: true, once: true }); setTimeout(() => removeEventListener("click", eat, true), 500); this.play(u);
     };
     const id = setTimeout(() => this.forget?.(), 700); this.forget = () => { clearTimeout(id); removeEventListener("pointerdown", again, true); this.forget = null; };
@@ -256,9 +267,9 @@ export class TrackList {
       y = ev.clientY; if (!g) { if (Math.hypot(ev.clientX - x0, y - y0) < 7) return; if (!this.sel.has(u)) this.select([u], u); const ids = [...this.sel]; g = h("div.drag-g", h("span.drag-c", ids.slice(0, 3).map((x, i) => h("i", { style: { "--i": i } }, cover(track(x), 2.750)))), h("b", ids.length > 1 ? plural(ids.length, "morceau", "morceaux") : track(u)?.title || "")); document.body.append(g); document.documentElement.classList.add("dragging"); roll(); }
       g.style.transform = `translate(${ev.clientX + 14}px, ${ev.clientY + 6}px)`; light(document.elementFromPoint(ev.clientX, ev.clientY)?.closest("[data-drop]") || null);
     };
-    const stop = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("keydown", esc, true); cancelAnimationFrame(id); document.documentElement.classList.remove("dragging"); }, esc = (ev) => { if (ev.key === "Escape" && g) { ev.stopPropagation(); light(null); stop(); g.remove(); } };
+    const stop = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", lost); removeEventListener("keydown", esc, true); cancelAnimationFrame(id); document.documentElement.classList.remove("dragging"); }, lost = () => { light(null); stop(); g?.remove(); }, esc = (ev) => { if (ev.key === "Escape" && g) { ev.stopPropagation(); lost(); } };
     const up = () => { stop(); if (!g) { if (one) this.select([u], u); return; } const t = over; light(null); const eat = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; addEventListener("click", eat, true); setTimeout(() => removeEventListener("click", eat, true), 0); if (t) { g.remove(); this.drag.drop([...this.sel], t.dataset.drop, t); } else if (animated()) g.animate([{ opacity: 1 }, { opacity: 0, transform: `translate(${x0}px, ${y0}px) scale(.6)` }], { duration: 220, easing: "ease-in" }).finished.finally(() => g.remove()); else g.remove(); };
-    addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("keydown", esc, true);
+    addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", lost); addEventListener("keydown", esc, true);
   }
   key(e) {
     const ids = this.flat?.map((r) => r.u) || []; if (!ids.length) return;
@@ -270,7 +281,7 @@ export class TrackList {
   }
   reveal(u, center) { const r = this.flat?.find((x) => x.u === u); if (!r) return; const v = this.view; if (center) v.scrollTop = r.y - v.clientHeight / 2; else if (r.y < v.scrollTop) v.scrollTop = r.y - this.gh; else if (r.y + r.h > v.scrollTop + v.clientHeight) v.scrollTop = r.y + r.h - v.clientHeight; }
   play(u) { if (this.onplay) return this.onplay(u); const t = track(u); if (usable(t)) play(u, { queue: this.flat.map((r) => r.u).filter((x) => usable(track(x))) }); }
-  menu(e) { const a = e.getBoundingClientRect ? e : { getBoundingClientRect: () => ({ left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY, width: 0, height: 0 }) }; trackMenu(a, [...this.sel], { extra: this.extra?.([...this.sel]) }); }
+  menu(e) { const a = e.getBoundingClientRect ? e : { getBoundingClientRect: () => ({ left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY, width: 0, height: 0 }) }; trackMenu(a, [...this.sel], { extra: [...(touchy() ? [{ label: this.multi ? "Ne plus en choisir plusieurs" : "En choisir plusieurs", icon: "check", onclick: () => { this.multi = !this.multi; if (this.multi) toast("Touche chaque morceau à ajouter ou à retirer.", "info"); } }, { sep: 1 }] : []), ...(this.extra?.([...this.sel]) || [])] }); }
   rowEl(u) { return this.pool.get(u)?.el; }
   destroy() { this.off.forEach((f) => f()); }
 }

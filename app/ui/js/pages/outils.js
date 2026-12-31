@@ -9,6 +9,7 @@ import { manque } from "./manque.js";
 import { ambiances } from "./ambiances.js";
 import { tonalites } from "./tonalites.js";
 import * as oublies from "./oublies.js";
+import * as ear from "./oreille.js";
 import * as listes from "./listes.js";
 import * as copie from "./sauvegarde.js";
 import * as bulbs from "../ampoules.js";
@@ -32,7 +33,7 @@ export const lister = () => null;
 export function show(arg) { view = arg?.view && VIEWS[arg.view] ? arg.view : ""; render(); }
 /* Vidéos lâchées sur cette page : conversion directe. */
 export function dropped(paths) { if (view === "listes" && paths.length === 1 && listes.dropped(paths[0])) { act(async () => { const r = await api("list.import", { path: paths[0] }); listes.listes(head, els.body, r.id); })(); return true; } if (!paths.length || !paths.every((p) => VIDEO.test(p))) return false; act(() => api("videos", { paths }))(); return true; }
-function go(v) { if (view === "oublies" && v !== view) oublies.leave(els.body); view = v; transition(() => render(), v ? "swap" : "back", () => els.body); }
+function go(v) { if (view === "oublies" && v !== view) oublies.leave(els.body); if (view === "oreille" && v !== view) ear.leave(); view = v; transition(() => render(), v ? "swap" : "back", () => els.body); }
 const render = () => (view ? VIEWS[view]() : home());
 const head = (title, sub, ...right) => fill(els.title, h("div.b-title", view && h("button.ico", { "aria-label": "Retour aux outils", onclick: () => go("") }, icon("left")), h("div", h("h1", title), h("p.dim", sub)), h("span.grow"), ...right));
 
@@ -47,6 +48,7 @@ function home(soft) {
       ["image", "Pochettes maison", bare ? `${plural(bare, "morceau n’a", "morceaux n’ont")} pas de pochette : je leur en dessine une.` : "Tous tes morceaux ont une pochette.", () => make(without().map((t) => t.uid)), need || (!bare && "Tous tes morceaux ont déjà une pochette.")],
     ]],
     ["Explorer ta musique", [
+      ["ear", "Entraîne ton oreille", "Cale deux morceaux sans SYNC, retrouve un tempo : un score, et tes progrès.", () => go("oreille"), need],
       ["listin", "Importer une playlist", "Un lien Deezer, une liste ou un fichier : ce que tu as, ce qui te manque.", () => go("listes")],
       ["sleep", "Jamais écoutés", nap ? `${plural(nap, "morceau dort", "morceaux dorment")} dans ta bibliothèque.` : "Tout a été écouté au moins une fois.", () => go("oublies"), need],
       ["cloud", "Voix et ambiance", unheard ? `${plural(unheard, "morceau", "morceaux")} où je n’ai pas encore cherché la voix.` : "Joyeux, sombre, agressif ou planant, chanté ou non : pioche selon l’envie.", () => go("ambiances"), need],
@@ -236,5 +238,5 @@ const line = (e) => { if (!logBox?.isConnected) return; const near = els.body.sc
 const row = (e) => h("p" + (/^⚠|erreur/i.test(e.m || "") ? ".warnc" : ""), h("span.mono.dim", new Date(e.t * 1000).toLocaleTimeString("fr-BE")), h("span", e.m || ""));
 function journal() { head("Journal", "Ce que MusicSorter a fait depuis l’ouverture.", h("button.btn.small", { onclick: act(() => api("open", { folder: "data" })) }, icon("folder"), "Dossier des réglages"), h("button.btn.small", { onclick: act(async () => { await navigator.clipboard.writeText(S.logs.map((e) => e.m).join("\n")); toast("Journal copié", "ok"); }) }, icon("list"), "Copier")); logBox = h("div.log", S.logs.length ? S.logs.map(row) : h("p.dim", "Rien à signaler.")); fill(els.body, logBox); els.body.scrollTop = 1e9; }
 
-const VIEWS = { doublons, packs, longues, tonalites: () => tonalites({ head, body: els.body, open: () => view === "tonalites" && S.page === "outils", live: (f) => { live = f; }, working }), bords: edges, manque: () => manque(head, els.body), ambiances: (soft) => ambiances(head, els.body, soft), inverses, restyle, noms, stats, historique, synchro, journal, oublies: () => oublies.oublies(head, els.body), listes: () => listes.listes(head, els.body), sauvegarde: () => copie.sauvegarde(head, els.body) };
+const VIEWS = { doublons, packs, longues, tonalites: () => tonalites({ head, body: els.body, open: () => view === "tonalites" && S.page === "outils", live: (f) => { live = f; }, working }), bords: edges, manque: () => manque(head, els.body), ambiances: (soft) => ambiances(head, els.body, soft), inverses, restyle, noms, stats, historique, synchro, journal, oublies: () => oublies.oublies(head, els.body), oreille: () => ear.oreille(head, els.body), listes: () => listes.listes(head, els.body), sauvegarde: () => copie.sauvegarde(head, els.body) };
 export { $, $$, clamp, byStyle, styleTag, track, toggle, animated };

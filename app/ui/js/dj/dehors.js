@@ -16,7 +16,8 @@ function dock() {
   const box = $("#djdock"); if (!box) return; if (!box.firstChild) { for (const k of IDS) { const v = (V[k] = { art: h("span.dj-art"), t: h("b"), a: h("small"), l: h("span.mono") }); v.el = h("div.dd", h("b.dj-n", String(T.no(k))), v.art, h("div.names", v.t, v.a), v.l); } cross = fader({ label: "Crossfader", axis: "x", reset: 0.5, get: () => T.desk.cross, set: (x) => T.cross(x) }); fill(box, V.a.el, cross, V.b.el, h("button.btn.small", { onclick: () => bus.emit("goto", { page: "platines" }) }, icon("decks"), "Platines")); }
   for (const k of IDS) { const d = decks[k], v = V[k], sig = `${d.uid}|${d.title}`; if (v.sig !== sig) { v.sig = sig; fill(v.art, d.uid ? cover(track(d.uid), 3) : icon("disc")); v.t.textContent = d.title || "Vide"; v.a.textContent = d.artist; } const s = d.uid ? "−" + time(Math.max(0, d.dur - d.now())) : ""; if (v.l.textContent !== s) v.l.textContent = s; v.el.classList.toggle("off", !d.playing); } cross.sync();
 }
-function live() { const on = T.anyLive(), show = on && S.page !== "platines"; html.classList.toggle("dj-live", show); if (on && !was && player.P.kind) player.close(); if (on !== was) { was = on; bus.emit("djlive", on); } if (show) { dock(); clearTimeout(at); at = setTimeout(live, 500); } }
+let apart = false; bus.on("detached", (on) => { apart = on; live(); });
+function live() { const on = T.anyLive(), show = on && (S.page !== "platines" || apart); html.classList.toggle("dj-live", show); if (on && !was && player.P.kind) player.close(); if (on !== was) { was = on; bus.emit("djlive", on); } if (show) { dock(); clearTimeout(at); at = setTimeout(live, 500); } }
 bus.on("dj", ({ what }) => { if (what === "state" || what === "load" || what === "end") live(); }); bus.on("djknob", ({ k }) => { if (k === "cross" && html.classList.contains("dj-live")) dock(); }); bus.on("page", live);
 
 /* ------------------------------------------------------------------ le clavier, sur la page des platines */
@@ -35,6 +36,6 @@ export function keyUp(e) { if (e.key.toLowerCase() === "c" && held) { T.cueKey(h
 /* Le pad `i` d'une platine, selon son mode : la même chose pour la souris, le clavier et le contrôleur. */
 export function pad(k, i, on, alt = false, m = decks[k].mode) {
   const d = decks[k]; if (m === "effets" || m === "effets2") { if (on) down.add(`${k}|${i}`); return T.press(k, m, i, on); } if (!on) return; if (m === "sons") return T.sound(i); if (!d.uid) return;
-  if (m === "reperes") alt ? T.dropPad(k, i) : T.cuePad(k, i); else if (m === "boucles") T.loopSize(k, [0.25, 0.5, 1, 2, 4, 8, 16, 32][i]); else if (m === "sauts") { if (alt && i > 5) { d.jump = i === 6 ? 1 : 16; page.mode(k, m); } else T.jump(k, [-1, 1, -2, 2, -4, 4, -8, 8][i] * d.jump); }
+  if (m === "reperes") alt ? T.dropPad(k, i) : T.cuePad(k, i); else if (m === "boucles") T.loopSize(k, [0.25, 0.5, 1, 2, 4, 8, 16, 32][i]); else if (m === "sauts") { if (alt && i > 5) T.setJump(k, i === 6 ? 1 : 16); else T.jump(k, [-1, 1, -2, 2, -4, 4, -8, 8][i] * d.jump); }
   else if (m === "pistes") { if (!d.stems?.length) return i === 0 && T.part(k, 0); i < 4 ? i < d.stems.length && T.part(k, i, alt) : i - 4 < d.stems.length && T.part(k, i - 4, true); } else if (m === "tons") T.shift(k, alt ? (i === 6 ? d.semis - 1 : i === 7 ? d.semis + 1 : -[4, 5, 6, 7, 0, 1, 2, 3][i]) : [4, 5, 6, 7, 0, 1, 2, 3][i]);
 }

@@ -73,7 +73,8 @@ Double-clique un morceau : il joue en bas, avec sa forme d'onde en trois couleur
   16 temps, et un pad par repère (A à H). Un pad vide pose un repère à cet endroit.
 - À droite de l'onde, les **pistes séparées** : coupe la voix, la batterie, la basse ou la mélodie en direct (touches V, B, N
   et virgule), clic droit pour n'en écouter qu'une.
-- La couleur des voyants, le fond noir ou clair et les animations se choisissent dans Réglages › Apparence.
+- Réglages › Apparence : six ambiances sombres et une claire, la couleur des voyants, **ta photo en fond** (une copie est gardée avec les réglages, l'original
+  n'est pas touché), la taille, les animations et le **mode tactile**. Au doigt : un toucher choisit, deux écoutent, le doigt posé ouvre le menu.
 
 ### Les deux platines
 
@@ -87,6 +88,7 @@ dans la liste que ce qui s'enchaîne bien.
 - **Son** : la sortie des enceintes et celle du **casque**. Trois façons : la prise casque d'une table (voies 3 et 4), une autre sortie du PC, ou un
   câble en Y (enceintes à gauche, casque à droite, en mono). Le bouton casque de chaque voie dit ce que tu préécoutes.
 - Les platines continuent quand tu changes de page : elles restent en bas de l'écran.
+- **Deuxième écran** : le bouton à côté des réglages met les platines dans leur propre fenêtre. La bibliothèque, le son et le contrôleur restent reliés.
 
 | Touche (page Platines) | Effet |
 | --- | --- |
@@ -108,6 +110,15 @@ Branche-le en USB et ferme rekordbox : un contrôleur ne parle qu'à un logiciel
 - **Pas de son dans le casque de la table ?** Windows la traite parfois comme une sortie simple. Page Platines › Son › « Ouvrir le panneau
   Son » : clic droit sur la table, Configurer les haut-parleurs, Quadriphonique.
 - Table débranchée en plein mix : la musique passe par le PC, et y retourne quand tu la rebranches.
+
+### Entraîne ton oreille
+
+Outils › Entraîne ton oreille. MusicSorter pioche dans ta musique et cache les chiffres et les ondes. À la fin de chaque essai, tu vois l'écart exact en
+millièmes de seconde, ton score, et tu peux comparer ton calage avec le bon.
+
+- **Cale les temps**, **Trouve le tempo**, **Comme sur des vinyles** : trois niveaux pour caler sans SYNC. Flèches gauche et droite pour retenir ou pousser,
+  haut et bas pour le tempo, Espace quand c'est calé. Le plateau et le fader de ton contrôleur marchent aussi.
+- **Quel tempo ?** : tape le rythme, donne le BPM. **Plus haut, plus bas ?** : le même passage, décalé de deux demi-tons à un quart de ton.
 
 ### Pour la fête
 

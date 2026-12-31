@@ -1,0 +1,54 @@
+/* ============================================================ les ambiances : tout change d'un coup, boîtier, voyants, ondes et lumière
+   Ce sont des fonds sombres ; le fond clair a ses propres couleurs dans app.css. Les dégradés de lumière ne bougent pas : ils ne coûtent rien. */
+[data-skin="studio"]:not([data-theme="light"]) {
+  --bg: #191b1e; --bg1: #1f2225; --bg2: #272b2f; --bg3: #343940; --bg4: #4a5059; --text: #f3f5f7; --dim: #abb3bc; --faint: #757e88; --line: rgb(255 255 255 / .085); --line2: rgb(255 255 255 / .17);
+  --key: linear-gradient(#3a4046, #2a2e33); --key-on: linear-gradient(#474e55, #343940); --well: #121416; --face: #2d3136; --face2: #1e2124; --screen: #0c0d0f; --pit: #17191c; --lcd: linear-gradient(180deg, #202327, #17191c); --lcd-on: #23272b; --cap0: #7b848e; --cap1: #505860; --cap2: #23272b; --cap3: #373d43; --w-rest: #3f454c; --shadow: 0 .75rem 2rem rgb(0 0 0 / .5);
+}
+[data-skin="nuit"]:not([data-theme="light"]) {
+  --bg: #030817; --bg1: #071022; --bg2: #0d1a33; --bg3: #162847; --bg4: #28416b; --text: #eef4ff; --dim: #94a7c9; --faint: #5b6f95; --line: rgb(150 190 255 / .1); --line2: rgb(150 190 255 / .2);
+  --key: linear-gradient(#1a2c4c, #0f1c34); --key-on: linear-gradient(#24395f, #162745); --edge: inset 0 0 0 var(--px) rgb(160 200 255 / .15), inset 0 var(--px) 0 rgb(190 215 255 / .13); --well: #020611; --face: #11203b; --face2: #060d1c; --screen: #01040c; --pit: #060d1b; --lcd: linear-gradient(180deg, #0b1730, #060d1d); --lcd-on: #0e1c39; --cap0: #54698f; --cap1: #2a3f63; --cap2: #0f1b32; --cap3: #1f3150;
+  --w-lo: #2a6bff; --w-mid: #35c4ff; --w-hi: #f2fbff; --w-rest: #1d2f50; --green: #37e6a1;
+  --glow: radial-gradient(70rem 34rem at 78% -12rem, rgb(60 120 255 / .17), transparent 70%), radial-gradient(46rem 26rem at 0 110%, rgb(40 200 255 / .08), transparent 70%);
+}
+[data-skin="neon"]:not([data-theme="light"]) {
+  --bg: #06020f; --bg1: #0c0619; --bg2: #150c2a; --bg3: #22143f; --bg4: #392562; --text: #f8f2ff; --dim: #ab9bd3; --faint: #6f5e9b; --line: rgb(196 150 255 / .12); --line2: rgb(196 150 255 / .24);
+  --key: linear-gradient(#2a184c, #180d2f); --key-on: linear-gradient(#392264, #241440); --edge: inset 0 0 0 var(--px) rgb(206 160 255 / .2), inset 0 var(--px) 0 rgb(230 190 255 / .16); --well: #04010b; --face: #1c1036; --face2: #0a0517; --screen: #030109; --pit: #0a0516; --lcd: linear-gradient(180deg, #130a27, #090414); --lcd-on: #190d33; --cap0: #6a4f9e; --cap1: #3b2568; --cap2: #170c2e; --cap3: #2a1950;
+  --w-lo: #6f33ff; --w-mid: #ff35b8; --w-hi: #b9fbff; --w-rest: #2c1c4e; --green: #2ef5a8; --amber: #ffb52e; --red: #ff3d6e; --voice: #7df3ff;
+  --glow: radial-gradient(60rem 30rem at 92% -10rem, rgb(255 43 214 / .19), transparent 70%), radial-gradient(56rem 30rem at -6rem 108%, rgb(34 224 255 / .15), transparent 70%);
+}
+[data-skin="vinyle"]:not([data-theme="light"]) {
+  --bg: #0e0a07; --bg1: #15100b; --bg2: #1f1812; --bg3: #2e241a; --bg4: #483929; --text: #f9eedd; --dim: #bba88f; --faint: #7f6e59; --line: rgb(255 222 176 / .1); --line2: rgb(255 222 176 / .2);
+  --key: linear-gradient(#372b20, #211912); --key-on: linear-gradient(#47382a, #2e241a); --edge: inset 0 0 0 var(--px) rgb(255 226 184 / .15), inset 0 var(--px) 0 rgb(255 236 206 / .13); --well: #090604; --face: #291f16; --face2: #120d09; --screen: #080503; --pit: #100b07; --lcd: linear-gradient(180deg, #1b140e, #0f0a07); --lcd-on: #221910; --cap0: #8b7458; --cap1: #55432f; --cap2: #1d150e; --cap3: #3a2d1f;
+  --w-lo: #c0452c; --w-mid: #f0a24a; --w-hi: #fff4df; --w-rest: #3d3022; --green: #a9d14e; --amber: #ffb54d; --red: #ea533c; --good: #a9d14e;
+  --glow: radial-gradient(56rem 30rem at 100% -8rem, rgb(255 170 80 / .1), transparent 70%), repeating-radial-gradient(circle at 104% -6%, transparent 0 .3125rem, rgb(255 226 184 / .028) .3125rem .375rem);
+}
+[data-skin="rouge"]:not([data-theme="light"]) {
+  --bg: #080102; --bg1: #110405; --bg2: #1c090a; --bg3: #2d1112; --bg4: #4b2021; --text: #fff0ee; --dim: #c9a09d; --faint: #875d5a; --line: rgb(255 160 150 / .11); --line2: rgb(255 160 150 / .21);
+  --key: linear-gradient(#341516, #1e0b0c); --key-on: linear-gradient(#461d1e, #2d1112); --edge: inset 0 0 0 var(--px) rgb(255 170 160 / .16), inset 0 var(--px) 0 rgb(255 200 190 / .12); --well: #050001; --face: #240d0e; --face2: #0d0304; --screen: #040001; --pit: #0c0304; --lcd: linear-gradient(180deg, #180708, #0c0304); --lcd-on: #200a0b; --cap0: #86494a; --cap1: #4c2425; --cap2: #1a0809; --cap3: #351718;
+  --w-lo: #b3121f; --w-mid: #ff5236; --w-hi: #ffe9e2; --w-rest: #3a1718; --green: #46e08a; --amber: #ffa62b;
+  --glow: radial-gradient(74rem 30rem at 50% -14rem, rgb(255 24 24 / .24), transparent 72%), radial-gradient(40rem 22rem at 0 112%, rgb(255 60 20 / .1), transparent 70%);
+}
+/* la lumière de la salle, derrière tout le reste */
+:root:not([data-theme="light"], [data-photo]) body { background: var(--glow) fixed, var(--bg); } :root:not([data-theme="light"], [data-photo]):not([data-skin="cabine"], [data-skin="studio"]) #nav { background: transparent; }
+
+/* ------------------------------------------------------------ ta photo en fond */
+#fond { position: fixed; inset: 0; z-index: -1; background: var(--bg) center / cover no-repeat; opacity: 0; transition: opacity .5s; pointer-events: none; } #fond.on { opacity: 1; } #fond::after { content: ""; position: absolute; inset: 0; background: var(--bg); opacity: var(--voile, .6); }
+[data-photo] body { background: transparent; } [data-photo] { --glow: none; background: var(--bg); }
+[data-photo] #nav { background: color-mix(in oklab, var(--bg) 42%, transparent); } [data-photo] :is(#side, .dj-bot) { background: color-mix(in oklab, var(--bg1) 72%, transparent); }
+[data-photo] :is(.t-head, .g-head, .leaving) { background: color-mix(in oklab, var(--bg) 86%, transparent); }
+
+/* ------------------------------------------------------------ les vignettes de choix (Réglages › Apparence) */
+.skins { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .625rem; padding: .25rem 0 .5rem; }
+.skin { position: relative; display: grid; gap: .5rem; padding: .375rem .375rem .5625rem; border-radius: var(--r2); text-align: left; color: var(--dim); box-shadow: inset 0 0 0 var(--px) var(--line); transition: box-shadow .14s, color .14s, transform .14s var(--ease); } .skin:hover { color: var(--text); box-shadow: inset 0 0 0 var(--px) var(--line2); transform: translateY(-.0625rem); } .skin[aria-pressed="true"] { color: var(--text); box-shadow: inset 0 0 0 max(1.5px, .0938rem) var(--accent); }
+.skin b { padding: 0 .25rem; font: 620 .9063rem/1 Saira; } .skin-p { position: relative; display: grid; grid-template-columns: 1.125rem 1fr; height: 4.75rem; border-radius: .1875rem; overflow: hidden; background: var(--sb); box-shadow: inset 0 0 0 var(--px) rgb(255 255 255 / .1); } .skin-p > i { background: var(--sf); } .skin-p > i::after { content: ""; display: block; width: .4375rem; height: .4375rem; margin: .375rem auto; border-radius: 50%; background: var(--sa); box-shadow: 0 .75rem 0 -.0625rem var(--sk), 0 1.5rem 0 -.0625rem var(--sk); }
+.skin-p > span { display: grid; align-content: space-between; padding: .4375rem .5rem; } .skin-p u { height: .5rem; width: 58%; border-radius: .0625rem; background: var(--st); opacity: .9; text-decoration: none; } .skin-p s { display: flex; align-items: center; gap: .0938rem; height: 1.375rem; text-decoration: none; } .skin-p s i { flex: 1; border-radius: .0625rem; background: linear-gradient(var(--c1) 0 24%, var(--c2) 0 38%, var(--c3) 0 62%, var(--c2) 0 76%, var(--c1) 0); } .skin-p em { justify-self: end; width: 1.875rem; height: .625rem; border-radius: .125rem; background: var(--sa); }
+.ph-r { display: flex; align-items: center; gap: .75rem; } .ph-v { flex: none; width: 5.5rem; height: 3.125rem; border-radius: .1875rem; background: var(--well) center / cover; box-shadow: inset 0 0 0 var(--px) var(--line2); display: grid; place-items: center; color: var(--faint); }
+
+/* ============================================================ mode tactile : tout s'agrandit un peu, et rien ne se cache au survol */
+:root[data-touch] { font-size: calc(max(16px, .625vw) * var(--ui) * 1.09); }
+[data-touch] .ico { width: 2.625rem; height: 2.625rem; } [data-touch] .ico.small { width: 2.375rem; height: 2.375rem; } [data-touch] :is(.btn.small, .filter, .select, .field) { min-height: 2.5rem; } [data-touch] .c-ok { width: 2.25rem; height: 2.25rem; } [data-touch] .link.small { padding-block: .375rem; } [data-touch] .btn { min-height: 2.75rem; } [data-touch] .seg button { min-height: 2.25rem; padding-inline: .875rem; }
+[data-touch] .menu-item { min-height: 2.875rem; } [data-touch] .menu { min-width: 17rem; } [data-touch] .nav-b { padding-block: .75rem; } [data-touch] .switch { transform: scale(1.18); transform-origin: right center; margin-left: .5rem; } [data-touch] input[type="range"] { height: 2.5rem; }
+[data-touch] .more { visibility: visible; width: 2.5rem; height: 2.5rem; margin: -.375rem; } [data-touch] .c-cover { width: 2.75rem; height: 2.75rem; } [data-touch] .c-cover::after { visibility: visible; background-color: rgb(0 0 0 / .28); background-size: 1.375rem; } [data-touch] .stars { transform: scale(1.12); transform-origin: left center; }
+[data-touch] .t-row:hover:not([aria-selected="true"]) { background: transparent; } .t-row.held { background: color-mix(in oklab, var(--accent) 34%, var(--bg)) !important; transform: scale(1.006); transition: transform .12s; } [data-touch] .t-row { -webkit-touch-callout: none; }
+[data-touch] .dj-b, [data-touch] .dj-sync { height: 2.125rem; min-width: 2.5rem; } [data-touch] .dj-tabs button { height: 2rem; padding: 0 .5rem; } [data-touch] .dj-pads { grid-auto-rows: 3.125rem; } [data-touch] .fh { height: 2.125rem; } [data-touch] .fh .fd-c { width: 1.75rem; left: calc(var(--v) * (100% - 1.75rem)); } [data-touch] .kn-r { width: 2.5rem; height: 2.5rem; } [data-touch] .kn-d { width: 1.875rem; height: 1.875rem; } [data-touch] .kn { width: 3.125rem; }
+[data-touch] ::-webkit-scrollbar { width: .375rem; height: .375rem; } [data-touch] ::-webkit-scrollbar-thumb { border-width: 0; }

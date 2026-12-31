@@ -48,6 +48,7 @@ class Deck extends AudioWorkletProcessor {
       case "seek": this.jump(a * this.rate, b); break;
       case "hot": this.scrub = false; if (this.halt) this.rest(); this.jump(a * this.rate, this.q); if (!this.playing) this.play(); this.peek = false; break;
       case "beats": this.leap(a); break;
+      case "slide": if (this.playing) { this.pos += a * this.rate; if (this.loop && (this.pos >= this.out || this.pos < this.in)) { const t = this.turns; this.fold(); this.turns = t; } this.splice(this.pos, 0.004); } break;      /* décaler d'un rien (en secondes), sans se soucier du retard de l'écran */
       case "tempo": this.goal = clamp(a, 0.02, 4); if (b) this.tempo = this.goal; break;
       case "lock": this.lock = !!a; break;
       case "semis": this.semis = clamp(a, -12, 12); break;

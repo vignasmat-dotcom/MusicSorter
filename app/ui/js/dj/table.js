@@ -14,20 +14,22 @@ class Side {
   constructor(id) { this.id = id; Object.assign(this, P0, { uid: 0, title: "", artist: "", dur: 0, bpm: 0, cam: "", grid: null, cues: [], wave: null, color: "var(--accent)", gain: 1, job: 0, loading: "", pfl: false, range: memo.get("dj", {}).range?.[id] || 0.06, tempo: 1, slider: 0.5, lock: true, quant: true, mode: "reperes", jump: 1, semis: 0, parts: [], cut: [], level: 0, meter: 0, slip: false }); this.rest(); }
   rest() { Object.assign(this, { pos: 0, v: 0, f: 0, playing: false, peek: false, loop: false, sync: this.sync || false, lead: false, touch: false, held: false, rolling: false, in: 0, out: 0, cue: 0, gap: NaN, got: 0 }); }
   /* La position qu'on entend à l'instant : la dernière connue, prolongée. */
-  now(t = heardAt()) { const p = this.v && ctx ? this.pos + this.v * clamp(t - this.f, -0.2, 0.3) : this.pos; return this.loop && this.v > 0 && p >= this.out && this.pos < this.out ? p - (this.out - this.in) : p; }
+  now(t = heardAt()) { const p = this.v && (ctx || away) ? this.pos + this.v * clamp(t - this.f, -0.2, 0.3) : this.pos; return this.loop && this.v > 0 && p >= this.out && this.pos < this.out ? p - (this.out - this.in) : p; }
   get beatLen() { return this.grid ? 60 / this.grid.bpm : 0.5; }
   get live() { return this.grid ? this.grid.bpm * this.tempo : 0; }
 }
 export const decks = { a: new Side("a"), b: new Side("b") };
 export const desk = { cross: 0.5, master: memo.get("dj", {}).master ?? 0.9, phones: 0.8, mix: 0.5, smart: false, colors: false, preset: 0, curve: memo.get("dj", {}).curve || "plein", fx: { kind: "echo", beats: 1, level: 0.5, on: false, a: true, b: true }, vu: [0, 0], limit: 1, on: false, four: false, cueOut: "", played: [], rec: null };
-const keep = (k) => memo.set("dj", { ...memo.get("dj", {}), ...k });
+export const prefs = () => memo.get("dj", {}); export const keep = (k) => memo.set("dj", { ...prefs(), ...k });
 const say = (id, what = "") => bus.emit("dj", { id, what });
 
 /* ------------------------------------------------------------------ allumer */
 let ctx = null, N = {}, starting = null;
 export const context = () => ctx;
+/* La fenêtre détachée (miroir.js) montre ces mêmes platines sans faire de son : son horloge remplace celle du fil audio. */
+let away = null; export const follow = (clock) => { away = clock; }; export const clock = () => heardAt(); export const hooks = { at: null };
 /* L'instant qui sort des enceintes en ce moment, en secondes du fil audio. */
-function heardAt() { if (!ctx) return 0; const s = ctx.getOutputTimestamp?.(); return s?.performanceTime ? s.contextTime + (performance.now() - s.performanceTime) / 1000 : ctx.currentTime; }
+function heardAt() { if (away) return away(); if (!ctx) return 0; const s = ctx.getOutputTimestamp?.(); return s?.performanceTime ? s.contextTime + (performance.now() - s.performanceTime) / 1000 : ctx.currentTime; }
 export function power() { return (starting ||= start().catch((e) => { starting = null; throw e; })); }
 export const awake = () => ctx?.state === "running";
 export const wake = () => ctx && ctx.state !== "running" && ctx.resume().catch(() => {});
@@ -107,10 +109,16 @@ function fed(id, m) {
 function heard(id, m) {
   const d = decks[id];
   if (m[0] === "at") {
-    const [, f, pos, v, k, pl, pr, a, b, cue, tempo, gap, got] = m, was = `${d.playing}${d.loop}${d.sync}${d.lead}${d.peek}${d.touch}${d.held}`; Object.assign(d, { f: f / ctx.sampleRate, pos, v, playing: !!(k & 1), peek: !!(k & 2), loop: !!(k & 4), sync: !!(k & 8), lead: !!(k & 16), touch: !!(k & 32), held: !!(k & 64), rolling: !!(k & 128), in: a, out: b, cue, tempo, gap, got }); d.level = Math.max(pl, pr);
+    const [, f, pos, v, k, pl, pr, a, b, cue, tempo, gap, got] = m, was = `${d.playing}${d.loop}${d.sync}${d.lead}${d.peek}${d.touch}${d.held}`; Object.assign(d, { f: f / ctx.sampleRate, pos, v, playing: !!(k & 1), peek: !!(k & 2), loop: !!(k & 4), sync: !!(k & 8), lead: !!(k & 16), touch: !!(k & 32), held: !!(k & 64), rolling: !!(k & 128), in: a, out: b, cue, tempo, gap, got }); d.level = Math.max(pl, pr); hooks.at?.(id);
     if (was !== `${d.playing}${d.loop}${d.sync}${d.lead}${d.peek}${d.touch}${d.held}`) say(id, "state");
   } else if (m[0] === "loaded") { if (m[1] === d.job) { order(id, "tempo", d.tempo = speedOf(d), true); order(id, "lock", d.lock); order(id, "quant", d.quant); if (d.want) { d.want = false; order(id, "play"); } } } else if (m[0] === "end") { say(id, "end"); bus.emit("djend", id); }
 }
+/* Le mode des pads, la longueur des sauts et des boucles : choisis à la souris, au clavier ou sur le contrôleur. */
+export const setMode = (id, m) => { decks[id].mode = m; bus.emit("djmode", id); }; export const setJump = (id, n) => { decks[id].jump = n; bus.emit("djmode", id); }; export const setSize = (id, n) => { decks[id].size = n; say(id, "loop"); };
+/* Le premier temps de la mesure est ici : la grille se recale (le tempo ne change pas). */
+export const regrid = act(async (id) => { const d = decks[id], uid = d.uid, r = await api("grid", { uid, pos: d.now() }); if (d.uid !== uid) return; d.grid = r.grid; order(id, "grid", d.grid); say(id, "grid"); toast("Grille recalée", "ok"); });
+/* Le navigateur cache le nom des sorties tant qu'on n'a pas dit oui : on demande, et on referme aussitôt (rien n'est écouté). */
+export async function names() { try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach((t) => t.stop()); return true; } catch { toast("Choisis alors ta sortie dans les réglages de son de Windows.", "info"); return false; } }
 /* Entend-on cette platine dans les enceintes ? */
 export const loud = (id) => decks[id].playing && N[id] ? N[id].fader.gain.value * N[id].cross.gain.value > 0.04 : false;
 /* La platine qu'on entend le plus : c'est elle que suivent les lumières et le mode soirée. */

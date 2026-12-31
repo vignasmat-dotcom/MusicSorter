@@ -20,7 +20,7 @@ from dataclasses import asdict, fields
 from pathlib import Path
 
 from core import ambiance, analysis, bords, calme, covers, djtools, files, history, identity, keys, kick, learn, longues, marks, media, memo, mixer, news, oreille, pubs
-from core import quality, regles, rekordbox, reorg, samesound, smart, structure, sync, tags, tonalite, versions, voix, waves
+from core import fond, quality, regles, rekordbox, reorg, samesound, smart, structure, sync, tags, tonalite, versions, voix, waves
 from core import majour, mashup as mashups, travail
 from core.cleaner import apply_renames, needs_cleaning, plan_renames
 from core.config import (APP_DIR, APP_NAME, CUE_KINDS, DOUBTS_DIR, META_DIR, NAME_FORMATS, SORT_LEVELS, TEMPLATE_FIELDS, TEMPLATES,
@@ -237,17 +237,34 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Collection):
         self.emit("focus")
         return {}
 
-    def api_window(self, action: str) -> dict:
+    def api_window(self, action: str, bg: str = "") -> dict:
         d = self.desktop
         if action == "mini":
             return {"native": bool(d and d.toggle_mini())}
+        if action in ("platines", "platines-fin", "platines-plein"):
+            return {"native": bool(d and d.decks_window(action))}
         if action == "theme" and d:
-            d.theme(self.s.theme_mode != "light")
+            d.theme(self.s.theme_mode != "light", bg)
         if action in ("full", "normal"):
             return {"native": bool(d and d.fullscreen(action == "full"))}
         if action == "sound" and sys.platform.startswith("win"):              # le panneau « Son » de Windows, à l'onglet Lecture
             subprocess.Popen(["control.exe", "mmsys.cpl,,0"], creationflags=0x08000000)
         return {}
+
+    def api_backdrop(self, path: str = "") -> dict:
+        """Ta photo en fond. Sans `path` : on l'enlève."""
+        if path:
+            try:
+                self.s.backdrop = fond.keep(path)
+            except (OSError, ValueError) as e:
+                log_error("Photo de fond", e)
+                raise UserError("Cette image ne s'ouvre pas. Essaie avec un JPG ou un PNG.") from e
+        else:
+            fond.forget()
+            self.s.backdrop = ""
+        self.s.save()
+        self.emit("settings", settings=self.settings_json())
+        return {"id": self.s.backdrop}
 
     def api_relay(self, msg: dict) -> dict:
         """Message d'une fenêtre à l'autre (mini-lecteur <-> fenêtre principale)."""

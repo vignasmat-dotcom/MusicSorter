@@ -1,5 +1,5 @@
 /* Page « Réglages » : peu de choses, bien rangées. Tout s'applique tout de suite. */
-import { $$, h, fill, icon, api, act, bus, num, plural, base, clamp, cmpText, debounce, segmented, toggle, confirm, dialog, toast, transition, fadeTheme, choices } from "../lib.js";
+import { $$, h, fill, icon, api, act, bus, num, plural, base, clamp, cmpText, debounce, segmented, toggle, confirm, dialog, toast, transition, choices } from "../lib.js";
 import { S, everyone, library, set, styleColor, styleRank } from "../store.js";
 import { sortEditor, select, chip, labelItems, pickFolder, dragRow, styleTag } from "../parts.js";
 import { arrange } from "./biblio.js";
@@ -7,6 +7,7 @@ import { rekordbox } from "./outils.js";
 import { rulesPanel, editRule } from "../regles.js";
 import { spotifyDialog } from "../spotify.js";
 import { panel as majPanel } from "../maj.js";
+import { gallery, photoRow } from "../themes.js";
 
 let root, tab = "rangement", body, side;
 const TABS = { rangement: ["Rangement", "folder"], regles: ["Mes règles", "rule"], apparence: ["Apparence", "sun"], internet: ["Internet", "search"], reperes: ["Repères", "wave"], rekordbox: ["rekordbox", "disc"], styles: ["Styles et étiquettes", "tag"], avance: ["Avancé", "gear"], maj: ["Mises à jour", "dl"] };
@@ -38,7 +39,7 @@ const P = {
     const C = [["#1f93ff", "Bleu platine"], ["#18c7e8", "Cyan"], ["#2fe270", "Vert play"], ["#b6e82c", "Citron"], ["#ffd02e", "Jaune"], ["#ffa01a", "Ambre cue"], ["#ff7a1a", "Orange"], ["#ff4d42", "Rouge"], ["#ff5fae", "Rose"], ["#c266ff", "Violet"], ["#8b7bff", "Indigo"], ["#f1f4f7", "Blanc"]], cur = (S.settings.accent || "").toLowerCase();
     const pick = (c) => { set({ accent: c }); $$(".acc button", body).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.c === c))); }, own = h("input", { type: "color", value: cur, "aria-label": "Autre couleur", oninput: debounce(() => pick(own.value), 60) });
     const size = h("input", { type: "range", min: 80, max: 200, step: 5, value: S.settings.ui_scale, oninput: () => { lab.textContent = `${size.value} %`; size.style.setProperty("--v", (size.value - 80) / 120); }, onchange: () => set({ ui_scale: +size.value }) }), lab = h("b.mono", `${S.settings.ui_scale} %`); size.style.setProperty("--v", (S.settings.ui_scale - 80) / 120);
-    return [group("", row("Fond", "Noir profond pour la nuit, clair pour la journée.", segmented([{ v: "dark", label: "Sombre", icon: "moon" }, { v: "light", label: "Clair", icon: "sun" }], S.settings.theme_mode, (v) => fadeTheme(() => { set({ theme_mode: v }); api("window", { action: "theme" }, { quiet: true }).catch(() => {}); }), "small")), row("Couleur des voyants", "", h("div.acc", C.map(([c, n]) => h("button", { "data-c": c, "aria-pressed": String(c === cur), "aria-label": n, "data-tip": n, style: { "--c": c }, onclick: () => pick(c) })), h("label", { "data-tip": "Une autre couleur" }, icon("plus"), own))), row("Taille", "Tout reste net, même sur un écran 4K ou 8K.", h("div.row.set-size", size, lab)), sel("anim_mode", "Animations", "Légères : rien ne tourne en boucle, pour un PC un peu juste. Automatique choisit tout seul.", [["auto", "Automatique"], ["full", "Complètes"], ["lite", "Légères"], ["off", "Aucune"]]), on("mini_on_minimize", "Mini-lecteur quand je réduis la fenêtre", "Seulement pendant l’écoute."))];
+    return [group("Ambiance", h("div.set-pad", gallery()), ...photoRow(draw)), group("", row("Couleur des voyants", "", h("div.acc", C.map(([c, n]) => h("button", { "data-c": c, "aria-pressed": String(c === cur), "aria-label": n, "data-tip": n, style: { "--c": c }, onclick: () => pick(c) })), h("label", { "data-tip": "Une autre couleur" }, icon("plus"), own))), row("Taille", "Tout reste net, même sur un écran 4K ou 8K.", h("div.row.set-size", size, lab)), sel("touch_mode", "Mode tactile", "De gros boutons pour le doigt. Doigt posé sur un morceau : le menu. Automatique l’allume sur une tablette.", [["auto", "Automatique"], ["on", "Toujours"], ["off", "Jamais"]]), sel("anim_mode", "Animations", "Légères : rien ne tourne en boucle, pour un PC un peu juste. Automatique choisit tout seul.", [["auto", "Automatique"], ["full", "Complètes"], ["lite", "Légères"], ["off", "Aucune"]]), on("mini_on_minimize", "Mini-lecteur quand je réduis la fenêtre", "Seulement pendant l’écoute."))];
   },
   /* ---------------------------------------------------------------- */
   internet: () => {

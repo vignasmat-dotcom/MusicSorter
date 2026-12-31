@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -20,9 +21,9 @@ WIN = sys.platform.startswith("win")
 NO_WINDOW = {"creationflags": 0x08000000} if WIN else {}
 
 
-def _geometry() -> dict:
+def _geometry(name: str = "fenetre") -> dict:
     try:
-        g = json.loads((data_dir() / "fenetre.json").read_text(encoding="utf-8"))
+        g = json.loads((data_dir() / f"{name}.json").read_text(encoding="utf-8"))
         if int(g["w"]) >= 700 and int(g["h"]) >= 500:
             return g
     except (OSError, ValueError, KeyError, TypeError):
@@ -35,6 +36,8 @@ class Desktop:
         self.studio, self.server = studio, server
         self.window = None
         self.mini = None
+        self.decks = None                                 # les platines dans leur propre fenêtre
+        self._decks_full = False
         self.kind = "navigateur"
         self._proc: subprocess.Popen | None = None
         self.left = threading.Event()                     # on nous a demandé de fermer (mise à jour)
@@ -89,9 +92,8 @@ class Desktop:
                 log_error("pywebview", e)
                 return False
         g = _geometry()
-        dark = self.studio.s.theme_mode != "light"
         opts = {"width": int(g.get("w", 1380)), "height": int(g.get("h", 880)), "min_size": (860, 580),
-                "background_color": "#000000" if dark else "#e8ebee", "text_select": True, "maximized": bool(g.get("max"))}
+                "background_color": self.ground(), "text_select": True, "maximized": bool(g.get("max"))}
         if g.get("x") is not None and -50 < int(g["x"]) < 20000 and -50 < int(g.get("y", 0)) < 12000:
             opts.update(x=int(g["x"]), y=int(g["y"]))
         try:
@@ -117,9 +119,10 @@ class Desktop:
                 (data_dir() / "fenetre.json").write_text(json.dumps(d), encoding="utf-8")
             except Exception:
                 pass
-            if self.mini is not None:
+            for other in (self.mini, self.decks):
                 try:
-                    self.mini.destroy()
+                    if other is not None:
+                        other.destroy()
                 except Exception:
                     pass
 
@@ -350,15 +353,29 @@ class Desktop:
             except OSError:
                 pass
 
-    def theme(self, dark: bool) -> None:
+    # Le fond de chaque ambiance (mêmes valeurs que dans app/ui/js/themes.js) : la fenêtre s'ouvre déjà dans la bonne couleur
+    GROUND = {"studio": "#191b1e", "nuit": "#030817", "neon": "#06020f", "vinyle": "#0e0a07", "rouge": "#080102"}
+
+    def ground(self) -> str:
+        s = self.studio.s
+        return "#e8ebee" if s.theme_mode == "light" else self.GROUND.get(s.skin, "#000000")
+
+    def theme(self, dark: bool, bg: str = "") -> None:
         """Barre de titre assortie à l'interface (Windows 11)."""
         if not WIN or self.window is None:
             return
+        for w in (self.window, self.decks):
+            if w is not None:
+                self._bar(w, dark, bg)
+
+    def _bar(self, w, dark: bool, bg: str = "") -> None:
+        bg = bg if re.fullmatch(r"#[0-9a-fA-F]{6}", bg or "") else self.ground()
+        colour = int(bg[5:7] + bg[3:5] + bg[1:3], 16)                       # Windows range les couleurs à l'envers : bleu, vert, rouge
         try:
             import ctypes
-            hwnd = int(self.window.native.Handle.ToInt64())
+            hwnd = int(w.native.Handle.ToInt64())
             dwm = ctypes.windll.dwmapi.DwmSetWindowAttribute
-            for attr, value in ((20, int(dark)), (35, 0x00000000 if dark else 0x00EEEBE8), (36, 0x00F7F4F1 if dark else 0x001A1511)):
+            for attr, value in ((20, int(dark)), (35, colour), (36, 0x00F7F4F1 if dark else 0x001A1511)):
                 v = ctypes.c_int(value)
                 dwm(ctypes.c_void_p(hwnd), attr, ctypes.byref(v), 4)
         except Exception:
@@ -376,6 +393,79 @@ class Desktop:
             except Exception as e:
                 log_error("Plein écran", e)
         return True
+
+    def decks_window(self, action: str) -> bool:
+        """Les platines dans leur propre fenêtre, sur le deuxième écran s'il y en a un. False : la page l'ouvre elle-même."""
+        if self.window is None:
+            return False
+        d = self.decks
+        if action == "platines-fin":
+            if d is not None:
+                d.destroy()
+            return True
+        if action == "platines-plein":
+            if d is not None:
+                d.toggle_fullscreen()
+                self._decks_full = not self._decks_full
+            return True
+        if d is not None:                                  # déjà ouverte : on la met devant
+            try:
+                d.restore()
+                d.show()
+            except Exception:
+                pass
+            return True
+        import webview
+        g = _geometry("fenetre-platines")
+        place = {"width": int(g.get("w", 1320)), "height": int(g.get("h", 820))}
+        if g.get("x") is not None and -8000 < int(g["x"]) < 20000 and -8000 < int(g.get("y", 0)) < 12000 and self._visible(int(g["x"]), int(g["y"])):
+            place.update(x=int(g["x"]), y=int(g["y"]))
+        else:
+            place.update(self._second_screen(place["width"], place["height"]))
+        w = webview.create_window(f"Platines - {APP_NAME}", self.server.url + "&vue=platines", min_size=(760, 520), background_color=self.ground(),
+                                  zoomable=False, **place)
+        self.decks, self._decks_full = w, False
+
+        def closing():
+            try:
+                if not self._decks_full:
+                    (data_dir() / "fenetre-platines.json").write_text(json.dumps({"w": w.width, "h": w.height, "x": w.x, "y": w.y}), encoding="utf-8")
+            except Exception:
+                pass
+
+        def closed():
+            self.decks = None
+            self.studio.emit("relay", msg={"to": "main", "k": "bye"})
+
+        def loaded():
+            self._bar(w, self.studio.s.theme_mode != "light")
+        w.events.closing += closing
+        w.events.closed += closed
+        w.events.loaded += loaded
+        return True
+
+    @staticmethod
+    def _screens() -> list:
+        try:
+            import webview
+            return list(webview.screens)
+        except Exception:
+            return []
+
+    def _visible(self, x: int, y: int) -> bool:
+        """L'endroit retenu existe encore ? (le deuxième écran a pu être débranché)"""
+        L = self._screens()
+        return not L or any(s.x - 40 <= x < s.x + s.width - 80 and s.y - 40 <= y < s.y + s.height - 80 for s in L)
+
+    def _second_screen(self, w: int, h: int) -> dict:
+        here = self.window
+        try:
+            for s in self._screens():
+                if not (s.x <= here.x + 60 < s.x + s.width and s.y <= here.y + 60 < s.y + s.height):
+                    return {"x": s.x + max(0, (s.width - w) // 2), "y": s.y + max(0, (s.height - h) // 3), "width": min(w, s.width), "height": min(h, s.height - 60)}
+        except Exception:
+            pass
+        return {}
 
     def toggle_mini(self) -> bool:
         """Mini-lecteur toujours visible. False si l'interface doit l'ouvrir elle-même."""
