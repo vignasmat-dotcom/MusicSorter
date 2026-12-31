@@ -7,6 +7,7 @@ import { cover, keyPill, energy, stars, quality, rate, trackMenu, labelPicker, p
 import { loadMini, drawWave, paintSoon, palette } from "./wave.js";
 import { P, play, toggle } from "./player.js";
 import { moodTag, pickMood, moods, moodColor, passages } from "./sons.js";
+import { Letters, letterOf } from "./lettres.js";
 
 export const COLS = {
   title: { label: "Morceau", w: "minmax(13rem, 2.600fr)", val: (t) => t.title || t.file, cmp: "text" }, wave: { label: "", w: "minmax(8.500rem, 1.250fr)", nosort: true },
@@ -37,7 +38,7 @@ export class TrackList {
     this.group = mem.group ?? group; this.sort = mem.sort ?? sort;
     this.head = h("div.t-head", { role: "row" }); this.body = h("div.t-body"); this.view = h("div.t-view", { tabindex: "0", role: "grid", "aria-multiselectable": "true" }, this.body); this.none = h("div.t-empty");
     fill(host, h("div.tlist", this.head, this.view, this.none));
-    this.el = host.firstChild;
+    this.el = host.firstChild; this.az = new Letters((c) => this.toLetter(c)); this.el.append(this.az.el);
     this.draw = raf(() => this.render());
     this.view.addEventListener("scroll", () => { this.top = this.view.scrollTop; this.draw(); }, { passive: true });
     new ResizeObserver(() => { if (this.view.offsetWidth) { this.measure(); this.draw(); } }).observe(this.view);
@@ -109,8 +110,15 @@ export class TrackList {
     if (this.none.hidden !== rows.length > 0 || !rows.length) { this.none.hidden = rows.length > 0; if (!rows.length) fill(this.none, this.empty?.()); }
     this.head.hidden = !rows.length;
     if (this.sel.size) { const live = new Set(ts.map((t) => t.uid)); for (const u of [...this.sel]) if (!live.has(u)) this.sel.delete(u); }
-    this.place(); this.render(true);
+    this.place(); this.letters(); this.render(true);
   }
+  /* La barre de A à Z : quand la liste suit l'alphabet (par artiste ou par titre). Dans ta bibliothèque sans tri, elle trie d'abord par artiste. */
+  letters() {
+    const by = this.group === "artist" ? "g" : this.group ? "" : this.sort?.by === "artist" ? "a" : this.sort?.by === "title" ? "t" : !this.sort && this.store === "biblio" ? "?" : "", A = (this.abc = new Map());
+    if (by && this.flat.length > 60) for (const r of this.rows) { if (by === "g" ? r.g == null || r.g === LISTEN || r.g === "Vidéos" || r.g === "Illisibles" : !r.u) continue; const c = by === "g" ? letterOf(r.g) : letterOf(by === "t" ? kt(track(r.u)) : ka(track(r.u))); if (!A.has(c)) A.set(c, r); }
+    this.az.set(A.keys()); this.el.classList.toggle("has-az", !this.az.el.hidden);
+  }
+  toLetter(c) { if (!this.sort && !this.group) { this.sort = { by: "artist" }; this.save(); this.header(); this.layout(); } const r = this.abc.get(c); if (r) { this.view.scrollTop = r.y; this.draw(); } }
   /* Hauteur de chaque ligne. */
   place() {
     let y = 0; for (const r of this.rows) { r.y = y; r.h = r.g != null ? this.gh : this.rh; y += r.h; }

@@ -6,6 +6,7 @@ import { conditions } from "../regles.js";
 import { moods, moodColor, voices, kicks, kickOf, kickColor } from "../sons.js";
 import { TrackList, groupMenu } from "../list.js";
 import { Shelf } from "../shelf.js";
+import { Letters } from "../lettres.js";
 import { play } from "../player.js";
 import * as side from "../inspector.js";
 import { notice } from "../travaux.js";
@@ -33,6 +34,9 @@ const styleNote = () => { const k = [...new Set(better.map((x) => x.to))]; retur
 let stale = 0;
 const lookStale = debounce(() => library().length && !memo.get("ecoute71") && api("stale", {}, { quiet: true }).then(({ n }) => { const was = stale; stale = n; if (!was !== !n && S.page === "biblio" && !open) render(true); }).catch(() => {}), 500);
 const staleNote = () => h("div.mx-back", icon("ear"), h("span.grow", `J’écoute mieux qu’avant : repères calés au millième, tonalité plus juste, type de kick. ${stale > 1 ? `${num(stale)} morceaux rangés peuvent` : "Un morceau rangé peut"} en profiter, sans toucher aux fichiers.`), h("button.btn.small", { onclick: act(async () => { memo.set("ecoute71", true); stale = 0; await api("library.relisten"); toast("Je réécoute ta bibliothèque. Tu peux continuer à travailler."); render(true); }) }, "Réécouter"), h("button.ico.small", { "aria-label": "Pas maintenant", "data-tip": "Pas maintenant. C’est aussi dans Outils.", onclick: () => { memo.set("ecoute71", true); stale = 0; render(true); } }, icon("x")));
+/* Fin décembre et en janvier : ton année est prête. Une seule fois. */
+const yearKey = () => { const d = new Date(), y = d.getFullYear() - (d.getMonth() ? 0 : 1); return (d.getMonth() === 0 || (d.getMonth() === 11 && d.getDate() > 9)) && library().length > 7 && !memo.get("annee" + y) ? y : 0; };
+const yearNote = () => { const y = yearKey(), done = () => { memo.set("annee" + y, true); render(true); }; return h("div.mx-back.fete", icon("year"), h("span.grow", h("b", `Ton année ${y} est prête. `), "Tes styles, tes artistes et ton morceau de l’année, en images à partager."), h("button.btn.small.primary", { onclick: () => { done(); bus.emit("year"); } }, "Voir"), h("button.ico.small", { "aria-label": "Plus tard", "data-tip": "C’est aussi dans Outils.", onclick: done }, icon("x"))); };
 /* Rangés par une ancienne version avec le titre et l’artiste échangés : proposé ici, corrigé en un clic. */
 let flips = [];
 const lookFlips = debounce(() => library().length && api("inverted", {}, { quiet: true }).then(({ items }) => { const was = flips.length; flips = items; if (was !== items.length && S.page === "biblio" && !open) render(true); }).catch(() => {}), 300);
@@ -61,11 +65,12 @@ function crates(ts, soft) {
   const names = [...G.keys()].sort(view === "styles" ? boxOrder() : (a, b) => cmpText(a, b));
   head("Bibliothèque", `${plural(ts.length, "morceau", "morceaux")} · ${hours(ts.reduce((a, t) => a + t.dur, 0))} · ${plural(names.length, view === "styles" ? "style" : "artiste")}`, h("button.btn.small", { onclick: (e) => arrange(e.currentTarget) }, icon("folder"), `Dossiers par ${sortLabel()}`));
   /* Rien de neuf dans les bacs : on n'y touche pas (sinon les pochettes clignotent pendant une écoute). */
-  const sig = JSON.stringify([view, q, flips.length, better.length, stale > 0, names.map((n) => [n, G.get(n).length, styleColor(n), arts(G.get(n)).map((t) => t.uid + t.cv)])]); if (soft && sig === els.sig && $(".racks", els.body)) return; els.sig = sig; const top = soft ? els.body.firstElementChild?.scrollTop : back; back = 0;
-  const small = view === "artistes", box = h("div.scroll", flips.length > 0 && !q && flipNote(), better.length > 0 && !q && styleNote(), stale > 0 && !q && staleNote()), items = []; let L = "";
+  const sig = JSON.stringify([view, q, yearKey(), flips.length, better.length, stale > 0, names.map((n) => [n, G.get(n).length, styleColor(n), arts(G.get(n)).map((t) => t.uid + t.cv)])]); if (soft && sig === els.sig && $(".racks", els.body)) return; els.sig = sig; const top = soft ? els.body.firstElementChild?.scrollTop : back; back = 0;
+  const small = view === "artistes", box = h("div.scroll", yearKey() > 0 && !q && yearNote(), flips.length > 0 && !q && flipNote(), better.length > 0 && !q && styleNote(), stale > 0 && !q && staleNote()), items = []; let L = "";
   names.forEach((n) => { const l = fold(n).charAt(0).toUpperCase(), c = /[A-Z]/.test(l) ? l : "#"; if (small && names.length > 30 && c !== L) items.push({ letter: (L = c) }); items.push({ n, i: items.length }); });
   shelf?.destroy(); fill(els.body, box);
   shelf = new Shelf(box, { items, min: small ? 8.750 : 11.500, gap: small ? [1, 0.8125] : [1.250, 1], cls: small ? ".small" : "", fresh: !soft, make: ({ n, i }) => crate(n, G.get(n), small ? "var(--accent)" : styleColor(n), i, (e) => openCrate({ kind: small ? "main" : "genre", name: n }, e.currentTarget)) });
+  const az = new Letters((c) => shelf.toLetter(c)), abc = items.filter((x) => x.letter).map((x) => x.letter); az.set(abc); if (abc.length > 5) { box.classList.add("has-az"); els.body.append(az.el); }
   shelf.size(); if (top) { box.scrollTop = top; shelf.draw(); }
 }
 let shelf = null, back = 0;                             // (`back` : où on était dans les bacs avant d'en ouvrir un)
@@ -165,7 +170,7 @@ function playlists() {
   box.append(h("h3.sect", S.playlists.length ? "Encore des idées" : "Commence par une idée, ou crée la tienne"), h("div.ideas", sug.map((p) => h("button.idea", { onclick: () => editPlaylist({ ...p }) }, h("b", p.name), h("small", describe(p.rules)), icon("plus")))));
   fill(els.body, box);
 }
-const describe = (rules) => (rules || []).map((r) => { const F = S.info.smart.fields[r.f], v = r.v; if (r.op === "between") return `${F.label.toLowerCase()} ${v[0] === v[1] ? v[0] : `${v[0]} à ${v[1]}`}`; if (r.op === "days") return `ajoutés depuis ${v} jours`; if (r.op === "mix") return `se mixe avec ${v}`; return (r.op === "not" ? "sauf " : "") + [v].flat().join(", "); }).join(" · ");
+const describe = (rules) => (rules || []).map((r) => { const F = S.info.smart.fields[r.f], v = r.v; if (r.f === "plays" && v?.[1] === 0) return "jamais écoutés"; if (r.op === "between") return `${F.label.toLowerCase()} ${v[0] === v[1] ? v[0] : `${v[0]} à ${v[1]}`}`; if (r.op === "days") return `ajoutés depuis ${v} jours`; if (r.op === "mix") return `se mixe avec ${v}`; return (r.op === "not" ? "sauf " : "") + [v].flat().join(", "); }).join(" · ");
 export function editPlaylist(p) {
   const pl = { match: "all", sort: "artist", limit: 0, ...structuredClone({ id: p.id, name: p.name, rules: p.rules || [], match: p.match || "all", sort: p.sort || "artist", limit: p.limit || 0, unique: !!p.unique }) }, prev = h("div.pl-prev"), name = h("input.txt.big", { value: pl.name, placeholder: "Nom de la playlist", oninput: () => { pl.name = name.value; } });
   const look = debounce(act(async () => { const r = await api("playlist.preview", { playlist: pl }, { quiet: true }); const ts = r.uids.map((u) => S.lib.get(u)).filter(Boolean); fill(prev, h("div.pl-count", h("b", num(ts.length)), h("span.dim", ts.length > 1 ? "morceaux" : "morceau")), h("div.pl-covers", ts.slice(0, 14).map((t) => h("span", { "data-tip": `${t.artist} – ${t.title}` }, cover(t, 3))))); if (!name.value && !p.id) name.placeholder = r.desc || "Nom de la playlist"; pl._d = r.desc; }), 120);

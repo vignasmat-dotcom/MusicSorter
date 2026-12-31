@@ -12,8 +12,8 @@ import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import kick, versions, voix
-from .config import DUPLICATES_DIR, PLAYLISTS_DIR, data_dir
+from . import ecoutes, kick, versions, voix
+from .config import ASIDE, PLAYLISTS_DIR, data_dir
 from .textutil import norm, safe_component
 
 _lock = threading.RLock()
@@ -35,6 +35,7 @@ FIELDS = {
     "added": ("Ajouté", "days"),
     "duration": ("Durée (min)", "range"),
     "quality": ("Qualité", "choice"),
+    "plays": ("Écoutes", "range"),
     "text": ("Titre, artiste ou album", "text"),
     "label": ("Label", "choice"),
 }
@@ -51,6 +52,7 @@ PRESETS = [
     {"name": "Sans voix", "rules": [{"f": "voice", "op": "in", "v": ["Instrumental"]}]},
     {"name": "Kick saturé", "rules": [{"f": "kick", "op": "in", "v": ["Saturé"]}], "sort": "bpm"},
     {"name": "Planant", "rules": [{"f": "mood", "op": "in", "v": ["Planant"]}]},
+    {"name": "Jamais écoutés", "rules": [{"f": "plays", "op": "between", "v": [0, 0]}], "sort": "added"},
     {"name": "Pas encore notés", "rules": [{"f": "rating", "op": "between", "v": [0, 0]}], "sort": "added"},
     {"name": "Dur (150 BPM et plus)", "rules": [{"f": "bpm", "op": "between", "v": [150, 220]}]},
 ]
@@ -92,6 +94,9 @@ def value_of(row: dict, field: str):
         return voix.of_row(row)
     if field == "kick":
         return kick.kind(_num(row.get("kick")))
+    if field == "plays":
+        n = row.get("plays")
+        return ecoutes.get().of(row.get("artist") or "", row.get("title") or "")[0] if n is None else n
     if field == "duration":
         return _num(row.get("duration")) / 60
     if field == "quality":
@@ -121,7 +126,7 @@ def match_rule(rule: dict, row: dict, now: datetime | None = None) -> bool:
     if op == "between":
         lo, hi = (list(want or []) + [None, None])[:2]
         x = _num(have)
-        if not x and f not in ("rating", "energy"):
+        if not x and f not in ("rating", "energy", "plays"):
             return False
         return (lo in (None, "") or x >= _num(lo) - 1e-6) and (hi in (None, "") or x <= _num(hi) + (0.999 if f == "duration" else 1e-6))
     if op == "mix":
@@ -200,6 +205,8 @@ def describe(playlist: dict) -> str:
             pre = "énergie " if f == "energy" else ""
             if f == "rating" and _num(hi) == 0:
                 parts.append("sans étoile")
+            elif f == "plays":
+                parts.append("jamais écoutés" if _num(hi) == 0 else f"{lo or 0} à {hi} écoutes" if hi not in (None, "") else f"{lo} écoutes et plus")
             elif lo in (None, ""):
                 parts.append(f"{pre}≤ {hi}{unit}")
             elif hi in (None, "") or (f in ("energy", "rating") and _num(hi) >= (10 if f == "energy" else 5)):
@@ -275,7 +282,7 @@ def merge(others: list[dict]) -> int:
 
 
 def library_rows(rows: list[dict]) -> list[dict]:
-    return [r for r in rows if not str(r.get("path") or "").startswith(DUPLICATES_DIR + "/")]
+    return [r for r in rows if not str(r.get("path") or "").startswith(ASIDE)]
 
 
 def write_files(root: Path, rows: list[dict]) -> int:

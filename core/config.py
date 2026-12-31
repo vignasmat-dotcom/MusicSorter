@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 APP_NAME = "MusicSorter"
-VERSION = "7.1.0"
+VERSION = "7.2.0"
 SETTINGS_VERSION = 9
 ACCENT = "#1f93ff"                      # bleu des voyants, couleur de départ
 CUE_KINDS = ("intro", "break", "build", "drop", "outro")   # voir core/structure.py
@@ -26,8 +26,10 @@ AUDIO_EXTENSIONS = {
 DUPLICATES_DIR = "_Doublons"
 DOUBTS_DIR = "À vérifier"            # styles (ou artistes) pas assez sûrs, si le réglage est coché
 PLAYLISTS_DIR = "_Playlists"
+ARCHIVES_DIR = "_Archives"             # morceaux mis de côté : gardés, mais plus dans la bibliothèque
 STEMS_DIR = "_Séparés"                # voix, batterie, basse et mélodie des morceaux séparés
 META_DIR = ".musicsorter"
+ASIDE = (DUPLICATES_DIR + "/", ARCHIVES_DIR + "/")      # rangés à côté : ils ne comptent plus dans la bibliothèque
 
 
 _made: dict[str, float] = {}
@@ -261,6 +263,16 @@ class Settings:
     news_days: int = 60                 # sorties des N derniers jours
     sync_dir: str = ""                  # dossier partagé entre tes PC (OneDrive, Google Drive, clé USB…)
     pc_name: str = ""                   # nom de ce PC dans la synchro
+
+    # Sauvegarde sur un autre disque
+    backup_dir: str = ""                # dossier choisi ("" : pas de sauvegarde)
+    backup_id: str = ""                 # numéro de la sauvegarde : retrouvée même si le disque change de lettre
+    backup_auto: bool = True            # toute seule, quand le disque est branché
+    backup_days: int = 1                # au plus une fois tous les N jours
+    backup_stems: bool = False          # aussi les pistes séparées (elles se refont)
+
+    # Ampoules WiZ
+    wiz_key: str = ""                   # clé locale exportée par l'appli WiZ (ampoules récentes seulement)
 
     # Écriture et rangement
     write_tags: bool = True

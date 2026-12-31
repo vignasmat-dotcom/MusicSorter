@@ -1,43 +1,58 @@
 {
  "app": "MusicSorter",
- "version": "7.1.0",
- "date": "2026-12-30",
+ "version": "7.2.0",
+ "date": "2026-12-31",
  "moteur": 1,
- "fichier": "MusicSorter-7.1.0.msmaj",
- "taille": 12239899,
- "sha256": "9757d4f37fa2a029a19a7cffccc93050ebfe2b43767761d0626326002424138a",
+ "fichier": "MusicSorter-7.2.0.msmaj",
+ "taille": 12426899,
+ "sha256": "afa0b5b2cf3c35be071978174918081ca62e48aed8122910265c442bed0cc9fa",
  "nouveautes": {
-  "titre": "Une écoute refaite, et la voix séparée des instruments à la demande.",
+  "titre": "Prête pour la fête : ton année en images, un mode soirée et tes ampoules au rythme.",
   "points": [
    [
-    "stems",
-    "Séparer voix et instruments",
-    "Voix, batterie, basse et mélodie, chacune dans son fichier. Sur la platine agrandie, coupe-les en direct."
+    "party",
+    "Mode soirée (touche F11)",
+    "Plein écran, pochette géante, faisceaux sur les temps et compte à rebours avant le drop. Et, le 31 décembre, celui de minuit."
    ],
    [
-    "wheel",
-    "Une tonalité plus juste",
-    "Dans mes essais, d’accord avec 31 fichiers sur 41, contre 19 avant. Outils › Tonalités montre les différences."
+    "bulb",
+    "Tes ampoules WiZ au rythme",
+    "Une couleur par temps dans les drops, tamisé dans les breaks. Elles reviennent comme avant à la fin."
    ],
    [
-    "target",
-    "Des repères au millième",
-    "La grille est calée sur l’attaque du kick. Si le premier temps n’est pas clair, une IA tranche."
+    "year",
+    "Ton année 2026",
+    "Huit images à faire défiler avec tes drops, et à enregistrer pour les partager. Outils › Pour la fête."
    ],
    [
-    "kick",
-    "Le style écouté dans les drops",
-    "Plus de styles reconnus au son. Le kick est mesuré : rond, punchy ou saturé, à filtrer dans tes listes."
+    "image",
+    "Pochettes maison",
+    "Quatre modèles dessinés à partir de l’onde du morceau, pour tes mashups et tes bootlegs."
    ],
    [
-    "bolt",
-    "Plus fluide, mieux animé",
-    "Mille artistes s’ouvrent d’un coup, les lignes glissent quand tu tries, la platine bat au rythme du morceau."
+    "listin",
+    "Importer une playlist",
+    "Un lien Deezer, une liste collée ou un fichier : ce que tu as, ce qui te manque, à écouter tout de suite."
    ],
    [
-    "ear",
-    "Et ta musique déjà rangée ?",
-    "Outils › Réécouter ma bibliothèque. Tes fichiers ne changent pas."
+    "layers",
+    "Tous les remixes",
+    "Clic droit sur un morceau : toutes les versions en ligne, et celles que tu n’as pas."
+   ],
+   [
+    "sleep",
+    "Jamais écoutés",
+    "Il compte tes écoutes. Passe les oubliés en revue, drop après drop : tu gardes ou tu archives."
+   ],
+   [
+    "vault",
+    "Sauvegarde vérifiée",
+    "Ta musique copiée sur un autre disque, toute seule, et relue après chaque copie."
+   ],
+   [
+    "sort",
+    "De A à Z",
+    "Une barre de lettres à droite des artistes et des longues listes."
    ]
   ]
  },

@@ -29,8 +29,11 @@ function wire(need) {
 }
 /* Le chemin du son : droit aux enceintes, ou par la table quand les pistes sont côte à côte dans le même son. */
 function route(kinds) {
-  if (!src) return; src.disconnect(); desk?.drop(); desk = kinds ? new pistes.Desk(ctx, kinds) : null; const end = desk ? desk.out : src; if (desk) src.connect(desk.input); end.connect(ctx.destination); end.connect(cut);
+  if (!src) return; src.disconnect(); desk?.drop(); desk = kinds ? new pistes.Desk(ctx, kinds) : null; const end = desk ? desk.out : src; if (desk) src.connect(desk.input); end.connect(ctx.destination); end.connect(cut); if (probe) end.connect(probe);
 }
+/* De quoi dessiner le son (mode soirée) ; null quand il vient d'un site : on ne peut pas l'écouter. */
+let probe = null;
+export function tap() { if (media !== audio) return null; if (!probe) { wire(true); if (!ctx) return null; probe = ctx.createAnalyser(); probe.fftSize = 2048; probe.smoothingTimeConstant = 0.72; (desk ? desk.out : src).connect(probe); } return probe; }
 /* Couper, remettre ou écouter seule une piste. La première fois, le morceau est remplacé par ses pistes, au même endroit. */
 export function stem(i, solo = false) {
   const live = P.stems?.live; if (P.kind !== "track" || !live?.[i]) return;
@@ -100,8 +103,12 @@ export function step(d) {
   const q = P.queue.filter((u) => track(u)); if (!q.length || P.kind !== "track") return;
   if (d < 0 && P.pos > 4) return seek(0);
   const i = q.indexOf(P.uid), n = q[i + d];
-  if (n) play(n); else if (d < 0) seek(0);
+  if (n) play(n); else if (d < 0) seek(0); else last(P.uid);
 }
+/* Le morceau suivant de la liste (0 : aucun), et quoi faire quand il n'y en a plus. */
+export const upNext = () => { const q = P.queue.filter((u) => track(u)); return P.kind === "track" ? q[q.indexOf(P.uid) + 1] || 0 : 0; };
+let last = () => {};
+export const onLast = (f) => { last = f; };
 export function close() { const res = P.kind === "result"; if (media !== audio) { media.destroy(); media = audio; } audio.pause(); audio.removeAttribute("src"); audio.load(); P.kind = ""; P.uid = 0; P.item = null; P.wait = P.big = false; dock(); if (res) hear.said(); document.documentElement.classList.remove("has-player", "deck-open"); bus.emit("playing", P); outside(); }
 /* Avant un rangement : on lâche les fichiers (Windows ne déplace pas un fichier ouvert). */
 export function release() { if (P.kind === "track") close(); }
@@ -137,7 +144,7 @@ function make() {
   el.prev = h("button.key", { "aria-label": "Précédent", onclick: () => step(-1) }, icon("prev")); el.next = h("button.key", { "aria-label": "Suivant", onclick: () => step(1) }, icon("next"));
   fill(el.box, h("div.deck", h("div.dk-side", el.bigJog, el.jumps), h("div.dk-main", h("div.dk-wave", el.zoom, h("i.dk-head"), h("div.dk-zoom", h("button.key", { "aria-label": "Voir plus large", "data-tip": "Voir plus large (molette)", onclick: () => zoomBy(1.4) }, icon("minus")), h("button.key", { "aria-label": "Voir de plus près", "data-tip": "Voir de plus près (molette)", onclick: () => zoomBy(0.7) }, icon("plus")))), el.pads), el.stems),
     h("div.p-row", el.jog, el.cue, el.play, h("div.p-skip", el.prev, el.next), h("div.p-names", el.title, el.artist, (el.site = h("small.p-site"))), el.wave, el.time, el.tempo, el.key, el.ab, el.res, h("div.p-out", el.vu, el.vol),
-      h("div.p-end", h("button.ico.small.p-mini", { "data-tip": "Mini-lecteur", "aria-label": "Mini-lecteur", onclick: () => bus.emit("mini") }, icon("mini")), h("button.ico.small", { "data-tip": "Fermer le lecteur", "aria-label": "Fermer le lecteur", onclick: close }, icon("x")))));
+      h("div.p-end", h("button.ico.small.p-party", { "data-tip": "Mode soirée (F11)", "aria-label": "Mode soirée", onclick: () => bus.emit("party") }, icon("party")), h("button.ico.small.p-mini", { "data-tip": "Mini-lecteur", "aria-label": "Mini-lecteur", onclick: () => bus.emit("mini") }, icon("mini")), h("button.ico.small", { "data-tip": "Fermer le lecteur", "aria-label": "Fermer le lecteur", onclick: close }, icon("x")))));
   wavePointer(); deckPointer(); jogPointer();
   el.zoom.append(strip.el); strip.el.append(flags);
   new ResizeObserver(raf(() => { waveW = 0; paint(); })).observe(el.wave); new ResizeObserver(raf(() => { deckW = 0; deck(); })).observe(el.zoom);

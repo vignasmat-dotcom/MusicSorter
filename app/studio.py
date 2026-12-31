@@ -36,14 +36,16 @@ from core.organizer import main_artist
 from core.pipeline import Pipeline, _inside, artist_keys, export_rekordbox, fresh_style, resolve_style, review, style_doubt, summary
 from core.textutil import accord, safe_component
 
+from .collection import Collection
 from .miseajour import MiseAJour
 from .pistes import Pistes
 from .resultats import Resultats
 from .reprise import Reprise, short
+from .soiree import Soiree
 
 STATUS = {ST_PENDING: "wait", ST_WORKING: "work", ST_READY: "ready", ST_DUPLICATE: "dup", ST_DUP_DONE: "dupdone",
           ST_ERROR: "error", ST_DONE: "done", ST_UNCHANGED: "same", ST_VIDEO: "video"}
-SECRETS = ("acoustid_key", "audd_token", "lastfm_key", "discogs_token", "spotify_id", "spotify_secret")
+SECRETS = ("acoustid_key", "audd_token", "lastfm_key", "discogs_token", "spotify_id", "spotify_secret", "wiz_key")
 REPLAN = {"sort_by", "sort_then", "name_format", "template", "artist_min", "dest_dir", "organize", "detect_duplicates",
           "unknown_genre", "version_folders", "version_plain", "color_mode", "comment_mode", "replace_colors", "doubts_apart"}
 
@@ -62,7 +64,7 @@ class Job:
         self._last = 0.0
 
 
-class Studio(Reprise, Resultats, MiseAJour, Pistes):
+class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Collection):
     def __init__(self, emit=lambda ev: None):
         self._emit = emit
         # mémoire de l'interface (volume, vues, tri, mix en cours) : la page change d'adresse à chaque
@@ -111,6 +113,8 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes):
         self._setup_work()
         self._setup_update()
         self._setup_results()
+        self._setup_party()
+        self._setup_collection()
         threading.Thread(target=self._flusher, daemon=True, name="envois").start()
 
     # ==================================================================================
@@ -170,6 +174,9 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes):
         if name in self.MAIN and not self.busy() and "voix" in self.jobs:          # l'écoute des voix lui laisse la place…
             self._paused = getattr(self.jobs.get("voix"), "again", None)
             self.cancel("voix", 8)
+        if name in self.MAIN and not self.busy() and "sauvegarde" in self.jobs:    # la sauvegarde aussi : elle reprendra où elle en était
+            self._backup_again = True
+            self.cancel("sauvegarde", 8)
         with self.lock:
             b = self.busy()
             if name in self.MAIN and b:
@@ -236,6 +243,8 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes):
             return {"native": bool(d and d.toggle_mini())}
         if action == "theme" and d:
             d.theme(self.s.theme_mode != "light")
+        if action in ("full", "normal"):
+            return {"native": bool(d and d.fullscreen(action == "full"))}
         return {}
 
     def api_relay(self, msg: dict) -> dict:
@@ -277,6 +286,11 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes):
             d["kick"] = t.kick
         if t.stems:
             d["stems"] = True
+        plays, last = self.plays_of(t)
+        if plays:
+            d["pl"] = plays                                                   # écoutes…
+        if last:
+            d["lp"] = round(last)                                             # … et la dernière
         if t.key_heard:
             other = keys.other(t.key, t.key_heard)
             if other:
@@ -407,7 +421,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes):
             "moods": list(ambiance.MOODS), "kicks": list(kick.KINDS), "voices": list(voix.KINDS), "voice": voix.available(),
             "doubtsDir": DOUBTS_DIR, "rules": regles.load_all(), "ruleFields": {k: {"label": a, "type": b} for k, (a, b) in regles.FIELDS.items()},
             "mode": self.desktop.kind if self.desktop else "navigateur", "ui": dict(self.ui), "upgraded": self.upgraded,
-            "work": self.work_json(), "restored": self.restored, "split": self._split_state(),
+            "lamps": self.lamps_json(), "work": self.work_json(), "restored": self.restored, "split": self._split_state(),
             "update": self.update_json(), "news": majour.news(),
         }
 
@@ -1778,7 +1792,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes):
         """Bibliothèque sous forme de lignes (règles des playlists)."""
         return [{"uid": t.uid, "path": str(t.path), "title": t.title, "artist": t.artist, "main_artist": getattr(t, "_artist_folder", "") or main_artist(t),
                  "album": t.album, "genre": t.genre, "bpm": t.bpm, "energy": t.energy, "camelot": t.camelot, "rating": t.rating, "labels": t.labels,
-                 "mood": t.mood, "voice_kind": voix.of_track(t), "kick": t.kick,
+                 "mood": t.mood, "voice_kind": voix.of_track(t), "kick": t.kick, "plays": self.plays_of(t)[0],
                  "year": t.year, "added_at": getattr(t, "_added", ""), "duration": t.duration, "verdict": (t.quality_info or {}).get("verdict", ""),
                  "label": t.label, "comment": t.comment, "mix": t.mix, "version": versions.of_track(t)} for t in self.lib]
 
@@ -2365,6 +2379,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes):
     EFFECTS = {
         "ranger": "Les copies faites dans la bibliothèque sont supprimées et les fichiers déplacés reviennent à leur place.",
         "doublons": "Les doublons isolés reviennent à leur place.",
+        "archiver": "Les morceaux archivés reviennent à leur place.",
         "renommer": "Les fichiers reprennent leur ancien nom.",
         "reorganiser": "Les morceaux reprennent leur ancien dossier.",
         "corriger": "Les morceaux reprennent leurs anciennes infos, leur ancienne pochette et leur ancien dossier.",
@@ -2698,6 +2713,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes):
         except Exception as e:
             log_error("Enregistrement à la fermeture", e)
         marks.get().save()
+        self._close_party()
         if self.s.sync_dir:
             try:
                 sync.run(self.s)

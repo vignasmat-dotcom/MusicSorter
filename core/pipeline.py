@@ -15,7 +15,7 @@ from typing import Callable
 from . import ambiance, analysis, artists as A, calme, covers, empreinte, files, history, identity, keys, kick, learn, marks, media, memo, oreille, pubs, quality, regles
 from . import rekordbox, samesound
 from . import structure, tags, temps, tonalite, voix, waves
-from .config import AUDIO_EXTENSIONS, DUPLICATES_DIR, META_DIR, PLAYLISTS_DIR, STEMS_DIR, Settings, data_dir
+from .config import ARCHIVES_DIR, AUDIO_EXTENSIONS, DUPLICATES_DIR, META_DIR, PLAYLISTS_DIR, STEMS_DIR, Settings, data_dir
 from . import genres as G
 from .errlog import log_error
 
@@ -59,8 +59,8 @@ def _noop(*_a, **_k):
 
 def music(root, dest: str = "", recursive: bool = True):
     """(chemin, entrée du dossier) de chaque morceau et de chaque vidéo, sans nos propres dossiers."""
-    ours = {files.real(os.path.join(dest, d)) for d in (META_DIR, DUPLICATES_DIR, PLAYLISTS_DIR)} if dest else set()
-    names = {META_DIR, DUPLICATES_DIR, PLAYLISTS_DIR}
+    ours = {files.real(os.path.join(dest, d)) for d in (META_DIR, DUPLICATES_DIR, ARCHIVES_DIR, PLAYLISTS_DIR)} if dest else set()
+    names = {META_DIR, DUPLICATES_DIR, ARCHIVES_DIR, PLAYLISTS_DIR}
     for p, e in files.walk(root, recursive, lambda d: os.path.basename(d) == STEMS_DIR or os.path.basename(d) in names and files.real(d) in ours):
         ext = os.path.splitext(e.name)[1].lower()
         if (ext in AUDIO_EXTENSIONS or ext in media.VIDEO_EXTENSIONS) and not e.name.startswith(("._", files.TEMP)):

@@ -7,7 +7,7 @@ import { cover, styleItems, artistItems, labelItems, select, styleTag, pickStyle
 
 /* ------------------------------------------------------------------ conditions */
 const DEF = { choice: ["in", []], range: ["between", null], keys: ["mix", "8A"], days: ["days", 30], text: ["has", ""] };
-const RANGE = { bpm: [80, 200], energy: [1, 10], rating: [0, 5], year: [1980, new Date().getFullYear()], duration: [0, 15] };
+const RANGE = { bpm: [80, 200], energy: [1, 10], rating: [0, 5], year: [1980, new Date().getFullYear()], duration: [0, 15], plays: [0, 50] };
 const QUAL = [["bonne", "Vraie bonne qualité"], ["correcte", "Correcte"], ["gonflée", "Gonflée (faux 320)"], ["faible", "Faible"], ["abîmée", "Abîmée"]];
 const OPTS = {
   genre: () => [...styleItems(), { v: S.settings.unknown_genre, label: S.settings.unknown_genre }], main_artist: artistItems, labels: labelItems,

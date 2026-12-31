@@ -6,7 +6,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from .config import DUPLICATES_DIR, Settings
+from .config import ASIDE, Settings
 from .library import Journal, Library
 from .model import Track
 from . import genres, regles
@@ -18,7 +18,7 @@ def preview(root: Path, s: Settings) -> list[tuple[Track, Path]]:
     """Déplacements à faire : [(morceau, nouveau chemin)]. Ne touche à rien."""
     root = Path(root)
     lib = Library(root)
-    tracks = [t for t in lib.tracks() if DUPLICATES_DIR not in t.path.relative_to(root).parts[:1]]
+    tracks = [t for t in lib.tracks() if not t.path.relative_to(root).as_posix().startswith(ASIDE)]
     template = s.full_template
     if "{main_artist}" in template:
         rows = lib.existing_for_duplicates()

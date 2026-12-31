@@ -29,12 +29,14 @@ KINDS = {
     "corriger": "Infos corrigées",
     "convertir": "Conversion en MP3",
     "set": "Set enregistré",
+    "archiver": "Mis en archives",
     "analyse": "Analyse",
+    "sauvegarder": "Sauvegarde",
     "export": "Export rekordbox",
 }
 ICONS = {"ranger": "⇲", "doublons": "⧉", "renommer": "✎", "reorganiser": "⇄", "convertir": "▣", "set": "✦",
          "analyse": "◎", "export": "⇪"}
-UNDOABLE = {"ranger", "doublons", "renommer", "reorganiser", "corriger", "convertir", "set"}
+UNDOABLE = {"ranger", "doublons", "archiver", "renommer", "reorganiser", "corriger", "convertir", "set"}
 MAX_ENTRIES = 400                  # au-delà, les plus anciennes notes sans fichier sont effacées
 
 _lock = threading.Lock()

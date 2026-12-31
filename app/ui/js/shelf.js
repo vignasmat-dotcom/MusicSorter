@@ -23,6 +23,7 @@ export class Shelf {
   off() { return this.el.getBoundingClientRect().top - this.box.getBoundingClientRect().top + this.box.scrollTop; }
   /* L'élément en haut de l'écran : il y reste quand la fenêtre change de taille. */
   at() { const y = this.box.scrollTop - this.off(), x = this.rows.find((q) => q.y + q.h > y && !q.letter); return x && y > 0 ? x.from : null; }
+  toLetter(c) { const x = this.rows.find((q) => q.letter === c); if (x) { this.box.scrollTop = x.y + this.off(); this.draw(); } }
   go(k) { const x = this.rows.find((q) => !q.letter && q.from <= k && k < q.to); if (x) this.box.scrollTop = x.y + this.off(); }
   draw() {
     if (!this.rows.length || !this.el.isConnected) return; const H = this.box.clientHeight || 900, y = this.box.scrollTop - this.off(), a = y - H * 0.5, b = y + H * 1.500, want = new Set();

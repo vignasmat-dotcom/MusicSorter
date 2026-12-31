@@ -20,7 +20,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote
 
 from . import keys
-from .config import APP_NAME, DOUBTS_DIR, DUPLICATES_DIR, PLAYLISTS_DIR, VERSION
+from .config import APP_NAME, ASIDE, DOUBTS_DIR, PLAYLISTS_DIR, VERSION
 from .model import Track
 from .textutil import strip_accents
 
@@ -343,7 +343,7 @@ def export_xml(rows: list[dict], root: Path, out: Path, notation: str = "classic
     kept, skipped = [], 0
     for r in rows:
         rel = r.get("path") or ""
-        if rel.startswith(DUPLICATES_DIR + "/"):
+        if rel.startswith(ASIDE):
             continue
         p = root / rel
         if not p.exists():

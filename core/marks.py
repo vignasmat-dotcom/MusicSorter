@@ -7,6 +7,7 @@ import json
 import os
 import threading
 import time
+from functools import lru_cache
 from pathlib import Path
 
 from .config import data_dir
@@ -16,6 +17,7 @@ _lock = threading.RLock()
 _store: "Marks | None" = None
 
 
+@lru_cache(maxsize=60000)
 def key_of(artist: str, title: str) -> str:
     k = f"{norm_keep_version(artist or '')}|{norm_keep_version(title or '')}"
     return "" if k.startswith("|") and len(k) < 4 or k.endswith("|") else k

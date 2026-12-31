@@ -8,6 +8,11 @@ import { Wheel } from "../wheel.js";
 import { manque } from "./manque.js";
 import { ambiances } from "./ambiances.js";
 import { tonalites } from "./tonalites.js";
+import * as oublies from "./oublies.js";
+import * as listes from "./listes.js";
+import * as copie from "./sauvegarde.js";
+import * as bulbs from "../ampoules.js";
+import { without, make } from "../pochette.js";
 
 let root, els = {}, view = "";
 const BAD = ["gonflée", "abîmée", "faible"], VIDEO = /\.(mp4|m4v|mov|mkv|webm|avi|wmv|flv|mpe?g|ts|3gp)$/i;
@@ -15,8 +20,10 @@ export function mount(el) {
   root = el; els = { title: h("div.grow"), body: h("div.scroll") }; fill(root, h("header.b-head", els.title), els.body);
   const again = calmly(() => { if (S.page === "outils" && !view) home(true); }, 400); for (const ev of ["library", "tracks", "settings", "job"]) bus.on(ev, again);
   const feel = calmly(() => { if (view === "ambiances" && S.page === "outils") ambiances(head, els.body, true); }, 500); for (const ev of ["library", "tracks", "job"]) bus.on(ev, feel);
+  const bak = calmly(() => { if (view === "sauvegarde" && S.page === "outils") copie.refresh(); }, 400); bus.on("backup", bak); bus.on("lamps", again);
+  const nap = calmly(() => { if (view === "oublies" && S.page === "outils") oublies.oublies(head, els.body, true); }, 500); bus.on("library", nap);
   bus.on("log", (e) => { if (view === "journal" && S.page === "outils") line(e); });
-  bus.on("job", (j) => { if (S.page !== "outils") return; if ({ packs: "packs", longues: "longues", bords: "bords", reperes: "tonalites" }[j.id] === view) live?.(j); if (j.state !== "end") return; if (j.id === "qualite" && !view) home(true); if (view === "historique") historique(); if (j.id === "reorganiser" && view === "packs") packs(); });
+  bus.on("job", (j) => { if (S.page !== "outils") return; if (view === "sauvegarde" && ["sauvegarde", "controle", "restaurer"].includes(j.id)) bak(); if (view === "listes" && j.id === "liste") listes.refresh(); if ({ packs: "packs", longues: "longues", bords: "bords", reperes: "tonalites" }[j.id] === view) live?.(j); if (j.state !== "end") return; if (j.id === "qualite" && !view) home(true); if (view === "historique") historique(); if (j.id === "reorganiser" && view === "packs") packs(); });
   bus.on("packs", (items) => { if (view === "packs" && S.page === "outils") live?.(null, items); }); bus.on("longs", (d) => { if (view === "longues" && S.page === "outils") live?.(null, d); }); bus.on("edges", (d) => { if (view === "bords" && S.page === "outils") live?.(null, d); });
   bus.on("preview", () => $$(".pl", els.body).forEach((e) => fill(e, icon(previewing() === e.dataset.p ? "pause" : "play"))));
 }
@@ -24,16 +31,24 @@ let live = null;                                       // rafraîchit la vue ouv
 export const lister = () => null;
 export function show(arg) { view = arg?.view && VIEWS[arg.view] ? arg.view : ""; render(); }
 /* Vidéos lâchées sur cette page : conversion directe. */
-export function dropped(paths) { if (!paths.length || !paths.every((p) => VIDEO.test(p))) return false; act(() => api("videos", { paths }))(); return true; }
-function go(v) { view = v; transition(() => render(), v ? "swap" : "back", () => els.body); }
+export function dropped(paths) { if (view === "listes" && paths.length === 1 && listes.dropped(paths[0])) { act(async () => { const r = await api("list.import", { path: paths[0] }); listes.listes(head, els.body, r.id); })(); return true; } if (!paths.length || !paths.every((p) => VIDEO.test(p))) return false; act(() => api("videos", { paths }))(); return true; }
+function go(v) { if (view === "oublies" && v !== view) oublies.leave(els.body); view = v; transition(() => render(), v ? "swap" : "back", () => els.body); }
 const render = () => (view ? VIEWS[view]() : home());
 const head = (title, sub, ...right) => fill(els.title, h("div.b-title", view && h("button.ico", { "aria-label": "Retour aux outils", onclick: () => go("") }, icon("left")), h("div", h("h1", title), h("p.dim", sub)), h("span.grow"), ...right));
 
 /* ------------------------------------------------------------------ accueil */
 function home(soft) {
-  head("Outils", "Tout ce qui tient ta musique propre, sans y penser."); const lib = library(), unheard = S.info.voice ? lib.filter((t) => t.vk == null).length : 0, edge = lib.filter((t) => t.edge).length, vers = new Set(fam.values()).size, ads = lib.filter((t) => t.ad).length, bad = lib.filter((t) => BAD.includes(t.q)).length, clash = lib.filter((t) => t.kh).length, todo = lib.filter((t) => !t.q).length, vids = all().filter((t) => t.video).length, need = !lib.length && "Range d’abord des morceaux.", watch = S.jobs.has("surveiller");
+  head("Outils", "Tout ce qui tient ta musique propre, sans y penser."); const lib = library(), unheard = S.info.voice ? lib.filter((t) => t.vk == null).length : 0, edge = lib.filter((t) => t.edge).length, vers = new Set(fam.values()).size, ads = lib.filter((t) => t.ad).length, bad = lib.filter((t) => BAD.includes(t.q)).length, clash = lib.filter((t) => t.kh).length, todo = lib.filter((t) => !t.q).length, vids = all().filter((t) => t.video).length, need = !lib.length && "Range d’abord des morceaux.", watch = S.jobs.has("surveiller"), bare = without(lib).length, nap = lib.filter((t) => !t.pl && !t.lp).length, D = new Date(), year = { y: D.getFullYear() - (D.getMonth() ? 0 : 1) };
   const T = [
+    ["Pour la fête", [
+      ["party", "Mode soirée", "Plein écran, pochette géante et lumières au rythme de la musique.", () => bus.emit("party")],
+      ["bulb", "Ampoules au rythme", S.lamps?.live ? "Elles suivent la musique." : S.lamps?.lamps?.length ? `${plural(S.lamps.lamps.length, "ampoule WiZ trouvée", "ampoules WiZ trouvées")}. Elles dansent sur les temps.` : "Tes ampoules WiZ changent de couleur sur les temps et au drop.", () => bulbs.settings()],
+      ["year", `Ton année ${year.y}`, "Tes styles, tes artistes et ton morceau de l’année, en images à partager.", () => bus.emit("year"), need],
+      ["image", "Pochettes maison", bare ? `${plural(bare, "morceau n’a", "morceaux n’ont")} pas de pochette : je leur en dessine une.` : "Tous tes morceaux ont une pochette.", () => make(without().map((t) => t.uid)), need || (!bare && "Tous tes morceaux ont déjà une pochette.")],
+    ]],
     ["Explorer ta musique", [
+      ["listin", "Importer une playlist", "Un lien Deezer, une liste ou un fichier : ce que tu as, ce qui te manque.", () => go("listes")],
+      ["sleep", "Jamais écoutés", nap ? `${plural(nap, "morceau dort", "morceaux dorment")} dans ta bibliothèque.` : "Tout a été écouté au moins une fois.", () => go("oublies"), need],
       ["cloud", "Voix et ambiance", unheard ? `${plural(unheard, "morceau", "morceaux")} où je n’ai pas encore cherché la voix.` : "Joyeux, sombre, agressif ou planant, chanté ou non : pioche selon l’envie.", () => go("ambiances"), need],
       ["target", "Ce qui te manque", "Les trous de ta collection : tonalités, tempos, énergie à chercher.", () => go("manque"), need],
       ["layers", "Versions d’un même titre", vers ? `${plural(vers, "titre", "titres")} en plusieurs versions : choisis ta préférée.` : "Original, Extended et remixes ensemble, ta préférée en premier.", () => bus.emit("goto", { page: "biblio", arg: { view: "morceaux", group: "version" } }), need],
@@ -57,6 +72,7 @@ function home(soft) {
     ]],
     ["Tout seul", [
       ["bolt", "Rangement automatique", watch ? "Actif : tout nouveau fichier est analysé puis rangé." : `Range ce qui arrive dans « ${base(S.settings.source_dir) || "ton dossier"} ».`, act(() => api("watch", { on: !watch })), "", watch],
+      ["vault", "Sauvegarde", S.settings.backup_dir ? `Sur « ${base(S.settings.backup_dir) || S.settings.backup_dir} »${S.settings.backup_auto ? ", toute seule" : ""}.` : "Une copie de ta musique sur un autre disque, tenue à jour et vérifiée.", () => go("sauvegarde"), need],
       ["sync", "Synchro entre tes PC", S.settings.sync_dir ? `Dossier partagé : « ${base(S.settings.sync_dir)} ».` : "Étoiles, étiquettes, corrections, playlists et réglages sur tous tes PC.", () => go("synchro")],
     ]],
     ["Suivre", [
@@ -220,5 +236,5 @@ const line = (e) => { if (!logBox?.isConnected) return; const near = els.body.sc
 const row = (e) => h("p" + (/^⚠|erreur/i.test(e.m || "") ? ".warnc" : ""), h("span.mono.dim", new Date(e.t * 1000).toLocaleTimeString("fr-BE")), h("span", e.m || ""));
 function journal() { head("Journal", "Ce que MusicSorter a fait depuis l’ouverture.", h("button.btn.small", { onclick: act(() => api("open", { folder: "data" })) }, icon("folder"), "Dossier des réglages"), h("button.btn.small", { onclick: act(async () => { await navigator.clipboard.writeText(S.logs.map((e) => e.m).join("\n")); toast("Journal copié", "ok"); }) }, icon("list"), "Copier")); logBox = h("div.log", S.logs.length ? S.logs.map(row) : h("p.dim", "Rien à signaler.")); fill(els.body, logBox); els.body.scrollTop = 1e9; }
 
-const VIEWS = { doublons, packs, longues, tonalites: () => tonalites({ head, body: els.body, open: () => view === "tonalites" && S.page === "outils", live: (f) => { live = f; }, working }), bords: edges, manque: () => manque(head, els.body), ambiances: (soft) => ambiances(head, els.body, soft), inverses, restyle, noms, stats, historique, synchro, journal };
+const VIEWS = { doublons, packs, longues, tonalites: () => tonalites({ head, body: els.body, open: () => view === "tonalites" && S.page === "outils", live: (f) => { live = f; }, working }), bords: edges, manque: () => manque(head, els.body), ambiances: (soft) => ambiances(head, els.body, soft), inverses, restyle, noms, stats, historique, synchro, journal, oublies: () => oublies.oublies(head, els.body), listes: () => listes.listes(head, els.body), sauvegarde: () => copie.sauvegarde(head, els.body) };
 export { $, $$, clamp, byStyle, styleTag, track, toggle, animated };

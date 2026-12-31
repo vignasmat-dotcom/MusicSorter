@@ -14,6 +14,10 @@ import * as outils from "./pages/outils.js";
 import * as reglages from "./pages/reglages.js";
 import { resetPalette } from "./wave.js";
 import { mountMini } from "./mini.js";
+import * as party from "./soiree.js";
+import "./ecoutes.js";
+import "./annee.js";
+import "./remixes.js";
 
 const STEM_KEYS = ["KeyV", "KeyB", "KeyN", "KeyM"];                 // quatre touches voisines : V B N , sur un clavier AZERTY
 const PAGES = {
@@ -105,6 +109,7 @@ addEventListener("keydown", (e) => {
   const typing = e.target.closest?.("input, textarea, [contenteditable]"), mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === "f") { e.preventDefault(); (PAGES[S.page].mod.focusSearch || (() => { go("biblio"); biblio.focusSearch(); }))(); return; }
   if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); if (!e.repeat) save(); return; }
+  if (e.key === "F11") { e.preventDefault(); return party.toggle(); }
   if (typing || $("dialog[open]")) return;
   if (e.key === " ") { e.preventDefault(); if (e.target.closest("button")) e.target.blur(); player.toggle(); return; }
   if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); return; }
@@ -125,12 +130,12 @@ async function start() {
   await refresh(); applyTheme(); nav(); connect(); drops(); side.mount($("#side"));
   bus.on("settings", applyTheme); new ResizeObserver(line).observe($("#nav")); bus.on("update", () => requestAnimationFrame(line)); bus.on("palette", line);
   bus.on("toast", (t) => toast(t.msg, t.kind, t.path ? { action: () => api("open", { path: t.path }), label: "Montrer" } : {}));
-  bus.on("job", (j) => { badges(); if (j.id === "ranger" || j.id === "reorganiser") { if (j.state === "run" && !j.done) player.release(); } if (j.state === "end" && j.msg && !["analyse", "ranger", "affiner", "surveiller"].includes(j.id)) toast(j.msg, "ok"); });
+  bus.on("job", (j) => { badges(); if (j.id === "ranger" || j.id === "reorganiser") { if (j.state === "run" && !j.done) player.release(); } if (j.state === "end" && j.msg && !["analyse", "ranger", "affiner", "surveiller"].includes(j.id) && !j.silent) toast(j.msg, "ok"); });
   bus.on("news", badges);
   bus.on("play", ({ uid }) => player.play(uid)); bus.on("unselect", () => { trier.lister()?.select([]); biblio.lister()?.select([]); side.hide(); });
   bus.on("inspect", ({ uid, tab }) => side.show([uid], tab)); bus.on("exclude", act((uids) => api("exclude", { uids: uids.filter((u) => u > 0), value: !uids.every((u) => track(u)?.excl) })));
   bus.on("convert", act((uids) => api("videos", { uids }))); bus.on("mixwith", ({ uids }) => go("mixer", { uids, now: true })); bus.on("mixadd", ({ uids }) => { mixer.addTracks(uids); toast(`${plural(uids.length, "morceau ajouté", "morceaux ajoutés")} au mix`, "ok", { action: () => go("mixer", { tab: "set" }), label: "Voir" }); });
-  bus.on("goto", ({ page, arg }) => go(page, arg)); bus.on("mini", mini); bus.on("relay", relay); for (const ev of ["playing", "playstate"]) bus.on(ev, tellMini);
+  bus.on("goto", ({ page, arg }) => go(page, arg)); bus.on("mini", mini); bus.on("party", party.toggle); bus.on("release", (uids) => { if (uids.includes(player.P.uid)) player.release(); }); bus.on("relay", relay); for (const ev of ["playing", "playstate"]) bus.on(ev, tellMini);
   player.onEmptyPlay(() => { const l = S.page === "biblio" ? biblio.lister() : trier.lister(); if (l?.flat?.length) l.play(l.cursor || l.flat[0].u); });
   let p = "trier"; try { p = sessionStorage.getItem("page") || p; } catch { /* rien */ }
   document.documentElement.classList.add("boot"); setTimeout(() => document.documentElement.classList.remove("boot"), 1400);

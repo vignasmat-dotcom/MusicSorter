@@ -38,6 +38,7 @@ class Desktop:
         self.kind = "navigateur"
         self._proc: subprocess.Popen | None = None
         self.left = threading.Event()                     # on nous a demandé de fermer (mise à jour)
+        self._full = False
 
     @property
     def native(self) -> bool:
@@ -235,6 +236,8 @@ class Desktop:
              "csv": ("Tableau CSV (*.csv)",), "mp3": ("Mix MP3 (*.mp3)", "Mix WAV (*.wav)"), "m3u8": ("Playlist (*.m3u8)",),
              "videos": ("Vidéos (*.mp4;*.mkv;*.mov;*.avi;*.webm;*.m4v)", "Tous les fichiers (*.*)"),
              "maj": ("Mise à jour de MusicSorter (*.msmaj)",),
+             "json": ("Fichier de l'appli WiZ (*.json;*.txt)", "Tous les fichiers (*.*)"),
+             "liste": ("Playlist (*.csv;*.txt;*.tsv;*.m3u;*.m3u8)", "Tous les fichiers (*.*)"),
              "files": ("Musique (*.mp3;*.flac;*.wav;*.aif;*.aiff;*.m4a;*.ogg;*.opus)", "Tous les fichiers (*.*)")}
 
     def pick(self, kind: str, title: str = "", initial: str = "", name: str = "") -> list[str]:
@@ -321,6 +324,19 @@ class Desktop:
                 dwm(ctypes.c_void_p(hwnd), attr, ctypes.byref(v), 4)
         except Exception:
             pass
+
+    def fullscreen(self, on: bool) -> bool:
+        """Plein écran de la vraie fenêtre. False : la page s'en occupe elle-même (Edge, Chrome)."""
+        w = self.window
+        if w is None:
+            return False
+        if on != self._full:
+            try:
+                w.toggle_fullscreen()
+                self._full = on
+            except Exception as e:
+                log_error("Plein écran", e)
+        return True
 
     def toggle_mini(self) -> bool:
         """Mini-lecteur toujours visible. False si l'interface doit l'ouvrir elle-même."""
@@ -424,6 +440,7 @@ def main(prefer: str = "", port: int = 0, open_file: str = "") -> int:
         studio.load_library()
         studio.catch_up()
         studio.watch_disks()
+        studio.watch_backup()
         time.sleep(4)
         studio.housekeeping()
         if studio.s.sync_dir:

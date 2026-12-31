@@ -104,7 +104,7 @@ const H = {
   news({ items, artists, last }) { S.news = items; S.newsArtists = artists; S.newsLast = last || S.newsLast; bus.emit("news"); },
   update({ update }) { S.info.update = update; bus.emit("update"); }, quit() { bus.emit("quit"); },
   toast(e) { bus.emit("toast", e); }, applied(e) { bus.emit("applied", e); }, dropped(e) { bus.emit("dropped", e); },
-  mixprep(e) { bus.emit("mixprep", e); }, relay({ msg }) { bus.emit("relay", msg); }, focus() { window.focus(); },
+  mixprep(e) { bus.emit("mixprep", e); }, lamps({ lamps }) { S.lamps = lamps; bus.emit("lamps"); }, list({ list }) { bus.emit("list", list); }, backup() { bus.emit("backup"); }, relay({ msg }) { bus.emit("relay", msg); }, focus() { window.focus(); },
 };
 let ws = null, tries = 0;
 export function connect() {
@@ -121,8 +121,8 @@ export async function refresh() {
   S.tracks = new Map(d.tracks.map((t) => [t.uid, t])); S.order = d.tracks.map((t) => t.uid);
   S.lib = new Map(d.library.map((t) => [t.uid, t])); S.libOrder = d.library.map((t) => t.uid);
   S.jobs = new Map(d.jobs.map((j) => [j.id, j]));
-  S.split = d.split || {};
-  for (const ev of ["settings", "library", "playlists", "source", "work", "split"]) bus.emit(ev);
+  S.split = d.split || {}; S.lamps = d.lamps || { lamps: [] };
+  for (const ev of ["settings", "library", "playlists", "source", "work", "split", "lamps"]) bus.emit(ev);
   changed([0]);
 }
 export const set = (changes) => { Object.assign(S.settings, changes); bus.emit("settings"); return api("settings.set", { changes }); };

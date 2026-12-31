@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from . import samesound
-from .config import DUPLICATES_DIR, META_DIR, OTHER_ARTISTS, PLAYLISTS_DIR
+from .config import ARCHIVES_DIR, ASIDE, DUPLICATES_DIR, META_DIR, OTHER_ARTISTS, PLAYLISTS_DIR
 from .model import Track
 from .organizer import dup_key, main_artist
 from .textutil import safe_component
@@ -261,7 +261,7 @@ class Library:
         return tracks_of(self.all(), self.root, start_uid)
 
     def existing_for_duplicates(self) -> list[dict]:
-        return [r for r in self.all() if not r["path"].startswith(DUPLICATES_DIR + "/")]
+        return [r for r in self.all() if not r["path"].startswith(ASIDE)]
 
     def seen_source(self, p: Path) -> bool:
         try:
@@ -326,7 +326,7 @@ class Library:
         rows = self.all()
         there = sizes_in(self.root, {r["path"].rpartition("/")[0] for r in rows})
         for r in rows:
-            if r["path"].startswith(DUPLICATES_DIR + "/") or os.path.normcase(r["path"].replace("/", os.sep)) not in there:
+            if r["path"].startswith(ASIDE) or os.path.normcase(r["path"].replace("/", os.sep)) not in there:
                 continue
             if r["genre"]:
                 groups.setdefault(f"Genre - {r['genre']}", []).append(r)
@@ -363,7 +363,7 @@ def sizes_in(root: Path, dirs: set[str]) -> dict[str, int]:
 
 def tracks_of(rows: list[dict], root: Path, start_uid: int = -1, check: bool = True) -> list[Track]:
     """Lignes de la base -> morceaux. `check=False` : le disque n'est pas là, on montre ce qu'on sait."""
-    rows = [r for r in rows if not r["path"].startswith(DUPLICATES_DIR + "/")]
+    rows = [r for r in rows if not r["path"].startswith(ASIDE)]
     there = sizes_in(root, {r["path"].rpartition("/")[0] for r in rows}) if check else {}
     out = []
     for r in rows:
@@ -471,7 +471,7 @@ def duplicate_groups(lib: "Library") -> list[list[dict]]:
     version, durée proche). Dans chaque groupe, le premier est le meilleur (qualité)."""
     groups: dict[str, list[dict]] = {}
     for r in lib.all():
-        if r["path"].startswith(DUPLICATES_DIR + "/") or not r.get("dupkey") or \
+        if r["path"].startswith(ASIDE) or not r.get("dupkey") or \
                 r["dupkey"].strip("|") == "" or not (lib.root / r["path"]).exists():
             continue
         groups.setdefault(r["dupkey"], []).append(r)
@@ -492,7 +492,7 @@ def duplicate_groups(lib: "Library") -> list[list[dict]]:
             out.append(cluster)
     # le même son sous un autre nom
     done = {r["path"] for g in out for r in g}
-    rest = [r for r in lib.all() if r.get("sound") and not r["path"].startswith(DUPLICATES_DIR + "/") and (lib.root / r["path"]).exists()]
+    rest = [r for r in lib.all() if r.get("sound") and not r["path"].startswith(ASIDE) and (lib.root / r["path"]).exists()]
     for g in samesound.clusters([(r["sound"], r) for r in rest]):
         if not all(r["path"] in done for r in g):
             old = next((o for o in out if {r["path"] for r in o} & {r["path"] for r in g}), None)
@@ -508,15 +508,28 @@ def duplicate_groups(lib: "Library") -> list[list[dict]]:
 
 def isolate_duplicates(root: Path, paths: list[str], log=print) -> int:
     """Déplace les fichiers donnés (chemins relatifs) dans _Doublons ; annulable."""
+    n = put_aside(root, paths, DUPLICATES_DIR, "doublons", log)
+    log(f"{n} doublon(s) déplacé(s) dans {DUPLICATES_DIR} (annulable dans « Historique »).")
+    return n
+
+
+def archive(root: Path, paths: list[str], log=print) -> int:
+    """Déplace les fichiers donnés dans _Archives : gardés, mais plus dans la bibliothèque ; annulable."""
+    n = put_aside(root, paths, ARCHIVES_DIR, "archiver", log)
+    log(f"{n} morceau(x) mis dans {ARCHIVES_DIR} (annulable dans « Historique »).")
+    return n
+
+
+def put_aside(root: Path, paths: list[str], folder: str, kind: str, log=print) -> int:
     root = Path(root)
     lib = Library(root)
-    journal = Journal(lib, kind="doublons")
+    journal = Journal(lib, kind=kind)
     n = 0
     for rel in paths:
         src = root / rel
         if not src.exists():
             continue
-        dst = root / DUPLICATES_DIR / rel
+        dst = root / folder / rel
         k = 2
         while dst.exists():
             dst = dst.with_name(f"{Path(rel).stem} ({k}){src.suffix}")
@@ -537,7 +550,6 @@ def isolate_duplicates(root: Path, paths: list[str], log=print) -> int:
             except OSError:
                 break
             d = d.parent
-    log(f"{n} doublon(s) déplacé(s) dans {DUPLICATES_DIR} (annulable dans « Historique »).")
     return n
 
 

@@ -43,7 +43,7 @@ Un clic sur ✓ pour confirmer (ou un autre style), et il part à sa place. Ça 
 | **Bibliothèque** | Ta musique en bacs à disques : par style, par artiste, en liste, en playlists. Filtres BPM, clé, énergie, ambiance, voix, étoiles, étiquettes. Groupée « par version », elle met ensemble l'Original, l'Extended et les remixes d'un titre : le cœur choisit ta préférée. « Dossiers par… » change le rangement de tout ce qui est déjà rangé. |
 | **Mixer** | *Mix* : compose un set tout seul ou à la main, chaque transition calée sur les temps, réglable, à écouter et à enregistrer en MP3. *Tonalités* : la roue des clés. *Mashups* : deux morceaux joués ensemble. |
 | **Nouveautés** | Les dernières sorties des artistes de ta bibliothèque, avec un extrait de 30 secondes. |
-| **Outils** | Doublons (même sous un autre nom), vraie qualité, pub des packs, versions longues, blancs et fins coupées, ce qui te manque, voix et ambiance, noms de fichiers, vidéos en MP3, rekordbox, rangement automatique, synchro entre PC, statistiques, historique. |
+| **Outils** | Mode soirée, ampoules, ton année, pochettes maison, importer une playlist, jamais écoutés, sauvegarde, doublons (même sous un autre nom), vraie qualité, pub des packs, versions longues, blancs et fins coupées, ce qui te manque, voix et ambiance, noms de fichiers, vidéos en MP3, rekordbox, rangement automatique, synchro entre PC, statistiques, historique. |
 | **Réglages** | Peu de choses, tout s'applique tout de suite. |
 
 ### Arrêter et reprendre plus tard
@@ -73,6 +73,39 @@ Double-clique un morceau : il joue en bas, avec sa forme d'onde en trois couleur
 - À droite de l'onde, les **pistes séparées** : coupe la voix, la batterie, la basse ou la mélodie en direct (touches V, B, N
   et virgule), clic droit pour n'en écouter qu'une.
 - La couleur des voyants, le fond noir ou clair et les animations se choisissent dans Réglages › Apparence.
+
+### Pour la fête
+
+- **Mode soirée** (touche **F11**, ou la boule à facettes à droite du lecteur) : plein écran, pochette géante, vinyle ou spectre, faisceaux
+  calés sur les temps, compte à rebours avant le drop et morceau suivant. À la fin de la liste, il enchaîne avec un morceau qui va bien
+  (ça se coupe dans ses réglages). Le 31 décembre, il compte aussi jusqu'à minuit. Échap pour sortir.
+- **Ampoules WiZ** (Outils › Ampoules au rythme) : MusicSorter les trouve sur ton Wi-Fi et leur parle directement, sans compte ni internet.
+  Une couleur par temps dans les drops, tamisé dans les breaks, jamais plus de trois changements par seconde. À la fin, elles reviennent
+  comme avant. Avec une enceinte Bluetooth, règle le « décalage ». Les prises WiZ ne sont jamais touchées. Certaines ampoules au logiciel
+  très récent demandent la clé de ta maison : exporte-la depuis l'appli WiZ, puis choisis le fichier dans la fenêtre des ampoules.
+- **Ton année** (Outils) : huit images en format story avec tes styles, tes artistes, ton tempo et ton morceau de l'année. « Enregistrer les
+  images » les met dans ton dossier Images.
+- **Pochettes maison** (Outils, ou clic droit › Fabriquer une pochette) : quatre modèles dessinés à partir de l'onde et du style du morceau.
+
+### Ta collection
+
+- **Importer une playlist** (Outils) : un lien Deezer, une liste de titres collée, ou un fichier CSV, TXT, M3U ou export de rekordbox. Tu vois ce
+  que tu as, ce que tu as dans une autre version et ce qui te manque, avec un extrait et où le trouver. La liste reste, et se remplit quand un
+  morceau arrive. Spotify, Apple Music et les autres ne laissent pas lire une playlist sans compte : exporte-la en CSV d'abord.
+- **Tous les remixes** (clic droit sur un morceau) : les versions qui existent sur Deezer et Apple Music, et celles que tu n'as pas.
+- **Jamais écoutés** (Outils) : MusicSorter compte tes écoutes depuis la 7.2 (30 secondes suffisent), et reprend celles de rekordbox si tu as lié ta
+  collection. « Écouter les drops à la suite » les passe en revue. **Archiver** met un morceau dans `_Archives`, sans l'effacer.
+- **De A à Z** : la barre de lettres à droite des artistes et des listes triées par artiste ou par titre.
+
+### Sauvegarde sur un autre disque
+
+Outils › Sauvegarde : choisis un disque externe ou une clé. MusicSorter y copie ta bibliothèque (de vrais fichiers, lisibles sans lui), ses repères,
+tes étoiles, tes playlists et tes réglages, sans tes clés.
+
+- Il ne copie que ce qui a changé, et relit chaque copie avant de lui donner son nom. Un morceau rangé ailleurs est seulement déplacé.
+- Une fois par jour au plus, toute seule, dès que le disque est branché, même s'il a changé de lettre.
+- Un fichier remplacé ou effacé reste 30 jours dans « Anciens ». Si beaucoup de morceaux disparaissent d'un coup, il garde tout et te demande.
+- « Vérifier » relit toute la sauvegarde. « Remettre ce qui manque » rapporte ce qui n'est plus chez toi, sans jamais remplacer un fichier présent.
 
 ### Séparer voix et instruments
 

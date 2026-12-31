@@ -19,7 +19,8 @@ from .config import APP_NAME, Settings, data_dir
 FOLDER = f"{APP_NAME} synchro"
 # Réglages propres à chaque PC, ou secrets : jamais partagés
 LOCAL = {"source_dir", "dest_dir", "rb_xml", "sync_dir", "pc_name", "workers", "mini_geometry", "ui_scale", "settings_version",
-         "acoustid_key", "audd_token", "lastfm_key", "discogs_token", "spotify_id", "spotify_secret", "contact_email", "view_mode", "watch_interval", "anim_mode"}
+         "acoustid_key", "audd_token", "lastfm_key", "discogs_token", "spotify_id", "spotify_secret", "contact_email", "view_mode", "watch_interval", "anim_mode",
+         "backup_dir", "backup_id", "backup_auto", "backup_days", "wiz_key"}
 _lock = threading.RLock()
 
 
