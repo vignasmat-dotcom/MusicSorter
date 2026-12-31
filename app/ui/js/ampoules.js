@@ -1,7 +1,8 @@
 /* Les ampoules WiZ au rythme de la musique : le choix des lampes, l'ambiance, et ce qu'on dit au moteur (qui, lui, envoie les couleurs au bon moment). */
 import { h, fill, icon, api, act, bus, dialog, toast, segmented, toggle, debounce, plural } from "./lib.js";
 import { S, track, styleColor } from "./store.js";
-import { P, volume } from "./player.js";
+import { volume } from "./player.js";
+import { air } from "./dj/antenne.js";
 import { hex, ofTrack } from "./couleurs.js";
 import { partAt } from "./temps.js";
 
@@ -9,17 +10,19 @@ export const lamps = () => S.lamps || { lamps: [] };
 const PAL = { style: ["Style", null], pochette: ["Pochette", null], neon: ["Néon", ["#ff2bd6", "#22e0ff", "#7a5cff"]], feu: ["Feu", ["#ff2a1f", "#ff7a1a", "#ffc53d"]], glace: ["Glace", ["#2f7bff", "#35d6ff", "#e8f6ff"]], arc: ["Arc-en-ciel", ["#ff3d3d", "#ffd23d", "#2fe270", "#2f9dff", "#c25cff"]] };
 
 /* ------------------------------------------------------------------ dire où en est la musique */
-let sent = "", cols = [];
-const now = () => { const t = track(P.uid || P.twin) || track(partAt(P)?.uid); return { t, name: P.kind === "mix" ? "mix:" + P.id : P.kind === "track" || P.twin ? "" : P.kind, uid: P.kind === "mix" ? 0 : P.uid || P.twin || 0 }; };
+let sent = "", cols = [], said = null;
+const now = (P) => { const t = track(P.uid || P.twin) || track(partAt(P)?.uid); return { t, name: P.kind === "mix" ? "mix:" + P.id : P.kind === "track" || P.twin ? "" : P.kind, uid: P.kind === "mix" ? 0 : P.uid || P.twin || 0 }; };
 async function tell() {
-  if (!lamps().live) return; const { t, name, uid } = now(), pal = lamps().pal, k = [t?.uid, t?.cv, pal, t?.genre].join();
+  if (!lamps().live) return; const P = air(), { t, name, uid } = now(P), pal = lamps().pal, k = [t?.uid, t?.cv, pal, t?.genre].join();
   if (k !== sent) { sent = k; cols = pal === "pochette" ? (await ofTrack(t, undefined, styleColor(t?.genre))).map(hex) : [hex(t ? styleColor(t.genre) : "var(--accent)")]; }
-  api("lamps.follow", { name, uid, pos: P.pos, playing: P.playing && volume() > 0 && !P.wait, colors: cols }, { quiet: true, only: "lamps" }).catch(() => {});
+  said = { P, uid, pos: P.pos, rate: P.rate || 1, on: P.playing, at: performance.now() }; api("lamps.follow", { name, uid, pos: P.pos, rate: said.rate, playing: P.playing && (P.deck || volume() > 0) && !P.wait, colors: cols }, { quiet: true, only: "lamps" }).catch(() => {});
 }
 const soon = debounce(tell, 40); let last = 0;
 for (const ev of ["playing", "playstate"]) bus.on(ev, soon);
 bus.on("frame", (force) => { if (force) soon(); }); bus.on("time", () => { if (performance.now() - last > 4000) { last = performance.now(); tell(); } });
 bus.on("lamps", soon);
+/* Les platines sautent, bouclent et changent de vitesse : dès que ce n'est plus ce qu'on a annoncé, on le redit. */
+setInterval(() => { if (!lamps().live) return; const P = air(); if (!P.deck && !said?.P.deck) return; const t = performance.now(), due = said && said.pos + (said.on ? ((t - said.at) / 1000) * said.rate : 0); if (!said || said.P !== P || said.uid !== P.uid || said.on !== P.playing || Math.abs(said.rate - (P.rate || 1)) > 0.004 || Math.abs(P.pos - due) > 0.05 || t - said.at > 4000) tell(); }, 200);
 
 /* ------------------------------------------------------------------ la fenêtre des réglages */
 export const live = act(async (on = !lamps().live) => { if (on && !lamps().lamps.some((x) => x.on)) return void settings(); S.lamps = await api("lamps.live", { on }); sent = ""; bus.emit("lamps"); toast(on ? "Tes ampoules suivent la musique" : "Tes ampoules sont revenues comme avant", "ok"); });

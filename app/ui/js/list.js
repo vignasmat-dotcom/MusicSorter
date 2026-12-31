@@ -32,8 +32,8 @@ const SIG = {
 };
 
 export class TrackList {
-  constructor(host, { cols, group = "", sort = null, onselect = () => {}, menu: extra, empty, store = "", drag = null }) {
-    Object.assign(this, { host, cols, want: cols, onselect, extra, empty, store, sel: new Set(), anchor: 0, collapsed: new Set(), items: [], rows: [], pool: new Map(), spare: new Map(), seen: new Set(), drag, top: 0, vh: 0, vw: 0 });
+  constructor(host, { cols, group = "", sort = null, onselect = () => {}, menu: extra, empty, store = "", drag = null, onplay = null, badge = null }) {
+    Object.assign(this, { onplay, badge, host, cols, want: cols, onselect, extra, empty, store, sel: new Set(), anchor: 0, collapsed: new Set(), items: [], rows: [], pool: new Map(), spare: new Map(), seen: new Set(), drag, top: 0, vh: 0, vw: 0 });
     const mem = store ? memo.get("list:" + store, {}) : {};
     this.group = mem.group ?? group; this.sort = mem.sort ?? sort;
     this.head = h("div.t-head", { role: "row" }); this.body = h("div.t-body"); this.view = h("div.t-view", { tabindex: "0", role: "grid", "aria-multiselectable": "true" }, this.body); this.none = h("div.t-empty");
@@ -184,7 +184,7 @@ export class TrackList {
   tap(e) {
     const b = e.target.closest("[data-a]"), a = b?.dataset.a, G = e.target.closest(".t-group"); if (G) { const p = this.pool.get("g:" + G.dataset.g); if (!p) return; if (a === "all") return this.select(p.r.ts.map((t) => t.uid)); if (a === "hear") { const q = p.r.ts.filter(usable).map((t) => t.uid); if (q[0]) play(q[0], { queue: q }); return; } return this.fold(p, e); }
     const u = this.at(e), t = track(u); if (!a || !t) return;
-    ({ play: () => (P.uid === u ? toggle() : this.play(u)), style: () => pickStyle(b, t.genre, (g) => setStyle(this.ids(u), g), t.heard), ok: () => confirmStyle([u]), mood: () => pickMood(b, this.ids(u)), pin: act(() => prefer(u)), ver: () => bus.emit("inspect", { uid: u, tab: "infos" }), conv: () => bus.emit("convert", [u]), more: () => { if (!this.sel.has(u)) this.select([u], u); this.menu(b); } })[a]?.();
+    ({ play: () => (P.uid === u && !this.onplay ? toggle() : this.play(u)), style: () => pickStyle(b, t.genre, (g) => setStyle(this.ids(u), g), t.heard), ok: () => confirmStyle([u]), mood: () => pickMood(b, this.ids(u)), pin: act(() => prefer(u)), ver: () => bus.emit("inspect", { uid: u, tab: "infos" }), conv: () => bus.emit("convert", [u]), more: () => { if (!this.sel.has(u)) this.select([u], u); this.menu(b); } })[a]?.();
   }
   /* Esquisse d'une ligne pendant un défilement très rapide. */
   sketch(p) {
@@ -201,8 +201,8 @@ export class TrackList {
     this.mark(p);
   }
   mark(p) {
-    const el = p.el, u = p.u, on = this.sel.has(u), cur = P.uid === u, live = cur && P.playing, m = `${+on}${+cur}${+live}`; if (p.m === m) return; p.m = m;
-    el.setAttribute("aria-selected", String(on)); el.classList.toggle("cur", cur); el.classList.toggle("live", live); const art = p.cells.title?.querySelector(".c-cover"), eq = art?.querySelector(".eq"); if (cur && art && !eq) art.append(h("span.eq", h("i"), h("i"), h("i"))); else if (!cur) eq?.remove();
+    const el = p.el, u = p.u, on = this.sel.has(u), tag = this.badge?.(u) || "", cur = this.badge ? !!tag : P.uid === u, live = cur && P.playing && !this.badge, m = `${+on}${+cur}${+live}${tag}`; if (p.m === m) return; p.m = m; if (this.badge) el.dataset.dk = tag;
+    el.setAttribute("aria-selected", String(on)); el.classList.toggle("cur", cur); el.classList.toggle("live", live); const art = p.cells.title?.querySelector(".c-cover"), eq = art?.querySelector(".eq"); if (cur && art && !eq && !this.badge) art.append(h("span.eq", h("i"), h("i"), h("i"))); else if (!cur) eq?.remove();
   }
   title(t, p) {
     p.m = ""; const u = t.uid, n = this.group !== "version" && fam.get(u)?.uids.length;
@@ -269,7 +269,7 @@ export class TrackList {
     else if (e.shiftKey && /^Digit[0-5]$/.test(e.code) && this.sel.size) { e.preventDefault(); e.stopPropagation(); rate([...this.sel], +e.code.slice(5)); } else if (e.key === "e" && this.sel.size && !e.ctrlKey) { const r = this.pool.get(this.cursor); if (r) labelPicker(r.el, [...this.sel]); }
   }
   reveal(u, center) { const r = this.flat?.find((x) => x.u === u); if (!r) return; const v = this.view; if (center) v.scrollTop = r.y - v.clientHeight / 2; else if (r.y < v.scrollTop) v.scrollTop = r.y - this.gh; else if (r.y + r.h > v.scrollTop + v.clientHeight) v.scrollTop = r.y + r.h - v.clientHeight; }
-  play(u) { const t = track(u); if (usable(t)) play(u, { queue: this.flat.map((r) => r.u).filter((x) => usable(track(x))) }); }
+  play(u) { if (this.onplay) return this.onplay(u); const t = track(u); if (usable(t)) play(u, { queue: this.flat.map((r) => r.u).filter((x) => usable(track(x))) }); }
   menu(e) { const a = e.getBoundingClientRect ? e : { getBoundingClientRect: () => ({ left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY, width: 0, height: 0 }) }; trackMenu(a, [...this.sel], { extra: this.extra?.([...this.sel]) }); }
   rowEl(u) { return this.pool.get(u)?.el; }
   destroy() { this.off.forEach((f) => f()); }

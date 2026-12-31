@@ -99,7 +99,7 @@ def renumber(cues) -> list[dict]:
     return out
 
 
-def place(cues, kind: str, pos: float, name: str = "") -> list[dict]:
+def place(cues, kind: str, pos: float, name: str = "", slot: int = -1) -> list[dict]:
     """Ajoute un repère placé à la main (calé sur le temps le plus proche). Tous les repères du
     morceau deviennent « à toi » : l'analyse ne les remplacera plus."""
     new = [dict(c, manual=True) if kind_of(c) != "grid" else c for c in cues or []]
@@ -107,6 +107,11 @@ def place(cues, kind: str, pos: float, name: str = "") -> list[dict]:
     new = [c for c in new if kind_of(c) == "grid" or abs(c["pos"] - pos) > 0.05]
     new.append({"name": name or KIND_LABELS.get(kind, "Repère"), "pos": pos,
                 "kind": kind if kind in KINDS else "custom", "manual": True})
+    if 0 <= slot < 8:                                                  # posé sur un pad des platines : il y reste
+        for c in new:
+            if c.get("slot") == slot:
+                c.pop("slot")
+        new[-1]["slot"] = slot
     return renumber(new)
 
 
@@ -692,10 +697,16 @@ def rekordbox_marks(cues: list[dict], kinds=None, hot: bool = True, loop_beats: 
                     auto: bool = True) -> list[dict]:
     marks = []
     shown = visible(cues, kinds, auto)
-    # 8 hot cues (A-H) au plus : d'abord l'intro, les drops, l'outro puis les breaks
+    # 8 hot cues (A-H) au plus : d'abord l'intro, les drops, l'outro puis les breaks. Ceux posés sur un pad des
+    # platines gardent leur lettre (même règle que `slots` dans app/ui/js/dj/table.js)
     prio = {"intro": 0, "drop": 1, "outro": 2, "break": 3, "custom": 3, "build": 4}
-    best = sorted(range(len(shown)), key=lambda i: (prio.get(kind_of(shown[i]), 5), shown[i]["pos"]))[:8]
-    slot = {i: n for n, i in enumerate(sorted(best))}
+    slot = {}
+    for i, c in enumerate(shown):
+        if 0 <= int(c.get("slot", -1)) < 8 and int(c["slot"]) not in slot.values():
+            slot[i] = int(c["slot"])
+    left = [n for n in range(8) if n not in slot.values()]
+    best = sorted((i for i in range(len(shown)) if i not in slot), key=lambda i: (prio.get(kind_of(shown[i]), 5), shown[i]["pos"]))[:len(left)]
+    slot.update(zip(sorted(best), left))
     for i, c in enumerate(shown):
         start = f"{float(c['pos']):.3f}"
         r, g, b = color_of(c)

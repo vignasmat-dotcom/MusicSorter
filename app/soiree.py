@@ -197,11 +197,11 @@ class Soiree:
                     self._tell_lamps()
                     raise UserError("Aucune ampoule ne répond. Sont-elles allumées à l'interrupteur, et sur le même réseau que ce PC ?")
                 if old is not None:
-                    show.follow(old.score, old.now() + old.delay, old.playing, old.colors)
+                    show.follow(old.score, old.now() + old.delay * old.rate, old.playing, old.colors, old.rate)
                 self._show = show
         return self._keep_lamps()
 
-    def api_lamps_follow(self, name: str = "", uid: int = 0, pos: float = 0.0, playing: bool = False, colors: list | None = None) -> dict:
+    def api_lamps_follow(self, name: str = "", uid: int = 0, pos: float = 0.0, playing: bool = False, colors: list | None = None, rate: float = 1.0) -> dict:
         """Ce qui joue, et où on en est. `name` : « mix:… » pour un mix, sinon le morceau `uid`."""
         show = self._show
         if show is None:
@@ -214,7 +214,7 @@ class Soiree:
             m = self.mixes.get(name[4:]) if name.startswith("mix:") else None
             self._score = (k, ampoules.Score.of_mix(m.describe()) if m is not None else ampoules.Score.of_track(t.duration, t.cues) if t is not None
                            else ampoules.Score([ampoules.Part(0.0, 1e9)]))
-        show.follow(self._score[1], pos, playing, colors)
+        show.follow(self._score[1], pos, playing, colors, rate)
         return {"live": True}
 
     def api_lamps_key(self, path: str = "") -> dict:

@@ -130,6 +130,8 @@ class Desktop:
                 w.dom.document.events.drop += DOMEventHandler(self._on_drop, True, False)
             except Exception as e:
                 log_error("Glisser-déposer", e)
+        if hasattr(w.events, "before_show"):
+            w.events.before_show += self._permissions
         w.events.maximized += on_max
         w.events.restored += on_restore
         w.events.closing += on_closing
@@ -158,6 +160,43 @@ class Desktop:
             webview.start(gui=gui) if gui else webview.start()
         self.window = None
         return ok[0]
+
+    # Ce que la page a le droit de demander à Windows : les prises MIDI (contrôleurs DJ), le son lancé par un
+    # contrôleur plutôt que par un clic, et le nom des sorties son, que Windows cache derrière la permission du micro.
+    # Rien n'est jamais enregistré.
+    RIGHTS = ("MidiSystemExclusiveMessages", "Autoplay", "UnknownPermission", "Microphone")
+
+    def _permissions(self) -> None:
+        """Répond à la place de WebView2 aux demandes de notre page, et d'elle seule."""
+        w, origin = self.window, self.server.url.split("/?")[0].rstrip("/")
+        if not WIN or w is None:
+            return
+
+        def ask(_sender, args):
+            try:
+                from Microsoft.Web.WebView2.Core import CoreWebView2PermissionState as State
+                if str(args.Uri).rstrip("/") == origin or str(args.Uri).startswith(origin + "/"):
+                    if str(args.PermissionKind) in self.RIGHTS:
+                        args.State = State.Allow
+            except Exception as e:
+                log_error("Autorisations", e)
+
+        def ready(sender, args):
+            if not args.IsSuccess:
+                return
+            sender.CoreWebView2.PermissionRequested += ask
+            try:                                           # d'avance : la page n'a pas à ouvrir le micro pour lire les noms
+                from Microsoft.Web.WebView2.Core import CoreWebView2PermissionKind as Kind
+                from Microsoft.Web.WebView2.Core import CoreWebView2PermissionState as State
+                for k in self.RIGHTS:
+                    if hasattr(Kind, k) and k != "UnknownPermission":
+                        sender.CoreWebView2.Profile.SetPermissionStateAsync(getattr(Kind, k), origin, State.Allow)
+            except Exception as e:
+                log_error("Autorisations", e)
+        try:
+            w.native.browser.webview.CoreWebView2InitializationCompleted += ready
+        except Exception as e:
+            log_error("Autorisations", e)
 
     @staticmethod
     def _icon() -> str | None:

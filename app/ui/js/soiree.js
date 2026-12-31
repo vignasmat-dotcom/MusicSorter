@@ -2,7 +2,9 @@
 import { $, h, fill, icon, api, act, bus, time, bpm, clamp, menu, animated, lively, segmented } from "./lib.js";
 import { memo, track, styleColor, keyColor } from "./store.js";
 import * as player from "./player.js";
-import { P } from "./player.js";
+import { P as own } from "./player.js";
+import { air, waiting } from "./dj/antenne.js";
+import * as decks from "./dj/table.js";
 import { cover, platter, usable } from "./parts.js";
 import { Strip } from "./wave.js";
 import { beat, passage, partAt } from "./temps.js";
@@ -11,6 +13,7 @@ import { cutTitle } from "./dessin.js";
 import { Lights } from "./lumieres.js";
 import * as bulbs from "./ampoules.js";
 
+let P = own;                                                     // le lecteur, ou la platine qu'on entend
 let el = null, id = 0, fx = null, strip = null, off = [], wake = null, cols = [[31, 147, 255], [120, 80, 255], [40, 220, 210]], goal = cols, who = "", shownNext = "", idle = 0, was = {}, bars = null, sparks = [], native = false;
 export const isOpen = () => !!el;
 const LOOKS = [{ v: "pochette", label: "Pochette" }, { v: "vinyle", label: "Vinyle" }, { v: "spectre", label: "Spectre" }], look = () => memo.get("soiree", "pochette");
@@ -20,8 +23,8 @@ const heard = () => { const c = P.kind === "mix" ? partAt(P) : null, t = track(c
 export function toggle() { el ? close() : open(); }
 export async function open() {
   if (el) return; const q = (s) => h(`div.${s}`);
-  el = Object.assign(h("div.party", { role: "dialog", "aria-label": "Mode soirée", "data-look": look() }), { bg: [q("pa-bg"), q("pa-bg")], fx: h("canvas.pa-fx"), art: q("pa-art"), spec: h("canvas.pa-spec"), name: h("h1.pa-title"), artist: q("pa-artist"), meta: q("pa-meta"), count: q("pa-count"), wave: q("pa-wave"), next: h("button.pa-next", { onclick: () => player.step(1) }), clock: h("div.pa-clock.mono"), done: h("i.pa-done"), left: h("span.mono"), at: h("span.mono"), year: q("pa-year"), conf: h("canvas.pa-conf"), stage: q("pa-stage") });
-  el.play = h("button.pa-b.big", { "aria-label": "Lecture ou pause", onclick: player.toggle }, icon("play"), icon("pause")); el.bulb = h("button.pa-b", { "aria-label": "Ampoules", "data-tip": "Ampoules", onclick: () => (bulbs.lamps().lamps.length ? bulbs.live() : bulbs.settings()), oncontextmenu: (e) => { e.preventDefault(); bulbs.settings(); } }, icon("bulb"));
+  el = Object.assign(h("div.party", { role: "dialog", "aria-label": "Mode soirée", "data-look": look() }), { bg: [q("pa-bg"), q("pa-bg")], fx: h("canvas.pa-fx"), art: q("pa-art"), spec: h("canvas.pa-spec"), name: h("h1.pa-title"), artist: q("pa-artist"), meta: q("pa-meta"), count: q("pa-count"), wave: q("pa-wave"), next: h("button.pa-next", { onclick: () => !P.deck && player.step(1) }), clock: h("div.pa-clock.mono"), done: h("i.pa-done"), left: h("span.mono"), at: h("span.mono"), year: q("pa-year"), conf: h("canvas.pa-conf"), stage: q("pa-stage") });
+  el.play = h("button.pa-b.big", { "aria-label": "Lecture ou pause", onclick: () => (P.deck ? decks.play(P.side) : player.toggle()) }, icon("play"), icon("pause")); el.bulb = h("button.pa-b", { "aria-label": "Ampoules", "data-tip": "Ampoules", onclick: () => (bulbs.lamps().lamps.length ? bulbs.live() : bulbs.settings()), oncontextmenu: (e) => { e.preventDefault(); bulbs.settings(); } }, icon("bulb"));
   fill(el, el.bg, el.fx, h("div.pa-shade"), el.conf,
     h("div.pa-top", el.clock, h("span.grow"), segmented(LOOKS, look(), (v) => { memo.set("soiree", v); el.dataset.look = v; who = ""; dress(); }, "pa-look"), el.bulb, h("button.pa-b", { "aria-label": "Réglages", "data-tip": "Réglages", onclick: (e) => options(e.currentTarget) }, icon("gear")), h("button.pa-b", { "aria-label": "Quitter le mode soirée", "data-tip": "Quitter (Échap)", onclick: close }, icon("x"))),
     h("div.pa-main", h("div.pa-left", (fill(el.stage, el.spec, el.art), el.stage)), h("div.pa-info", el.name, el.artist, el.meta, el.count)),
@@ -30,7 +33,7 @@ export async function open() {
   fx = lively() ? new Lights(el.fx) : null; el.classList.toggle("plain", !fx?.ok); strip = new Strip(); el.wave.append(strip.el, h("i.pa-head"));
   who = shownNext = ""; was = {}; off = [bus.on("playing", dress), bus.on("playstate", state), bus.on("tracks", (ids) => { if (ids.has(P.uid)) { who = ""; dress(); } }), bus.on("palette", () => { strip.sig = ""; }), bus.on("lamps", lampsOn)];
   el.addEventListener("pointermove", awake); el.addEventListener("pointerdown", awake); el.addEventListener("dblclick", (e) => { if (!e.target.closest("button, .pa-bar, .seg")) close(); }); addEventListener("keydown", keys, true); document.addEventListener("fullscreenchange", left);
-  awake(); lampsOn(); dress(); state(); id = requestAnimationFrame(frame); if (!P.kind) player.toggle();
+  awake(); lampsOn(); tune(); state(); id = requestAnimationFrame(frame); if (!P.kind) player.toggle();
   native = !!(await api("window", { action: "full" }, { quiet: true }).catch(() => ({}))).native; if (!native) document.documentElement.requestFullscreen?.().catch(() => {});
   try { wake = await navigator.wakeLock?.request("screen"); } catch { /* l'écran se mettra en veille comme d'habitude */ }
 }
@@ -44,11 +47,13 @@ function keys(e) { if ($("dialog[open]") || e.target.closest?.("input, textarea"
 /* Les commandes s'effacent quand la souris ne bouge plus. */
 function awake() { if (!el) return; el.classList.add("awake"); clearTimeout(idle); idle = setTimeout(() => { if (el && !$(".pop") && !$("dialog[open]")) el.classList.remove("awake"); else awake(); }, 2800); }
 const lampsOn = () => el?.bulb.setAttribute("aria-pressed", String(!!bulbs.lamps().live)), state = () => { if (el) el.play.dataset.on = P.playing ? "1" : ""; };
+/* Qui passe en ce moment ? */
+function tune() { const s = air(); if (s !== P || !who) { P = s; shownNext = ""; el.classList.toggle("on-decks", !!P.deck); } dress(); state(); }
 function options(a) {
   menu(a, [{ label: "Ne jamais s’arrêter", checked: endless(), onclick: () => memo.set("sansfin", !endless()) }, { title: "À la fin de la liste, un morceau qui s’enchaîne bien" }, { sep: 1 }, { label: "Ampoules…", icon: "bulb", onclick: bulbs.settings }]);
 }
 const endless = () => memo.get("sansfin", true);
-function seek(e) { const b = e.currentTarget, r = b.getBoundingClientRect(), at = (ev) => player.seek(clamp((ev.clientX - r.left) / r.width, 0, 1) * P.dur); at(e); b.setPointerCapture(e.pointerId); b.addEventListener("pointermove", at); b.addEventListener("pointerup", () => b.removeEventListener("pointermove", at), { once: true }); }
+function seek(e) { const b = e.currentTarget, r = b.getBoundingClientRect(), at = (ev) => { const x = clamp((ev.clientX - r.left) / r.width, 0, 1) * P.dur; P.deck ? decks.seek(P.side, x) : player.seek(x); }; at(e); b.setPointerCapture(e.pointerId); b.addEventListener("pointermove", at); b.addEventListener("pointerup", () => b.removeEventListener("pointermove", at), { once: true }); }
 
 /* ------------------------------------------------------------------ changement de morceau */
 let turn = 0;
@@ -73,7 +78,7 @@ function fit() { const e = el.name; let k = 1; e.style.setProperty("--k", k); co
 /* ------------------------------------------------------------------ chaque image */
 let last = 0, energy = 0.3, drop = 0, build = 0, level = 0, waveW = 0;
 function frame(ts) {
-  id = requestAnimationFrame(frame); if (!el || (!lively() && ts - last < 32)) return; const ms = ts - last, dt = Math.min(0.1, ms / 1000); last = ts; const pos = P.pos, on = P.playing && !P.wait, b = beat(P, pos), pa = passage(P, pos), t = heard().t;
+  id = requestAnimationFrame(frame); if (!el || (!lively() && ts - last < 32)) return; const ms = ts - last, dt = Math.min(0.1, ms / 1000); last = ts; if (ts - (was.q || 0) > 200) { was.q = ts; tune(); } const pos = P.pos, on = P.playing && !P.wait, b = beat(P, pos), pa = passage(P, pos), t = heard().t;
   /* le mix est passé au morceau suivant */ if (P.kind === "mix" && partAt(P)?.start !== was.part) { was.part = partAt(P)?.start; dress(); }
   const ph = b && on ? ((b.n % 1) + 1) % 1 : 1, slow = (a, z, s) => a + (z - a) * Math.min(1, dt * s), kind = pa?.kind || ""; const E = !on ? 0.12 : { intro: 0.4, break: 0.3, build: 0.45 + 0.45 * (pa?.into || 0), drop: 0.95, outro: 0.4 }[kind] ?? clamp((t?.energy || 6) / 10, 0.35, 0.85);
   energy = slow(energy, E, 2.4); drop = slow(drop, on && kind === "drop" ? 1 : 0, kind === "drop" ? 9 : 1.6); build = slow(build, on && kind === "build" ? pa.into : 0, 5); level = slow(level, loud(on), 14); cols = cols.map((c, i) => c.map((v, j) => slow(v, goal[i]?.[j] ?? v, 1.6)));
@@ -91,15 +96,15 @@ function below(pos, b, pa, ts) {
   if (c !== was.c) { was.c = c; fill(el.count, c && (now ? h("b.now", "DROP") : [h("span", "Drop dans"), h("b", c), h("span", n > 1 ? "mesures" : "mesure")])); el.count.classList.toggle("on", !!c); if (c && animated()) el.count.querySelector("b").animate([{ transform: `scale(${now ? 1.7 : 1.35})`, opacity: 0.3 }, { transform: "none", opacity: 1 }], { duration: now ? 420 : 260, easing: "cubic-bezier(.2,.9,.2,1)" }); }
 }
 function next() {
-  let t = null, label = "Ensuite"; if (P.kind === "mix") { const i = P.parts.indexOf(partAt(P)), n = P.parts[i + 1]; t = n && track(n.uid); } else if (P.kind === "track") { const u = player.upNext(); t = track(u); if (!t && endless()) label = ""; }
+  let t = null, label = "Ensuite"; if (P.deck) t = track(waiting(P)); else if (P.kind === "mix") { const i = P.parts.indexOf(partAt(P)), n = P.parts[i + 1]; t = n && track(n.uid); } else if (P.kind === "track") { const u = player.upNext(); t = track(u); if (!t && endless()) label = ""; }
   const k = t ? `${t.uid}${t.cv}` : label; if (k === shownNext) return; shownNext = k; fill(el.next, t ? [h("small", label), h("span.pa-na", cover(t, 4)), h("span.pa-nt", h("b", t.title), h("span", t.artist))] : null); el.next.hidden = !t;
 }
 /* Niveau sonore du moment, de 0 à 1 (si le son passe par nous). */
 let bins = null;
-function loud(on) { const a = on && player.tap(); if (!a) return on ? 0.4 : 0; if (!bins || bins.length !== a.frequencyBinCount) bins = new Uint8Array(a.frequencyBinCount); a.getByteFrequencyData(bins); let s = 0; for (let i = 1; i < 9; i++) s += bins[i]; return clamp((s / 8 - 110) / 130, 0, 1); }
+function loud(on) { const a = on && (P.deck ? decks.tap() : player.tap()); if (!a) return on ? 0.4 : 0; if (!bins || bins.length !== a.frequencyBinCount) bins = new Uint8Array(a.frequencyBinCount); a.getByteFrequencyData(bins); let s = 0; for (let i = 1; i < 9; i++) s += bins[i]; return clamp((s / 8 - 110) / 130, 0, 1); }
 /* « Spectre » : le son en rayons autour de la pochette, graves en bas. */
 function spectrum(on) {
-  if (el.dataset.look !== "spectre") return; const c = el.spec, d = Math.min(2, devicePixelRatio || 1), W = Math.round(c.clientWidth * d); if (!W) return; if (c.width !== W) c.width = c.height = W; const x = c.getContext("2d"), N = 84, r = W * 0.335; x.clearRect(0, 0, W, W); bars ||= new Float32Array(N); const a = player.tap(), n = bins?.length || 0;
+  if (el.dataset.look !== "spectre") return; const c = el.spec, d = Math.min(2, devicePixelRatio || 1), W = Math.round(c.clientWidth * d); if (!W) return; if (c.width !== W) c.width = c.height = W; const x = c.getContext("2d"), N = 84, r = W * 0.335; x.clearRect(0, 0, W, W); bars ||= new Float32Array(N); const a = P.deck ? decks.tap() : player.tap(), n = bins?.length || 0;
   for (let i = 0; i < N; i++) { let v = 0; if (on && a && n) { const p = Math.floor(2 * (n * 0.3) ** (i / N)), q = Math.max(p + 1, Math.floor(2 * (n * 0.3) ** ((i + 1) / N))); for (let j = p; j < q && j < n; j++) v = Math.max(v, bins[j]); v = clamp((v / 255 - 0.28) * 1.45, 0, 1) ** 1.4; } else if (on) v = 0.18 + 0.12 * Math.sin(i * 0.6 + last / 400); bars[i] = v > bars[i] ? v : bars[i] * 0.86 + v * 0.14; }
   x.lineCap = "round"; x.lineWidth = Math.max(1.5, W * 0.0082); for (const side of [1, -1]) for (let i = 0; i < N; i++) { const g = Math.PI / 2 + side * ((i + 0.5) / N) * Math.PI, l = W * (0.006 + 0.125 * bars[i]), cs = Math.cos(g), sn = Math.sin(g), f = i / N, C = cols[0].map((v, j) => v + (cols[2][j] - v) * f); x.strokeStyle = `rgb(${C.map(Math.round).join(" ")} / ${0.55 + 0.45 * bars[i]})`; x.beginPath(); x.moveTo(W / 2 + cs * r, W / 2 + sn * r); x.lineTo(W / 2 + cs * (r + l), W / 2 + sn * (r + l)); x.stroke(); }
 }

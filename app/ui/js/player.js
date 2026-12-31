@@ -45,9 +45,12 @@ const stems = () => el.stems && pistes.pads(el.stems, P, desk, stem);
 export async function listenStem(uid, k) { if (P.uid !== uid || P.kind !== "track") await play(uid, { at: (track(uid)?.dur || 0) * 0.3 }); if (P.uid !== uid) return; const i = P.stems?.live.findIndex((x) => x.k === k) ?? -1; if (i < 0) return; if (!desk || !desk.on.every((v, n) => v === (n === i))) stem(i, true); resume(); big(true); }
 
 /* ------------------------------------------------------------------ commandes */
+/* Quelqu'un d'autre a la main sur le son (les platines) : `busy(uid)` rend vrai, et rien ne part. */
+let busy = () => false;
+export const guard = (f) => { busy = f; };
 export async function play(uid, { at = 0, queue, stopAt = 0 } = {}) {
   const t = track(uid);
-  if (!t) return;
+  if (!t || busy(uid)) return;
   if (queue) P.queue = queue;
   P.end = stopAt;
   if (P.uid === uid && P.kind === "track") { if (at) seek(at); resume(); return; }
@@ -61,7 +64,7 @@ export async function play(uid, { at = 0, queue, stopAt = 0 } = {}) {
 }
 /* Autre son : un mix, un aperçu de mashup. draw : dessin de sa forme d'onde. */
 export function playUrl({ kind, id, src, dur, title, artist, at = 0, stopAt = 0, cover: cv, paintWith, cues = [], voice = [], parts = null }) {
-  if (P.kind === kind && P.id === id) { P.end = stopAt; seek(at); resume(); return; }
+  if (busy(0)) return; if (P.kind === kind && P.id === id) { P.end = stopAt; seek(at); resume(); return; }
   Object.assign(P, { cues, voice, end: stopAt, cue: 0 });
   open({ kind, uid: 0, id, src, dur, title, artist, at, cv, paintWith, parts });
 }
@@ -77,6 +80,7 @@ function open({ kind, uid, id, src, dur, title, artist, at, cv, paintWith, parts
 }
 /* Un résultat trouvé en ligne, sur la même platine. Sans `src` ni `far`, elle s'affiche déjà et attend le son. */
 export function openResult(item, { src = "", far = null, dur = 0, at = 0, clip = false, note = "", site = "" } = {}) {
+  if (busy(0)) return;
   Object.assign(P, { cues: [], voice: [], end: 0, cue: 0 });
   open({ kind: "result", uid: 0, id: item.id || item.url, src, far, dur: dur || item.dur || 0, title: item.title || "Extrait", artist: item.artist || "", at, cv: item.cover || "", item, clip, note, site });
 }
@@ -90,6 +94,7 @@ function outside() {
   announce({ title: c?.title || P.title, artist: c?.artist || P.artist, album: t?.album || "", cover: art, color: t ? styleColor(t.genre) : "", playing: P.playing, cmd });
 }
 export function resume() {
+  if (P.kind && busy(P.uid)) return;
   if (P.kind === "result" && P.dead) return hear.retry(); if (media === audio) { if (!audio.getAttribute("src")) return; wire(); }
   const m = media; m.play().catch((e) => { if (m !== media || e.name === "AbortError") return; if (P.kind === "result") { if (e.name === "NotAllowedError") { P.wait = false; lights(); } else hear.noSound(); } else if (!["NotAllowedError", "NotSupportedError"].includes(e.name)) toast("Ce fichier ne peut pas être lu.", "error"); });
 }

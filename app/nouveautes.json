@@ -1,4 +1,39 @@
 {
+ "7.3.0": {
+  "titre": "Deux platines, et ta DDJ-FLX4 branchée dessus.",
+  "points": [
+   [
+    "decks",
+    "Deux platines (touche F7)",
+    "Ondes qui défilent, synchro, plateaux, égalisation, filtre et crossfader. Glisse un morceau dessus."
+   ],
+   [
+    "gearbox",
+    "Ta DDJ-FLX4 est reconnue",
+    "Branche-la et ferme rekordbox : plateaux, pads, faders et voyants. Les autres DDJ et les Hercules aussi. Un modèle inconnu s’apprend bouton par bouton."
+   ],
+   [
+    "phones",
+    "Préécoute au casque",
+    "Sur la prise casque de ta table, sur une autre sortie du PC, ou avec un câble en Y."
+   ],
+   [
+    "loop",
+    "Huit modes de pads",
+    "Repères, boucles, sauts, pistes séparées, effets, tonalité et sons de DJ. Un repère posé sur un pad garde sa lettre dans rekordbox."
+   ],
+   [
+    "spark",
+    "Transition assistée (Smart)",
+    "Bouge le crossfader : il échange les basses, glisse d’un tempo à l’autre et finit en écho."
+   ],
+   [
+    "bulb",
+    "La soirée suit tes platines",
+    "Le mode soirée et tes ampoules suivent celle qu’on entend."
+   ]
+  ]
+ },
  "7.2.0": {
   "titre": "Prête pour la fête : ton année en images, un mode soirée et tes ampoules au rythme.",
   "points": [

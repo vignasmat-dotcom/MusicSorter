@@ -259,6 +259,8 @@ class Handler(BaseHTTPRequestHandler):
             if parts[0] == "audio" and len(parts) == 2:
                 p = self.server.studio.audio_path(int(parts[1].split(".")[0]))
                 return self._sound(self.server.file_sound(p)) if p and p.exists() else self._send(404)
+            if parts[0] == "pcm" and len(parts) == 2:
+                return self._pcm(int(parts[1]), "pistes" in q)
             if parts[0] == "stems" and len(parts) == 2:
                 snd = self.server.studio.stems_sound(int(parts[1].split(".")[0]))
                 return self._sound(snd, 88200) if snd else self._send(404)
@@ -316,6 +318,44 @@ class Handler(BaseHTTPRequestHandler):
         if a > b:
             return self._send(416, Content_Range=f"bytes */{n}")
         return self._send(206, data[a:b + 1], ctype, Accept_Ranges="bytes", Content_Range=f"bytes {a}-{b}/{n}")
+
+    def _pcm(self, uid: int, stems: bool) -> None:
+        """Tout le son d'un morceau d'un trait, sans entête : les platines le gardent en mémoire. Envoyé au fur et à mesure du
+        décodage (la vraie longueur d'un MP3 n'est connue qu'à la fin)."""
+        import soundfile as sf
+        if stems:
+            snd = self.server.studio.stems_sound(uid)
+            if snd is None:
+                return self._send(404)
+            files = [sf.SoundFile(p) for p in snd.paths]
+        else:
+            p = self.server.studio.audio_path(uid)
+            if not p or not p.exists():
+                return self._send(404)
+            files = [sf.SoundFile(self.server.file_sound(p).path)]       # (M4A… : sa copie WAV)
+        try:
+            self.send_response(200)
+            for k, v in {"Content-Type": "application/octet-stream", "Cache-Control": "no-store", "Transfer-Encoding": "chunked", "X-Rate": files[0].samplerate,
+                         "X-Frames": max(f.frames for f in files), "X-Channels": 2 * len(files)}.items():
+                self.send_header(k, str(v))
+            self.end_headers()
+            if self.command == "HEAD":
+                return None
+            self._streaming, step = True, 65536
+            while True:
+                ys = [f.read(step, dtype="int16", always_2d=True) for f in files]
+                n = max(len(y) for y in ys)
+                if not n:
+                    break
+                out = np.zeros((n, 2 * len(ys)), "<i2")
+                for i, y in enumerate(ys):
+                    out[:len(y), 2 * i:2 * i + 2] = np.repeat(y, 2, axis=1) if y.shape[1] == 1 else y[:, :2]
+                raw = out.tobytes()
+                self.wfile.write(b"%x\r\n" % len(raw) + raw + b"\r\n")
+            self.wfile.write(b"0\r\n\r\n")
+        finally:
+            for f in files:
+                f.close()
 
     def _sound(self, snd, step: int = 176400) -> None:
         """Fichier WAV virtuel, avec reprise à n'importe quelle position (Range)."""

@@ -794,7 +794,8 @@ class Pipeline:
                 if new is None:
                     return False
             if any(c.get("manual") for c in t.cues or []):
-                grid = structure.grid_of(new)
+                mine = structure.grid_of(t.cues)
+                grid = mine if mine and mine.get("manual") else structure.grid_of(new)      # (recalée à la main sur les platines : elle reste)
                 t.cues = ([grid] if grid else []) + [c for c in t.cues if structure.kind_of(c) != "grid"] if grid else t.cues
             elif new:
                 t.cues = new

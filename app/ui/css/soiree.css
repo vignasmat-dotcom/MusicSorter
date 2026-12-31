@@ -37,3 +37,5 @@
 .ob-bar { display: flex; align-items: center; gap: .5rem; margin-bottom: .75rem; } .scroll.flush { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; } .scroll.flush > .list-host { flex: 1; min-height: 0; }
 .res-art > .cover { grid-area: 1 / 1; } .li-r .pl .i { width: .875rem; height: .875rem; } .li-r .pl { width: 1.75rem; height: 1.75rem; align-self: center; justify-self: center; } .li-r[data-st="ok"] .pl { opacity: 0; } .li-r:hover .pl { opacity: 1; }
 .party:has(.pa-year:is([data-k="c"], [data-k="n"])) .pa-main { opacity: .16; transition: opacity .5s; }
+
+.on-decks .pa-ctl .pa-b[aria-label="Précédent"], .on-decks .pa-ctl .pa-b[aria-label="Suivant"] { display: none; } .on-decks .pa-next { cursor: default; }

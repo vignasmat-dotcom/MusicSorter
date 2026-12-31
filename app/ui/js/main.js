@@ -9,6 +9,9 @@ import * as side from "./inspector.js";
 import * as trier from "./pages/trier.js";
 import * as biblio from "./pages/biblio.js";
 import * as mixer from "./pages/mixer.js";
+import * as platines from "./pages/platines.js";
+import * as dj from "./dj/dehors.js";
+import * as midi from "./dj/midi.js";
 import * as news from "./pages/nouveautes.js";
 import * as outils from "./pages/outils.js";
 import * as reglages from "./pages/reglages.js";
@@ -21,7 +24,7 @@ import "./remixes.js";
 
 const STEM_KEYS = ["KeyV", "KeyB", "KeyN", "KeyM"];                 // quatre touches voisines : V B N , sur un clavier AZERTY
 const PAGES = {
-  trier: { label: "Trier", icon: "sort", mod: trier }, biblio: { label: "Bibliothèque", icon: "crates", mod: biblio }, mixer: { label: "Mixer", icon: "wheel", mod: mixer },
+  trier: { label: "Trier", icon: "sort", mod: trier }, biblio: { label: "Bibliothèque", icon: "crates", mod: biblio }, platines: { label: "Platines", icon: "decks", mod: platines }, mixer: { label: "Mixer", icon: "wheel", mod: mixer },
   nouveautes: { label: "Nouveautés", icon: "spark", mod: news }, outils: { label: "Outils", icon: "tools", mod: outils }, reglages: { label: "Réglages", icon: "gear", mod: reglages, end: true },
 };
 const views = {}, kept = new Map();
@@ -44,7 +47,7 @@ export function go(page, arg) {
   const swap = () => {
     S.page = page;
     if (!views[page]) { views[page] = h("div.page", { class: "page-" + page }); PAGES[page].mod.mount(views[page]); }
-    if (page !== "trier" && page !== "biblio") side.hide();
+    if (page !== "trier" && page !== "biblio") side.hide(); document.documentElement.dataset.page = page; bus.emit("page", page);
     fill($("#main"), views[page]); PAGES[page].mod.show?.(arg); for (const [e, y] of kept.get(page) || []) if (y && e.isConnected) e.scrollTop = y;
     document.querySelectorAll("#nav button[data-page]").forEach((b) => b.setAttribute("aria-current", b.dataset.page === page ? "page" : "false")); line();
   };
@@ -111,6 +114,7 @@ addEventListener("keydown", (e) => {
   if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); if (!e.repeat) save(); return; }
   if (e.key === "F11") { e.preventDefault(); return party.toggle(); }
   if (typing || $("dialog[open]")) return;
+  if (S.page === "platines" && dj.key(e)) return;
   if (e.key === " ") { e.preventDefault(); if (e.target.closest("button")) e.target.blur(); player.toggle(); return; }
   if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); return; }
   if (mod || e.altKey) return;
@@ -119,9 +123,9 @@ addEventListener("keydown", (e) => {
   const cut = STEM_KEYS.indexOf(e.code); if (cut >= 0 && player.P.stems?.live?.[cut]) { if (!e.repeat) player.stem(cut, e.shiftKey); return; }
   if (e.key.toLowerCase() === "c" && player.P.kind) { if (!e.repeat) player.cueDown(); return; }
   if (e.key === "Escape") { if (hearing()) return hear.stopPreview(); if (player.P.big) player.big(false); else bus.emit("unselect"); return; }
-  const n = Object.keys(PAGES)["f1f2f3f4f5f6".indexOf(e.key.toLowerCase()) / 2]; if (/^F[1-6]$/.test(e.key) && n && e.key !== "F2") { e.preventDefault(); go(n); }
+  const n = { F1: "trier", F3: "mixer", F4: "nouveautes", F5: "outils", F6: "reglages", F7: "platines", F8: "biblio" }[e.key]; if (n) { e.preventDefault(); go(n); }
 });
-addEventListener("keyup", (e) => { if (e.key.toLowerCase() === "c") player.cueUp(); });
+addEventListener("keyup", (e) => { dj.keyUp(e); if (e.key.toLowerCase() === "c") player.cueUp(); });
 const undo = act(async () => { const { items } = await api("history"), last = items.find((x) => x.undoable); if (!last) return toast("Rien à annuler."); if (await confirm("Annuler la dernière action ?", [last.text, last.effect], "Annuler l’action")) await api("undo", { id: last.id }); });
 
 /* ------------------------------------------------------------------ */
@@ -139,7 +143,7 @@ async function start() {
   player.onEmptyPlay(() => { const l = S.page === "biblio" ? biblio.lister() : trier.lister(); if (l?.flat?.length) l.play(l.cursor || l.flat[0].u); });
   let p = "trier"; try { p = sessionStorage.getItem("page") || p; } catch { /* rien */ }
   document.documentElement.classList.add("boot"); setTimeout(() => document.documentElement.classList.remove("boot"), 1400);
-  S.page = ""; go(PAGES[p] ? p : "trier"); trier.back(); setTimeout(hello, 500); setTimeout(whatsNew, 900); maj.start();
+  S.page = ""; go(PAGES[p] ? p : "trier"); trier.back(); setTimeout(hello, 500); setTimeout(whatsNew, 900); maj.start(); if (S.info.native || memo.get("midi")) setTimeout(() => midi.connect(), 1500);
   api("news", {}, { quiet: true }).then((d) => { S.news = d.items; S.newsArtists = d.artists; S.newsLast = d.last; bus.emit("news"); }).catch(() => {});
 }
 

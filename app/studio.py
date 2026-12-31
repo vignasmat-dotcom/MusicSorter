@@ -245,6 +245,8 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Collection):
             d.theme(self.s.theme_mode != "light")
         if action in ("full", "normal"):
             return {"native": bool(d and d.fullscreen(action == "full"))}
+        if action == "sound" and sys.platform.startswith("win"):              # le panneau « Son » de Windows, à l'onglet Lecture
+            subprocess.Popen(["control.exe", "mmsys.cpl,,0"], creationflags=0x08000000)
         return {}
 
     def api_relay(self, msg: dict) -> dict:
@@ -367,6 +369,8 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Collection):
             k = structure.kind_of(c)
             out.append({"kind": k, "name": c.get("name", ""), "pos": round(float(c.get("pos") or 0), 3),
                         "color": "#%02x%02x%02x" % tuple(structure.color_of(c)), "manual": bool(c.get("manual"))})
+            if c.get("slot") is not None:
+                out[-1]["slot"] = int(c["slot"])                              # le pad où tu l'as posé
         for m in (t.rb or {}).get("marks") or []:
             try:
                 out.append({"kind": "rb", "name": m.get("Name") or "Cue", "pos": float(m.get("Start") or 0), "color": "#8b8bff", "manual": True})
@@ -1731,12 +1735,27 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Collection):
         return {}
 
     # ------------------------------------------------------------------ repères
-    def api_cues(self, uid: int, action: str, kind: str = "", pos: float = 0.0, index: int = -1, to: float = 0.0) -> dict:
+    def api_grid(self, uid: int, pos: float) -> dict:
+        """Le premier temps d'une mesure est à `pos` : la grille se recale dessus (le tempo ne change pas)."""
+        t = self.get(uid)
+        self._need_disk([t])
+        g = structure.grid_of(t.cues)
+        beat = 60.0 / float((g or {}).get("bpm") or t.bpm or 120)
+        new = {"kind": "grid", "name": "Grille", **(g or {}), "pos": round(float(pos) % (4 * beat), 4), "bpm": round(60.0 / beat, 4), "beat": 1, "manual": True}
+        new.pop("doubt", None)
+        t.cues = [c for c in t.cues or [] if structure.kind_of(c) != "grid"] + [new]
+        _todo, done = self._writable([t])
+        if done and self.s.dest_dir:
+            Library(Path(self.s.dest_dir)).set_cues(t.path, t.cues)
+        self.touch(t)
+        return {"grid": {"pos": new["pos"], "bpm": new["bpm"], "beat": 1}}
+
+    def api_cues(self, uid: int, action: str, kind: str = "", pos: float = 0.0, index: int = -1, to: float = 0.0, slot: int = -1) -> dict:
         t = self.get(uid)
         self._need_disk([t])
         shown = structure.visible(t.cues, self.s.cue_kinds, self.s.auto_cues)
         if action == "add":
-            t.cues = structure.place(t.cues, kind, structure.snap(float(pos), t.cues))
+            t.cues = structure.place(t.cues, kind, structure.snap(float(pos), t.cues), slot=int(slot))
         elif action in ("move", "delete"):
             near = min(shown, key=lambda c: abs(float(c.get("pos") or 0) - float(pos)), default=None)
             if near is None:
@@ -1744,7 +1763,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Collection):
             k, name = structure.kind_of(near), near.get("name", "")
             t.cues = structure.remove(t.cues, near)
             if action == "move":
-                t.cues = structure.place(t.cues, k, structure.snap(float(to), t.cues), name)
+                t.cues = structure.place(t.cues, k, structure.snap(float(to), t.cues), name, slot=int(near.get("slot", -1)))
         elif action == "clear":
             t.cues = [c for c in t.cues if structure.kind_of(c) == "grid"]
         elif action == "detect":

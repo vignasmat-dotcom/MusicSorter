@@ -65,6 +65,9 @@ const I = {
   target: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM12 12h.01",
   heart: "M12 20S4 15 4 9.200A4.200 4.200 0 0 1 12 7a4.200 4.200 0 0 1 8 2.200C20 15 12 20 12 20z", layers: "M12 3.500 3.500 8 12 12.500 20.500 8zM4 12l8 4.300L20 12M4 16l8 4.300L20 16",
   rule: "M4 5v3.500a4 4 0 0 0 4 4h11.500m0 0L16 9m3.500 3.500L16 16M4 13v7", long: "M3 12h18M3 12l3.200-3.200M3 12l3.200 3.200M21 12l-3.200-3.200M21 12l-3.200 3.200M9.500 6.500v11M14.500 6.500v11",
+  decks: "M7 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM17 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM7 12h.01M17 12h.01M3 20.500h18", phones: "M4 14.500V12a8 8 0 0 1 16 0v2.500M4 14h3v6.500H5.500A1.500 1.500 0 0 1 4 19zM20 14h-3v6.500h1.500A1.500 1.500 0 0 0 20 19z", loop: "M16.500 3.500 20 7l-3.500 3.500M4 11.500V10a3 3 0 0 1 3-3h13M7.500 20.500 4 17l3.500-3.500M20 12.500V14a3 3 0 0 1-3 3H4",
+  magnet: "M5.500 4v8a6.500 6.500 0 0 0 13 0V4h-4v8a2.500 2.500 0 0 1-5 0V4zM5.500 8h4M14.500 8h4", keylock: "M9 18.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM9 18.500V5l7-1.750M13.500 14h7v6h-7zM15 14v-1.750a2 2 0 0 1 4 0V14", gearbox: "M3 6h18v12.500H3zM7.500 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM16.500 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM12 9.500v6",
+  undock: "M9 5H4v15h15v-5M13.500 4H20v6.500M20 4l-9 9", hand: "M9 12V5a1.500 1.500 0 0 1 3 0v5.500l5.300 1.100a2 2 0 0 1 1.550 2.250l-.65 4.250A3 3 0 0 1 15.250 20.500H12a4 4 0 0 1-3.350-1.800L5.500 14.900c-.9-1.400.9-3 2.100-1.900z", target2: "M12 3v4M12 17v4M3 12h4M17 12h4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
   bulb: "M9 18h6M10.250 21h3.500M8.400 14.700a6 6 0 1 1 7.200 0c-.7.500-1.100 1.200-1.100 2V18h-5v-1.300c0-.8-.4-1.500-1.100-2z", party: "M12 2.500V6M12 21a7.500 7.500 0 1 0 0-15 7.500 7.500 0 0 0 0 15zM4.700 12h14.600M5.700 16.500h12.600M8.700 6.800c-.9 1.900-1.300 4.100-1.300 6.700s.4 4.800 1.300 6.700M15.300 6.800c.9 1.900 1.300 4.100 1.300 6.700s-.4 4.800-1.300 6.700",
   archive: "M3.500 5h17v4h-17zM5 9v10.500h14V9M10 13h4", sleep: "M4 6h6l-6 7h6M13 11h7l-7 8.500h7", vault: "M12 3l7.500 2.750v5.500c0 4.700-3 7.900-7.500 9.750-4.500-1.850-7.500-5.050-7.500-9.750v-5.500zM8.750 12l2.350 2.350L15.500 10", year: "M4 6h16v14H4zM4 10.500h16M8.500 3.500V7M15.500 3.500V7M12 12.750l.85 1.700 1.900.27-1.370 1.340.32 1.890L12 17.050l-1.700.9.32-1.890-1.370-1.340 1.900-.27z", listin: "M4 6h12M4 11.500h7M4 17h6M17 10v9.500m0 0 3.500-3.500M17 19.500 13.500 16",
   chart: "M4 20V10M10 20V4M16 20v-8M22 20H2", user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20.500c.8-4 4-6 8-6s7.200 2 8 6", music: "M9 18.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM20 16.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM9 18.500V6l11-2.500v13",
@@ -255,10 +258,12 @@ export const confirm = (title, text, label = "Continuer", { danger = false } = {
 });
 
 /* ------------------------------------------------------------------ bulles d'aide */
-let tip = null, tipTimer = 0;
+let tip = null, tipTimer = 0, tipMute = null;                 // bouton qu'on vient de cliquer : sa bulle ne revient pas par-dessus ce qu'il a ouvert
 document.addEventListener("pointerover", (e) => {
   const t = e.target.closest?.("[data-tip]");
   clearTimeout(tipTimer);
+  if (t && t === tipMute) return;
+  tipMute = null;
   if (!t) { tip?.remove(); tip = null; return; }
   if (tip && tip.for === t) return;
   tipTimer = setTimeout(() => {
@@ -272,7 +277,7 @@ document.addEventListener("pointerover", (e) => {
     tip.style.left = `${clamp(x, 6, innerWidth - p.width - 6)}px`; tip.style.top = `${clamp(y, 6, innerHeight - p.height - 6)}px`;
   }, tip ? 60 : 420);
 });
-document.addEventListener("pointerdown", () => { clearTimeout(tipTimer); tip?.remove(); tip = null; }, true);
+document.addEventListener("pointerdown", (e) => { clearTimeout(tipTimer); tipMute = e.target.closest?.("[data-tip]") || null; tip?.remove(); tip = null; }, true);
 
 /* ------------------------------------------------------------------ champs simples */
 export const toggle = (on, onchange, label = "") => { const b = h("button.switch", { role: "switch", "aria-checked": String(!!on), "aria-label": label, onclick: () => { const v = b.getAttribute("aria-checked") !== "true"; b.setAttribute("aria-checked", String(v)); onchange(v); } }, h("i")); return b; };

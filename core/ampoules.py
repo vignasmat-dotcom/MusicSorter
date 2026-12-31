@@ -335,17 +335,25 @@ def command(lamp: Lamp, color: tuple[int, int, int], light: float, power: float)
 # ======================================================================================
 # Le spectacle
 # ======================================================================================
+def raw_key(key: str) -> bytes:
+    """La clé de l'appli WiZ, en octets. Illisible : comme s'il n'y en avait pas."""
+    try:
+        return bytes.fromhex(key or "")
+    except ValueError:
+        return b""
+
+
 class Show:
     """Suit la musique : `follow()` dit ce qui joue et où on en est, le reste se fait tout seul, même fenêtre réduite."""
 
     def __init__(self, lamps: list[Lamp], key: str = "", mode: str = "rythme", pal: str = "style", power: float = 1.0, delay: float = 0.0,
                  on_change=lambda: None):
-        self.lamps, self.key = lamps, bytes.fromhex(key) if key else b""
+        self.lamps, self.key = lamps, raw_key(key)
         self.mode, self.pal, self.power, self.delay = mode, pal, power, delay
         self.on_change = on_change
         self.score: Score | None = None
         self.colors: list[str] = []
-        self.pos, self.at, self.playing = 0.0, time.monotonic(), False
+        self.pos, self.at, self.playing, self.rate = 0.0, time.monotonic(), False, 1.0
         self.states: dict[str, dict] = {}
         self.sent = 0
         self._last: dict[str, tuple] = {}
@@ -367,13 +375,15 @@ class Show:
         self.thread.start()
         return self
 
-    def follow(self, score: Score | None, pos: float, playing: bool, colors: list[str] | None = None) -> None:
+    def follow(self, score: Score | None, pos: float, playing: bool, colors: list[str] | None = None, rate: float = 1.0) -> None:
+        """`rate` : une platine accélérée ou ralentie avance plus ou moins vite dans le morceau."""
         with self._lock:
             if score is not None:
                 self.score = score
             if colors is not None:
                 self.colors = colors
             self.pos, self.at, self.playing = float(pos), time.monotonic(), bool(playing) and self.score is not None
+            self.rate = min(3.0, max(0.3, float(rate or 1)))
         self._wake.set()
 
     def tune(self, **k) -> None:
@@ -385,13 +395,13 @@ class Show:
 
     def now(self) -> float:
         """Position de la musique, avec le décalage choisi (enceintes Bluetooth : la lumière attend)."""
-        return self.pos + ((time.monotonic() - self.at) if self.playing else 0) - self.delay
+        return self.pos + (((time.monotonic() - self.at) if self.playing else 0) - self.delay) * self.rate
 
     def _run(self) -> None:
         calm = 0.0
         while not self._quit:
             with self._lock:
-                score, playing, pos = self.score, self.playing, self.now()
+                score, playing, pos, rate = self.score, self.playing, self.now(), self.rate
                 part = score.at(pos) if score else None
                 hues = palette(self.pal, self.colors)
             if not playing or part is None:
@@ -409,12 +419,13 @@ class Show:
                 self._light([(rgb(hues[(k + i) % len(hues)]), 0.7) for i in range(len(self.lamps))])
                 self._pause(2 - time.monotonic() % 2)
                 continue
-            step = max(1, 2 ** math.ceil(math.log2(FASTEST / part.period - 1e-6))) if part.period < FASTEST else 1
+            per = part.period / rate
+            step = max(1, 2 ** math.ceil(math.log2(FASTEST / per - 1e-6))) if per < FASTEST else 1
             k = math.floor(part.beat(pos) + 0.04)
             k -= k % step
             kind, into = score.passage(part, pos)
             self._light([scene(kind, k // step if kind == "drop" else k, into, i, hues, self.mode) for i in range(len(self.lamps))])
-            self._pause(max(0.01, part.time_of(k + step) - pos))
+            self._pause(max(0.01, (part.time_of(k + step) - pos) / rate))
 
     def _pause(self, sec: float | None) -> None:
         if self._wake.wait(sec):
@@ -476,7 +487,7 @@ class Show:
 
 def blink(x: Lamp, key: str = "") -> bool:
     """Pour savoir laquelle c'est : elle passe au bleu puis revient comme avant. True si elle a obéi."""
-    k = bytes.fromhex(key) if key else b""
+    k = raw_key(key)
     was = before(x.ip)
     r = ask(x.ip, "setPilot", command(x, (0, 60, 255), 1, 1), k)
     x.ok = r is not None

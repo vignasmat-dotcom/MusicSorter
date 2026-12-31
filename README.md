@@ -41,6 +41,7 @@ Un clic sur ✓ pour confirmer (ou un autre style), et il part à sa place. Ça 
 | Page | À quoi elle sert |
 | --- | --- |
 | **Bibliothèque** | Ta musique en bacs à disques : par style, par artiste, en liste, en playlists. Filtres BPM, clé, énergie, ambiance, voix, étoiles, étiquettes. Groupée « par version », elle met ensemble l'Original, l'Extended et les remixes d'un titre : le cœur choisit ta préférée. « Dossiers par… » change le rangement de tout ce qui est déjà rangé. |
+| **Platines** | Deux platines et une console pour mixer en direct, à la souris, au clavier ou avec un contrôleur (DDJ-FLX4, autres DDJ, Hercules…). |
 | **Mixer** | *Mix* : compose un set tout seul ou à la main, chaque transition calée sur les temps, réglable, à écouter et à enregistrer en MP3. *Tonalités* : la roue des clés. *Mashups* : deux morceaux joués ensemble. |
 | **Nouveautés** | Les dernières sorties des artistes de ta bibliothèque, avec un extrait de 30 secondes. |
 | **Outils** | Mode soirée, ampoules, ton année, pochettes maison, importer une playlist, jamais écoutés, sauvegarde, doublons (même sous un autre nom), vraie qualité, pub des packs, versions longues, blancs et fins coupées, ce qui te manque, voix et ambiance, noms de fichiers, vidéos en MP3, rekordbox, rangement automatique, synchro entre PC, statistiques, historique. |
@@ -73,6 +74,40 @@ Double-clique un morceau : il joue en bas, avec sa forme d'onde en trois couleur
 - À droite de l'onde, les **pistes séparées** : coupe la voix, la batterie, la basse ou la mélodie en direct (touches V, B, N
   et virgule), clic droit pour n'en écouter qu'une.
 - La couleur des voyants, le fond noir ou clair et les animations se choisissent dans Réglages › Apparence.
+
+### Les deux platines
+
+Page **Platines** (F7). Glisse un morceau sur une platine, ou double-clique : il part sur celle qui est libre. **Va avec la 1 / la 2** ne garde
+dans la liste que ce qui s'enchaîne bien.
+
+- **SYNC** cale le tempo et les temps, et les garde calés. Sans SYNC, la barre entre les deux ondes montre l'écart. Clique sur le BPM pour en
+  taper un. La tonalité ne bouge pas quand tu changes le tempo (petite note avec un cadenas).
+- **Pads** : repères (clic droit : déplacer, supprimer), boucles, sauts, pistes séparées, deux séries d'effets à tenir, tonalité, sons.
+- **Smart**, à côté du crossfader : un seul geste pour la transition. Il échange les basses, passe d'un tempo à l'autre et finit en écho.
+- **Son** : la sortie des enceintes et celle du **casque**. Trois façons : la prise casque d'une table (voies 3 et 4), une autre sortie du PC, ou un
+  câble en Y (enceintes à gauche, casque à droite, en mono). Le bouton casque de chaque voie dit ce que tu préécoutes.
+- Les platines continuent quand tu changes de page : elles restent en bas de l'écran.
+
+| Touche (page Platines) | Effet |
+| --- | --- |
+| Espace, C, S, L | lecture, CUE (tenu : écoute), synchro, boucle |
+| Tab | passer d'une platine à l'autre |
+| 1 à 8 (avec Maj : effacer) | les pads |
+| ← → | pousser ou retenir ; avec Maj, sauter de 16 temps |
+| ↑ ↓, Entrée | choisir un morceau, le charger |
+
+### Ton contrôleur
+
+Branche-le en USB et ferme rekordbox : un contrôleur ne parle qu'à un logiciel à la fois. Rien à installer.
+
+- **DDJ-FLX4** : tout est prêt. Plateaux, pads (avec SHIFT), faders, égaliseurs, CFX, SMART FADER, BEAT FX, molette, LOAD, voyants et niveaux. Le son sort de
+  la table, enceintes et casque. La liste complète est dans la fenêtre du contrôleur, en haut de la page.
+- **DDJ-FLX2, DDJ-400, DDJ-200, Hercules Inpulse 200 et 300, Starlight** : reconnus aussi. Les autres DDJ ont l'essentiel.
+- **N'importe quel autre contrôleur MIDI** : « Apprendre les boutons », et tu appuies sur chacun quand il te le demande. Marche aussi pour changer un bouton
+  d'un modèle connu.
+- **Pas de son dans le casque de la table ?** Windows la traite parfois comme une sortie simple. Page Platines › Son › « Ouvrir le panneau
+  Son » : clic droit sur la table, Configurer les haut-parleurs, Quadriphonique.
+- Table débranchée en plein mix : la musique passe par le PC, et y retourne quand tu la rebranches.
 
 ### Pour la fête
 
@@ -243,7 +278,7 @@ corrections de style, playlists, règles et réglages voyagent. La musique et te
 | Ctrl + F | chercher |
 | Ctrl + S | enregistrer le travail tout de suite (il l'est déjà tout seul) |
 | Ctrl + Z | annuler la dernière action |
-| F1, F3 à F6 | changer de page |
+| F1, F3 à F8 | changer de page |
 
 Clic droit sur un morceau : toutes les actions. Clic droit sur la forme d'onde : poser un repère.
 
@@ -272,6 +307,8 @@ Reconnaissance au son : réseau Discogs-EffNet du Music Technology Group, Univer
 voir `core/oreille-LICENCE.txt`). Sans le fichier `core/oreille.npz`, tout le reste marche (sans style au son, voix ni ambiance précise).
 Tonalité : réseau S-KEY de Deezer Research ; premier temps : réseau Beat This! de l'université Johannes Kepler de Linz ; séparation :
 HT Demucs de Meta AI et ONNX Runtime de Microsoft, téléchargés à la demande (tous sous licence MIT, voir `core/*-LICENCE.txt`).
+Codes des contrôleurs DJ : relevés dans des sources publiques (listes MIDI des fabricants et correspondances du projet libre Mixxx) ; MusicSorter n'est lié à
+aucun fabricant.
 Empreintes AcoustID : `bin/fpcalc.exe` de Chromaprint 1.5.1, non modifié (LGPL, voir `bin/LICENCE-fpcalc.txt`).
 
 ## Fabriquer l'installateur et publier

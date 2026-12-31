@@ -1,58 +1,43 @@
 {
  "app": "MusicSorter",
- "version": "7.2.0",
+ "version": "7.3.0",
  "date": "2026-12-31",
  "moteur": 1,
- "fichier": "MusicSorter-7.2.0.msmaj",
- "taille": 12426899,
- "sha256": "afa0b5b2cf3c35be071978174918081ca62e48aed8122910265c442bed0cc9fa",
+ "fichier": "MusicSorter-7.3.0.msmaj",
+ "taille": 12502058,
+ "sha256": "55c5f56616f68b2b72cd6763ac5004bd3733e3a14284385110e9d0be74e748e7",
  "nouveautes": {
-  "titre": "Prête pour la fête : ton année en images, un mode soirée et tes ampoules au rythme.",
+  "titre": "Deux platines, et ta DDJ-FLX4 branchée dessus.",
   "points": [
    [
-    "party",
-    "Mode soirée (touche F11)",
-    "Plein écran, pochette géante, faisceaux sur les temps et compte à rebours avant le drop. Et, le 31 décembre, celui de minuit."
+    "decks",
+    "Deux platines (touche F7)",
+    "Ondes qui défilent, synchro, plateaux, égalisation, filtre et crossfader. Glisse un morceau dessus."
+   ],
+   [
+    "gearbox",
+    "Ta DDJ-FLX4 est reconnue",
+    "Branche-la et ferme rekordbox : plateaux, pads, faders et voyants. Les autres DDJ et les Hercules aussi. Un modèle inconnu s’apprend bouton par bouton."
+   ],
+   [
+    "phones",
+    "Préécoute au casque",
+    "Sur la prise casque de ta table, sur une autre sortie du PC, ou avec un câble en Y."
+   ],
+   [
+    "loop",
+    "Huit modes de pads",
+    "Repères, boucles, sauts, pistes séparées, effets, tonalité et sons de DJ. Un repère posé sur un pad garde sa lettre dans rekordbox."
+   ],
+   [
+    "spark",
+    "Transition assistée (Smart)",
+    "Bouge le crossfader : il échange les basses, glisse d’un tempo à l’autre et finit en écho."
    ],
    [
     "bulb",
-    "Tes ampoules WiZ au rythme",
-    "Une couleur par temps dans les drops, tamisé dans les breaks. Elles reviennent comme avant à la fin."
-   ],
-   [
-    "year",
-    "Ton année 2026",
-    "Huit images à faire défiler avec tes drops, et à enregistrer pour les partager. Outils › Pour la fête."
-   ],
-   [
-    "image",
-    "Pochettes maison",
-    "Quatre modèles dessinés à partir de l’onde du morceau, pour tes mashups et tes bootlegs."
-   ],
-   [
-    "listin",
-    "Importer une playlist",
-    "Un lien Deezer, une liste collée ou un fichier : ce que tu as, ce qui te manque, à écouter tout de suite."
-   ],
-   [
-    "layers",
-    "Tous les remixes",
-    "Clic droit sur un morceau : toutes les versions en ligne, et celles que tu n’as pas."
-   ],
-   [
-    "sleep",
-    "Jamais écoutés",
-    "Il compte tes écoutes. Passe les oubliés en revue, drop après drop : tu gardes ou tu archives."
-   ],
-   [
-    "vault",
-    "Sauvegarde vérifiée",
-    "Ta musique copiée sur un autre disque, toute seule, et relue après chaque copie."
-   ],
-   [
-    "sort",
-    "De A à Z",
-    "Une barre de lettres à droite des artistes et des longues listes."
+    "La soirée suit tes platines",
+    "Le mode soirée et tes ampoules suivent celle qu’on entend."
    ]
   ]
  },
