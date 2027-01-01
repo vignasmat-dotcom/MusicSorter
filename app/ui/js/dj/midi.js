@@ -1,5 +1,5 @@
 /* Le contrôleur : le trouver, comprendre ce qu'on y touche, allumer ses voyants. Un modèle inconnu s'apprend : on clique sur un geste, on bouge le bouton, c'est retenu. */
-import { $, h, fill, icon, bus, dialog, popover, toast, debounce, confirm } from "../lib.js";
+import { $, h, fill, icon, bus, dialog, popover, toast, debounce, confirm, tr } from "../lib.js";
 import { S, memo } from "../store.js";
 import * as T from "./table.js";
 import { ACTIONS, run, setTour, adjusting } from "./gestes.js";
@@ -63,7 +63,7 @@ let vuAt = 0; const vu = () => { if (out && gear?.leds.a.vu) for (const d of IDS
 /* ------------------------------------------------------------------ la fenêtre du contrôleur */
 let monitor = null, born = 0; const label = (g) => { const a = ACTIONS[g[0]]; return [g[0] === "pad" || g[0] === "padalt" ? `Pad ${g[3] + 1}${g[0] === "padalt" ? " + SHIFT" : ""}` : g[0] === "mode" ? "Mode des pads" : a?.n || g[0], !a?.g && g[1] ? `platine ${T.no(g[1])}` : ""].filter(Boolean).join(", "); };
 function show(g, key, x) { if (!monitor?.isConnected || performance.now() - born < 900) return;                 // au salut, il annonce la place de tous ses boutons : ce n'est pas toi
-  monitor.textContent = g ? label(g) + (x != null ? ` : ${Math.round(x * 100)} %` : "") : `Bouton inconnu (${key})`; monitor.classList.toggle("warnc", !g); }
+  monitor.textContent = tr(g ? label(g) + (x != null ? ` : ${Math.round(x * 100)} %` : "") : `Bouton inconnu (${key})`); monitor.classList.toggle("warnc", !g); }
 bus.on("gear", (a) => {
   const box = h("div.dj-set.mi"); const draw = () => {
     if (!box.isConnected && box.dataset.on) return off(); box.dataset.on = "1"; const st = state, name = gear?.name || port;

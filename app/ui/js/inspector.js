@@ -1,5 +1,5 @@
 /* Panneau de droite : tout sur le morceau choisi. Infos, autres résultats, et avec quoi le mixer. */
-import { $, h, fill, icon, api, act, bus, time, bpm, plural, toast, segmented, animated, day, transition, calmly, choose, when } from "./lib.js";
+import { $, h, fill, icon, api, act, bus, time, bpm, plural, toast, segmented, animated, day, transition, calmly, choose, when, tr, lang } from "./lib.js";
 import { forgetWave } from "./wave.js";
 import { S, memo, track, styleColor, fam, prefer } from "./store.js";
 import { cover, remote, shopMenu, stars, keyPill, energy, quality, chip, rate, labelPicker, pickStyle, setStyle, confirmStyle, usable, editDialog, trackMenu } from "./parts.js";
@@ -8,6 +8,7 @@ import { spotifyDialog } from "./spotify.js";
 import { sentence, ruleById, editRule } from "./regles.js";
 import { moodTag, voiceTag, kickBar } from "./sons.js";
 import * as pistes from "./pistes.js";
+import { keyName } from "./wheel.js";
 
 let box, uids = [], tab = "infos", gen = 0, body, tabs;
 export function mount(el) { box = el; }
@@ -71,7 +72,7 @@ async function infos(t, g) {
   if (g !== gen || !d) return;
   const row = (k, v) => v && h("div.kv", h("span", k), h("b", v)), rules = [...new Set(Object.values(d.ruled || {}))].map(ruleById).filter(Boolean);
   const ads = d.ads && [d.ads.album && `album « ${d.ads.album} »`, "cover" in d.ads && "logo à la place de la pochette", d.ads.comment && "commentaire"].filter(Boolean).join(", ");
-  fill(body, h("div.kvs", row("Album", d.album), row("Année", d.year), row("Label", d.label), row("Durée", time(d.dur)), row("Écouté", d.pl ? `${d.pl} fois${d.lp ? `, ${when(d.lp)}` : ""}` : ""), row("Tonalité", d.key && `${d.keyFr || d.key}${t.kq ? " (pas sûr)" : ""}`), d.kick > 0 && h("div.kv", h("span", "Kick"), kickBar(d)), row("Remixeur", d.remixer), h("div.kv", h("span", "Qualité"), quality(d, true)), row("Fichier annoncé", d.br ? `${d.br} kbps · ${d.ext.toUpperCase()}` : d.ext.toUpperCase()), d.problems?.length > 0 && row("Remarque", d.problems.join(", ")), row("Commentaire", d.comment)),
+  fill(body, h("div.kvs", row("Album", d.album), row("Année", d.year), row("Label", d.label), row("Durée", time(d.dur)), row("Écouté", d.pl ? `${d.pl} fois${d.lp ? `, ${when(d.lp)}` : ""}` : ""), row("Tonalité", d.key && `${(lang === "fr" ? d.keyFr : keyName(d.cam || t.cam, true)) || d.key}${t.kq ? " (pas sûr)" : ""}`), d.kick > 0 && h("div.kv", h("span", "Kick"), kickBar(d)), row("Remixeur", d.remixer), h("div.kv", h("span", "Qualité"), quality(d, true)), row("Fichier annoncé", d.br ? `${d.br} kbps · ${d.ext.toUpperCase()}` : d.ext.toUpperCase()), d.problems?.length > 0 && row("Remarque", d.problems.join(", ")), row("Commentaire", d.comment)),
     d.dest && h("div.kv.col", h("span", d.lib ? "Rangé dans" : "Ira dans"), h("div.path-ex", d.dest.split("/").map((p, i, a) => [i > 0 && h("i", "›"), i === a.length - 1 ? h("b", p) : h("span", p)]))),
     pistes.panel(t, d, (k) => listenStem(t.uid, k)), others(t), rules.length > 0 && h("div.kv.col", h("span", rules.length > 1 ? "Tes règles" : "Ta règle"), rules.map((r) => h("button.link.left.rl-mini", { "data-tip": "Modifier cette règle", onclick: () => editRule(r) }, sentence(r)))),
     h("div.kv.col", h("span", "Fichier"), h("button.link.left", { "data-tip": d.path, onclick: act(() => api("open", { uid: t.uid })) }, icon("folder"), d.file)),
@@ -137,8 +138,8 @@ function showResults(r) {
   put(v.list, A); v.spots.hidden = !B.length; if (B.length) { if (!v.sphead) v.sphead = h("p.sp-h", h("b", "Spotify"), h("span", "infos fournies par Spotify")); v.sphead.remove(); put(v.spots, B); v.spots.prepend(v.sphead); }
   for (const id of [...v.cards.keys()]) if (!seen.has(id) && !r.items.some((m) => m.id === id)) v.cards.delete(id);
   if (!A.length && busy) fill(v.list, [0, 1].map(() => h("div.res.ghost-r", h("i"), h("i"))));
-  v.empty.hidden = L.length > 0 || busy; v.empty.textContent = r.q ? "Rien trouvé. Essaie avec moins de mots." : "Ce fichier n’a pas de nom utile. Écris ce que tu sais au-dessus, ou colle une clé AcoustID (gratuite) dans Réglages › Internet pour le reconnaître au son.";
-  if (/^(piste|track|audio|titre)?[\s_-]*\d*$/i.test(r.q.trim()) && !L.length) v.empty.textContent = `« ${r.q} » ne dit pas ce que c’est. Écris le vrai titre au-dessus${S.settings.has_acoustid_key || S.settings.has_audd_token ? "." : ", ou ajoute une clé AcoustID (gratuite) dans Réglages › Internet : je le reconnaîtrai au son."}`;
+  v.empty.hidden = L.length > 0 || busy; v.empty.textContent = tr(r.q ? "Rien trouvé. Essaie avec moins de mots." : "Ce fichier n’a pas de nom utile. Écris ce que tu sais au-dessus, ou colle une clé AcoustID (gratuite) dans Réglages › Internet pour le reconnaître au son.");
+  if (/^(piste|track|audio|titre)?[\s_-]*\d*$/i.test(r.q.trim()) && !L.length) v.empty.textContent = tr(`« ${r.q} » ne dit pas ce que c’est. Écris le vrai titre au-dessus${S.settings.has_acoustid_key || S.settings.has_audd_token ? "." : ", ou ajoute une clé AcoustID (gratuite) dans Réglages › Internet : je le reconnaîtrai au son."}`);
   fill(v.notes, !r.youtube && S.settings.use_youtube && h("p.note", icon("info"), "YouTube ne répond plus pour l’instant. Réessaie dans un quart d’heure."), r.silent.length > 0 && h("p.note", icon("info"), `Pas de réponse de ${r.silent.map(site).join(", ")}.`), r.why?.map((w) => h("p.note", icon("info"), w)), r.spotify?.why && h("p.note", icon("info"), h("span", r.spotify.why, " ", h("button.link", { onclick: () => spotifyDialog(() => resultats(track(v.uid), ++gen, v.q, true)) }, "Revoir la clé"))));
   plays(v.root);
 }
@@ -209,7 +210,7 @@ const plays = (el) => el?.querySelectorAll(".pl").forEach((e) => { const on = pr
 bus.on("preview", () => plays(box));
 function headOnly() {
   const t = track(uids[0]), a = $(".side-art", box), hd = $(".side-head", box); if (!t || !a) return; a.firstChild.replaceWith(cover(t, 20)); a.style.setProperty("--c", styleColor(t.genre));
-  if (hd) { $("h2", hd).textContent = t.title || t.file; $("p", hd).textContent = t.artist || "Artiste inconnu"; const c = $(".c-style", hd); if (c) { c.style.setProperty("--c", styleColor(t.genre)); $("span", c).textContent = t.genre || S.settings.unknown_genre; } }
+  if (hd) { $("h2", hd).textContent = t.title || t.file; $("p", hd).textContent = tr(t.artist || "Artiste inconnu"); const c = $(".c-style", hd); if (c) { c.style.setProperty("--c", styleColor(t.genre)); $("span", c).textContent = tr(t.genre || S.settings.unknown_genre); } }
   const old = $(".dbt", box), d = doubt(t); if (old && d) old.replaceWith(d); else if (old) old.remove(); if (V?.r && V.uid === t.uid && V.root.isConnected) showResults(V.r);
 }
 export { day };

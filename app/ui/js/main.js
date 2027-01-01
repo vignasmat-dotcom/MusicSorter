@@ -1,5 +1,5 @@
 /* Démarrage : navigation, thème, raccourcis, dépôt de fichiers. */
-import { $, $$, h, add, fill, icon, api, act, bus, toast, transition, animated, closePopover, confirm, dialog, plural } from "./lib.js";
+import { $, $$, h, add, fill, icon, api, act, bus, toast, transition, animated, closePopover, confirm, dialog, plural, lang } from "./lib.js";
 import { S, memo, connect, refresh, set, all, track, main as mainJob } from "./store.js";
 import * as hear from "./hear.js";
 import { save, hello } from "./travaux.js";
@@ -141,11 +141,13 @@ async function start() {
   api("news", {}, { quiet: true }).then((d) => { S.news = d.items; S.newsArtists = d.artists; S.newsLast = d.last; bus.emit("news"); }).catch(() => {});
 }
 
+/* Tout premier lancement : la langue de Windows, si on la parle. */
+function tongue() { const l = (navigator.language || "").slice(0, 2); if (l !== lang && ["en", "nl"].includes(l)) set({ lang: l }).then(() => location.reload()); }
 /* Après une mise à jour : ce qui a changé, une seule fois. */
 function whatsNew() {
   const v = S.info.version, seen = memo.get("vu"); if (seen === v) return; memo.set("vu", v);
-  if (!seen && !Object.keys(S.info.ui || {}).length && !S.info.upgraded) return;                 // première fois : rien n'est « nouveau »
-  const n = S.info.news || {}; if (!n.points?.length) return;
+  if (!seen && !Object.keys(S.info.ui || {}).length && !S.info.upgraded) return tongue();                 // première fois : rien n'est « nouveau »
+  const n = maj.told(S.info.news); if (!n.points?.length) return;
   if (seen && seen.localeCompare(v, undefined, { numeric: true }) > 0) return;                    // retour en arrière : tu la connais déjà
   dialog({ title: `MusicSorter ${v.replace(/\.0$/, "")}`, sub: n.titre, body: maj.list(n.points), actions: [{ label: "C’est parti", primary: true }] });
 }

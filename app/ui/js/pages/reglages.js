@@ -1,5 +1,5 @@
 /* Page « Réglages » : peu de choses, bien rangées. Tout s'applique tout de suite. */
-import { $$, h, fill, icon, api, act, bus, num, plural, base, clamp, cmpText, debounce, segmented, toggle, confirm, dialog, toast, transition, choices } from "../lib.js";
+import { $$, h, fill, icon, api, act, bus, num, plural, base, clamp, cmpText, debounce, segmented, toggle, confirm, dialog, toast, transition, choices, tr, lang } from "../lib.js";
 import { S, everyone, library, set, styleColor, styleRank } from "../store.js";
 import { sortEditor, select, chip, labelItems, pickFolder, dragRow, styleTag } from "../parts.js";
 import { arrange } from "./biblio.js";
@@ -8,8 +8,12 @@ import { rulesPanel, editRule } from "../regles.js";
 import { spotifyDialog } from "../spotify.js";
 import { panel as majPanel } from "../maj.js";
 import { gallery, photoRow } from "../themes.js";
+import { P as playing } from "../player.js";
+import { anyLive } from "../dj/table.js";
 
-let root, tab = "rangement", body, side;
+let root, tab = "rangement", body, side; try { tab = sessionStorage.getItem("reglages") || tab; sessionStorage.removeItem("reglages"); } catch { /* rien */ }
+/* La page se relit dans l'autre langue : ce qui joue s'arrête. */
+const speakIn = act(async (v) => { if (v === lang) return; if ((playing.playing || anyLive()) && !(await confirm("Changer de langue ?", "La page se recharge : la musique en cours s’arrête.", "Changer"))) return draw(); await set({ lang: v }); try { sessionStorage.setItem("reglages", tab); } catch { /* rien */ } location.reload(); });
 const TABS = { rangement: ["Rangement", "folder"], regles: ["Mes règles", "rule"], apparence: ["Apparence", "sun"], internet: ["Internet", "search"], reperes: ["Repères", "wave"], rekordbox: ["rekordbox", "disc"], styles: ["Styles et étiquettes", "tag"], avance: ["Avancé", "gear"], maj: ["Mises à jour", "dl"] };
 export function mount(el) {
   root = el; side = h("nav.set-nav", Object.entries(TABS).map(([k, [n, ic]]) => h("button", { "data-t": k, onclick: () => { tab = k; transition(draw, "swap", () => body); } }, icon(ic), h("span", n)))); body = h("div.scroll.set-body");
@@ -39,7 +43,7 @@ const P = {
     const C = [["#1f93ff", "Bleu platine"], ["#18c7e8", "Cyan"], ["#2fe270", "Vert play"], ["#b6e82c", "Citron"], ["#ffd02e", "Jaune"], ["#ffa01a", "Ambre cue"], ["#ff7a1a", "Orange"], ["#ff4d42", "Rouge"], ["#ff5fae", "Rose"], ["#c266ff", "Violet"], ["#8b7bff", "Indigo"], ["#f1f4f7", "Blanc"]], cur = (S.settings.accent || "").toLowerCase();
     const pick = (c) => { set({ accent: c }); $$(".acc button", body).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.c === c))); }, own = h("input", { type: "color", value: cur, "aria-label": "Autre couleur", oninput: debounce(() => pick(own.value), 60) });
     const size = h("input", { type: "range", min: 80, max: 200, step: 5, value: S.settings.ui_scale, oninput: () => { lab.textContent = `${size.value} %`; size.style.setProperty("--v", (size.value - 80) / 120); }, onchange: () => set({ ui_scale: +size.value }) }), lab = h("b.mono", `${S.settings.ui_scale} %`); size.style.setProperty("--v", (S.settings.ui_scale - 80) / 120);
-    return [group("Ambiance", h("div.set-pad", gallery()), ...photoRow(draw)), group("", row("Couleur des voyants", "", h("div.acc", C.map(([c, n]) => h("button", { "data-c": c, "aria-pressed": String(c === cur), "aria-label": n, "data-tip": n, style: { "--c": c }, onclick: () => pick(c) })), h("label", { "data-tip": "Une autre couleur" }, icon("plus"), own))), row("Taille", "Tout reste net, même sur un écran 4K ou 8K.", h("div.row.set-size", size, lab)), sel("touch_mode", "Mode tactile", "De gros boutons pour le doigt. Doigt posé sur un morceau : le menu. Automatique l’allume sur une tablette.", [["auto", "Automatique"], ["on", "Toujours"], ["off", "Jamais"]]), sel("anim_mode", "Animations", "Légères : rien ne tourne en boucle, pour un PC un peu juste. Automatique choisit tout seul.", [["auto", "Automatique"], ["full", "Complètes"], ["lite", "Légères"], ["off", "Aucune"]]), on("mini_on_minimize", "Mini-lecteur quand je réduis la fenêtre", "Seulement pendant l’écoute."))];
+    return [group("Ambiance", h("div.set-pad", gallery()), ...photoRow(draw)), group("", row("Langue", document.createTextNode({ fr: "Language · Taal", en: "Langue · Taal", nl: "Langue · Language" }[lang]), select([["fr", "Français"], ["en", "English"], ["nl", "Nederlands"]], lang, speakIn)), row("Couleur des voyants", "", h("div.acc", C.map(([c, n]) => h("button", { "data-c": c, "aria-pressed": String(c === cur), "aria-label": n, "data-tip": n, style: { "--c": c }, onclick: () => pick(c) })), h("label", { "data-tip": "Une autre couleur" }, icon("plus"), own))), row("Taille", "Tout reste net, même sur un écran 4K ou 8K.", h("div.row.set-size", size, lab)), sel("touch_mode", "Mode tactile", "De gros boutons pour le doigt. Doigt posé sur un morceau : le menu. Automatique l’allume sur une tablette.", [["auto", "Automatique"], ["on", "Toujours"], ["off", "Jamais"]]), sel("anim_mode", "Animations", "Légères : rien ne tourne en boucle, pour un PC un peu juste. Automatique choisit tout seul.", [["auto", "Automatique"], ["full", "Complètes"], ["lite", "Légères"], ["off", "Aucune"]]), on("mini_on_minimize", "Mini-lecteur quand je réduis la fenêtre", "Seulement pendant l’écoute."))];
   },
   /* ---------------------------------------------------------------- */
   internet: () => {
@@ -103,13 +107,13 @@ function labels() {
 function hearing() {
   const r = row("Ce que j’ai appris", "…", h("div.row")), say = (d) => {
     const t = r.querySelector("small"), busy = S.jobs.has("oreille"); if (!d.ready) return r.remove();
-    t.textContent = [d.n ? `${plural(d.n, "morceau", "morceaux")} de ${plural(d.styles, "style")}` : "Rien encore : range d’abord des morceaux", d.said >= 5 && `${Math.round(d.right * 100)} % de bonnes réponses sur ta musique, quand je me prononce`].filter(Boolean).join(" · ") + ".";
+    t.textContent = tr([d.n ? plural(d.n, "morceau", "morceaux") : "Rien encore : range d’abord des morceaux", d.n > 0 && plural(d.styles, "style"), d.said >= 5 && `${Math.round(d.right * 100)} % de bonnes réponses sur ta musique, quand je me prononce`].filter(Boolean).join(" · ") + ".");
     fill(r.lastChild, d.n > 0 && h("button.btn.small", { onclick: () => dialog({ title: "Ce que je reconnais au son", sub: "Plus tu ranges de morceaux dans un style, mieux je l’entends.", body: h("div.corr", d.top.map(([g, n]) => h("div.kv", styleTag(g), h("b.mono", num(n))))) }) }, "Voir"), d.deaf > 0 && h("button.btn.small", { disabled: busy, onclick: act(async (e) => { e.currentTarget.disabled = true; await api("ear.learn"); toast("J’écoute ta bibliothèque. Tu peux continuer à travailler."); }) }, busy ? h("i.spin") : icon("ear"), `Écouter ${plural(d.deaf, "morceau", "morceaux")}`));
   };
   const get = () => api("ear", {}, { quiet: true }).then(say).catch(() => {}); get(); heardAgain = () => r.isConnected && get(); return r;
 }
 let heardAgain = null; bus.on("job", (j) => { if (j.id === "oreille" && j.state === "end") heardAgain?.(); });
 function corrections() {
-  const r = row("Ce que j’ai retenu", "…", h("div.row")); api("corrections", {}, { quiet: true }).then((c) => { r.querySelector("small").textContent = c.n ? plural(c.n, "correction") : "Rien pour l’instant."; if (!c.n) return; fill(r.lastChild, h("button.btn.small", { onclick: () => dialog({ title: "Mes corrections", body: h("div.corr", c.items.map((x) => h("div.kv", h("span", [x.artist, x.title].filter(Boolean).join(" – ") || x.key), styleTag(x.style)))) }) }, "Voir"), h("button.btn.small.ghost", { onclick: act(async () => { if (await confirm("Oublier toutes tes corrections ?", "Les morceaux déjà rangés ne changent pas.", "Tout oublier", { danger: true })) { await api("corrections.forget"); draw(); } }) }, "Tout oublier")); }).catch(() => {}); return r;
+  const r = row("Ce que j’ai retenu", "…", h("div.row")); api("corrections", {}, { quiet: true }).then((c) => { r.querySelector("small").textContent = tr(c.n ? plural(c.n, "correction") : "Rien pour l’instant."); if (!c.n) return; fill(r.lastChild, h("button.btn.small", { onclick: () => dialog({ title: "Mes corrections", body: h("div.corr", c.items.map((x) => h("div.kv", h("span", [x.artist, x.title].filter(Boolean).join(" – ") || x.key), styleTag(x.style)))) }) }, "Voir"), h("button.btn.small.ghost", { onclick: act(async () => { if (await confirm("Oublier toutes tes corrections ?", "Les morceaux déjà rangés ne changent pas.", "Tout oublier", { danger: true })) { await api("corrections.forget"); draw(); } }) }, "Tout oublier")); }).catch(() => {}); return r;
 }
 export { base, clamp, choices, labelItems, styleColor };

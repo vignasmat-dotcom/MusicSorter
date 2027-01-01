@@ -1,35 +1,64 @@
 {
  "app": "MusicSorter",
- "version": "7.4.0",
- "date": "2026-12-31",
+ "version": "7.5.0",
+ "date": "2027-01-01",
  "moteur": 1,
- "fichier": "MusicSorter-7.4.0.msmaj",
- "taille": 12539019,
- "sha256": "6ca1c18aea43355cae9bd852179f178d92af13703fc43330866e81dec35057f8",
+ "fichier": "MusicSorter-7.5.0.msmaj",
+ "taille": 12700026,
+ "sha256": "b922c0cc59ef51b1a55df35dd1be0f4e5e01a342096465e5b99b578e372312e4",
  "nouveautes": {
-  "titre": "Six ambiances, tes platines sur un deuxième écran, et des exercices pour ton oreille.",
+  "titre": "Tes artistes en concert près de chez toi, et tout le logiciel en anglais ou en néerlandais.",
   "points": [
    [
-    "image",
-    "Ambiances complètes",
-    "Cabine, Studio, Bleu nuit, Néon, Vinyle ou Rouge club : le boîtier, les voyants et les ondes changent ensemble. Et ta photo derrière, si tu veux."
+    "party",
+    "Qui joue près de chez toi",
+    "Donne ta ville : concerts, soirées et festivals autour, tes artistes en premier. Dans Outils, avec une clé Ticketmaster gratuite à créer."
    ],
    [
-    "undock",
-    "Platines détachées",
-    "Le bouton en haut des platines les met dans leur propre fenêtre, sur ton deuxième écran. Le contrôleur suit."
+    "mic",
+    "English, Nederlands",
+    "Toute l’interface dans une autre langue, pratique si tu la passes à un ami. Réglages › Apparence › Langue."
    ],
    [
-    "ear",
-    "Entraîne ton oreille",
-    "Caler sans SYNC, retrouver un tempo, entendre un changement de ton : cinq exercices notés, dans Outils. La DDJ-FLX4 marche aussi."
-   ],
-   [
-    "hand",
-    "Mode tactile",
-    "De gros boutons, le menu en gardant le doigt posé, un morceau qu’on emporte au doigt. Réglages › Apparence."
+    "check",
+    "Corrections",
+    "La clé des ampoules WiZ s’ouvre enfin avec « Choisir le fichier ». PLAY part même si le morceau charge encore. Les boutons de boucle tiennent sur un écran de portable."
    ]
-  ]
+  ],
+  "en": {
+   "titre": "Your artists playing near you, and the whole app in English or Dutch.",
+   "points": [
+    [
+     "Who’s playing near you",
+     "Give your town: concerts, parties and festivals around it, your artists first. In Tools, with a free Ticketmaster key you create."
+    ],
+    [
+     "English, Nederlands",
+     "The whole interface in another language, handy when you share it with a friend. Settings › Appearance › Language."
+    ],
+    [
+     "Fixes",
+     "“Choose the file” now opens for your WiZ bulbs’ key. PLAY starts even if the track is still loading. The loop buttons fit on a laptop screen."
+    ]
+   ]
+  },
+  "nl": {
+   "titre": "Je artiesten live in de buurt, en de hele app in het Engels of het Nederlands.",
+   "points": [
+    [
+     "Wie speelt er bij jou in de buurt",
+     "Geef je stad: concerten, feesten en festivals in de omgeving, jouw artiesten eerst. Bij Tools, met een gratis Ticketmaster-sleutel die je zelf maakt."
+    ],
+    [
+     "English, Nederlands",
+     "De hele interface in een andere taal, handig als je de app aan een vriend geeft. Instellingen › Uiterlijk › Taal."
+    ],
+    [
+     "Verbeteringen",
+     "“Bestand kiezen” werkt nu voor de sleutel van je WiZ-lampen. PLAY start ook als het nummer nog laadt. De loopknoppen passen op een laptopscherm."
+    ]
+   ]
+  }
  },
  "installateur": {}
 }

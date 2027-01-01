@@ -1,9 +1,9 @@
 /* « Sauvegarde » : une copie de ta musique sur un autre disque, tenue à jour toute seule et vérifiée. */
-import { h, fill, icon, api, act, num, plural, when, dialog, confirm, toggle, base, toast } from "../lib.js";
+import { h, fill, icon, api, act, num, plural, when, dialog, confirm, toggle, base, toast, DEC } from "../lib.js";
 import { S, set } from "../store.js";
 import { pickFolder, select } from "../parts.js";
 
-const go_ = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1).replace(".", ",")} Go` : `${num(Math.round(n / 1e6))} Mo`), NAMES = ["sauvegarde", "controle", "restaurer"];
+const go_ = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1).replace(".", DEC)} Go` : `${num(Math.round(n / 1e6))} Mo`), NAMES = ["sauvegarde", "controle", "restaurer"];
 let live = () => {};
 export async function sauvegarde(head, body) {
   let d; const load = async () => { d = await api("backup", {}, { quiet: true }).catch(() => null); if (d) draw(); };

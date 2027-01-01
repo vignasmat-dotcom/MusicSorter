@@ -133,6 +133,16 @@ millièmes de seconde, ton score, et tu peux comparer ton calage avec le bon.
   images » les met dans ton dossier Images.
 - **Pochettes maison** (Outils, ou clic droit › Fabriquer une pochette) : quatre modèles dessinés à partir de l'onde et du style du morceau.
 
+### Qui joue près de chez toi
+
+Outils › Qui joue près de chez toi, ou « Concerts » en haut des Nouveautés. Donne ta ville et une distance (30 à 200 km) : tu vois les concerts, soirées et
+festivals des prochains mois, tes artistes en premier. Eux, il les cherche jusqu'à 300 km.
+
+- Les dates viennent de **Ticketmaster**. Il te faut ta clé, gratuite : crée un compte sur developer.ticketmaster.com, ouvre « My Apps » et copie la
+  « Consumer Key » dans MusicSorter. Elle reste sur ton PC, ne part ni dans la synchro ni dans la sauvegarde, et ne s'affiche plus.
+- Les salles et les clubs qui vendent leurs places ailleurs n'y sont pas. Un clic sur un artiste ouvre ses dates sur Songkick, dans ton navigateur : ça
+  marche aussi sans clé.
+
 ### Ta collection
 
 - **Importer une playlist** (Outils) : un lien Deezer, une liste de titres collée, ou un fichier CSV, TXT, M3U ou export de rekordbox. Tu vois ce
@@ -171,6 +181,14 @@ instrumental, batterie, basse et mélodie, en FLAC ou en MP3 320, dans le dossie
   réseau (« Beat This! », université de Linz) réécoute le morceau en arrière-plan et tranche.
 - Le **kick** est mesuré dans les drops : rond, punchy ou saturé. Il sert dans les filtres, les règles et les playlists intelligentes.
 - Outils › **Réécouter ma bibliothèque** applique tout ça à ce qui est déjà rangé. Les fichiers et tes repères à la main ne bougent pas.
+
+### En anglais ou en néerlandais
+
+Réglages › Apparence › **Langue** : français, English, Nederlands. Au tout premier lancement, MusicSorter prend la langue de Windows s'il la parle.
+
+- Les noms des dossiers et des styles ne changent pas : ta bibliothèque, rekordbox et tes autres PC s'y retrouvent. Les titres et les artistes non plus.
+- Chaque PC garde sa langue. Il reste en français : l'installateur, et le journal technique en partie.
+- Une phrase mal traduite ? Tout est dans `app/ui/langues/en.json` et `nl.json`. `outils/langues.py` range les traductions et dit ce qui manque.
 
 ### Ce qui joue, dans Windows
 

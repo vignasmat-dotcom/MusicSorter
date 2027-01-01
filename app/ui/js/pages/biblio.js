@@ -1,5 +1,5 @@
 /* Page « Bibliothèque » : la musique rangée, comme dans des bacs à disques. */
-import { $, h, fill, add, icon, api, act, bus, num, plural, hours, fold, cmpText, segmented, transition, debounce, calmly, choices, dialog, confirm, menu, toast, toggle, clamp, bpm } from "../lib.js";
+import { $, h, fill, add, icon, api, act, bus, num, plural, hours, fold, cmpText, segmented, transition, debounce, calmly, choices, dialog, confirm, menu, toast, toggle, clamp, bpm, tr } from "../lib.js";
 import { S, memo, library, track, set, matcher, styleColor, keyColor, styleBox, boxOrder, unsure } from "../store.js";
 import { cover, styleItems, labelItems, sortEditor, sortLabel, chip, usable, select, confirmStyle } from "../parts.js";
 import { conditions } from "../regles.js";
@@ -41,7 +41,7 @@ const yearNote = () => { const y = yearKey(), done = () => { memo.set("annee" + 
 let flips = [];
 const lookFlips = debounce(() => library().length && api("inverted", {}, { quiet: true }).then(({ items }) => { const was = flips.length; flips = items; if (was !== items.length && S.page === "biblio" && !open) render(true); }).catch(() => {}), 300);
 const flipNote = () => h("div.mx-back", icon("swap"), h("span.grow", `${flips.length > 1 ? `${num(flips.length)} morceaux ont` : "Un morceau a"} le titre et l’artiste inversés, comme « ${flips[0].was[1]} » dans l’artiste « ${flips[0].was[0]} ».`), h("button.btn.small", { onclick: () => bus.emit("goto", { page: "outils", arg: { view: "inverses" } }) }, "Remettre à l’endroit"));
-export const show = (arg) => { if (arg?.view) { view = arg.view; open = arg.open || null; if (arg.group) memo.set("list:biblio", { ...memo.get("list:biblio", {}), group: arg.group }); filters = arg.filters || {}; q = els.search.value = ""; seg.set(view); } render(!arg && !!els.body.firstChild); };
+export const show = (arg) => { if (arg?.view) { view = arg.view; open = arg.open || null; if (arg.group) memo.set("list:biblio", { ...memo.get("list:biblio", {}), group: arg.group }); filters = arg.filters || {}; q = els.search.value = arg.q || ""; seg.set(view); } render(!arg && !!els.body.firstChild); };
 export const lister = () => (open || view === "morceaux" ? list : null);
 export const focusSearch = () => els.search?.focus();
 
@@ -108,7 +108,7 @@ function tracks(soft) {
 let listened = new Set();
 function toCheck(ts) {
   const ask = ts.filter((t) => !t.heard && !listened.has(t.uid)).map((t) => t.uid), ready = ts.filter((t) => (t.genre && t.genre !== S.settings.unknown_genre) || t.heard?.length).map((t) => t.uid);
-  $(".b-title p", els.title).textContent = `${plural(ts.length, "morceau", "morceaux")} · confirme ou choisis, il part dans son dossier`;
+  $(".b-title p", els.title).textContent = tr(`${plural(ts.length, "morceau", "morceaux")} · confirme ou choisis, il part dans son dossier`);
   if (ready.length > 1) $(".b-title", els.title).append(h("button.btn.small", { onclick: act(async () => { if (await confirm("Tout confirmer ?", [`Les ${num(ready.length)} styles proposés sont gardés, et les morceaux partent dans leur dossier.`, "Tu peux annuler ensuite dans Outils › Historique."], "Tout confirmer")) confirmStyle(ready); }) }, icon("check"), "Tout confirmer"));
   if (ask.length) { ask.forEach((u) => listened.add(u)); api("heard", { uids: ask }, { quiet: true }).then(({ items }) => { const ids = new Set(); for (const [u, x] of Object.entries(items)) { const t = track(+u); if (t) { t.heard = x; ids.add(+u); } } if (ids.size && S.page === "biblio") render(true), list?.update(ids); }).catch(() => {}); }
 }
@@ -153,8 +153,8 @@ export function arrange(anchor) {
   const d = dialog({ title: "Comment ranger ta bibliothèque ?", sub: "Le changement vaut aussi pour les prochains rangements.", body: () => h("div.stack", sortEditor({ onchange: async (k) => { await set(k); look(); } }), info), actions: [] });
   const look = act(async () => {
     fill(info, h("i.spin"), " calcul…"); const r = await api("reorg.preview", {}, { quiet: true }).catch((e) => ({ error: e.message }));
-    if (r.error) { info.textContent = r.error; return d.setActions([{ label: "Fermer" }]); }
-    info.textContent = r.n ? `${plural(r.n, "morceau changera", "morceaux changeront")} de dossier (sur ${num(r.total)}). C’est immédiat et annulable. Si tu utilises rekordbox, réimporte ensuite « rekordbox.xml » ou relocalise les fichiers.` : "Tout est déjà rangé de cette façon.";
+    if (r.error) { info.textContent = tr(r.error); return d.setActions([{ label: "Fermer" }]); }
+    info.textContent = tr(r.n ? `${plural(r.n, "morceau changera", "morceaux changeront")} de dossier (sur ${num(r.total)}). C’est immédiat et annulable. Si tu utilises rekordbox, réimporte ensuite « rekordbox.xml » ou relocalise les fichiers.` : "Tout est déjà rangé de cette façon.");
     if (flips.length && r.n && [S.settings.sort_by, S.settings.sort_then].includes("artist")) info.append(h("span.block.warn-line", icon("swap"), h("span", `${flips.length > 1 ? `${num(flips.length)} morceaux ont` : "Un morceau a"} le titre et l’artiste inversés : corrige-les d’abord, sinon ils auront un dossier à leur titre. `, h("button.link", { onclick: () => { d.close(); bus.emit("goto", { page: "outils", arg: { view: "inverses" } }); } }, "Corriger"))));
     d.setActions([{ label: "Fermer" }, r.n > 0 && { label: `Déplacer ${num(r.n)} fichiers`, primary: true, onclick: () => api("reorg.apply") }].filter(Boolean));
   });
@@ -170,10 +170,10 @@ function playlists() {
   box.append(h("h3.sect", S.playlists.length ? "Encore des idées" : "Commence par une idée, ou crée la tienne"), h("div.ideas", sug.map((p) => h("button.idea", { onclick: () => editPlaylist({ ...p }) }, h("b", p.name), h("small", describe(p.rules)), icon("plus")))));
   fill(els.body, box);
 }
-const describe = (rules) => (rules || []).map((r) => { const F = S.info.smart.fields[r.f], v = r.v; if (r.f === "plays" && v?.[1] === 0) return "jamais écoutés"; if (r.op === "between") return `${F.label.toLowerCase()} ${v[0] === v[1] ? v[0] : `${v[0]} à ${v[1]}`}`; if (r.op === "days") return `ajoutés depuis ${v} jours`; if (r.op === "mix") return `se mixe avec ${v}`; return (r.op === "not" ? "sauf " : "") + [v].flat().join(", "); }).join(" · ");
+const describe = (rules) => (rules || []).map((r) => { const F = S.info.smart.fields[r.f], v = r.v; if (r.f === "plays" && v?.[1] === 0) return "jamais écoutés"; if (r.op === "between") return `${tr(F.label).toLowerCase()} ${v[0] === v[1] ? v[0] : `${v[0]} à ${v[1]}`}`; if (r.op === "days") return `ajoutés depuis ${v} jours`; if (r.op === "mix") return `se mixe avec ${v}`; return (r.op === "not" ? "sauf " : "") + [v].flat().join(", "); }).join(" · ");
 export function editPlaylist(p) {
   const pl = { match: "all", sort: "artist", limit: 0, ...structuredClone({ id: p.id, name: p.name, rules: p.rules || [], match: p.match || "all", sort: p.sort || "artist", limit: p.limit || 0, unique: !!p.unique }) }, prev = h("div.pl-prev"), name = h("input.txt.big", { value: pl.name, placeholder: "Nom de la playlist", oninput: () => { pl.name = name.value; } });
-  const look = debounce(act(async () => { const r = await api("playlist.preview", { playlist: pl }, { quiet: true }); const ts = r.uids.map((u) => S.lib.get(u)).filter(Boolean); fill(prev, h("div.pl-count", h("b", num(ts.length)), h("span.dim", ts.length > 1 ? "morceaux" : "morceau")), h("div.pl-covers", ts.slice(0, 14).map((t) => h("span", { "data-tip": `${t.artist} – ${t.title}` }, cover(t, 3))))); if (!name.value && !p.id) name.placeholder = r.desc || "Nom de la playlist"; pl._d = r.desc; }), 120);
+  const look = debounce(act(async () => { const r = await api("playlist.preview", { playlist: pl }, { quiet: true }); const ts = r.uids.map((u) => S.lib.get(u)).filter(Boolean); fill(prev, h("div.pl-count", h("b", num(ts.length)), h("span.dim", ts.length > 1 ? "morceaux" : "morceau")), h("div.pl-covers", ts.slice(0, 14).map((t) => h("span", { "data-tip": `${t.artist} – ${t.title}` }, cover(t, 3))))); if (!name.value && !p.id) name.placeholder = tr(r.desc || "Nom de la playlist"); pl._d = r.desc; }), 120);
   dialog({ title: p.id ? "Modifier la playlist" : "Nouvelle playlist intelligente", body: h("div.stack.gapy", name, h("div.line", h("span", "Garder les morceaux qui respectent"), select([["all", "toutes les conditions"], ["any", "au moins une condition"]], pl.match, (v) => { pl.match = v; look(); })), conditions(pl.rules, S.info.smart.fields, () => look()).el, h("div.f2", h("label.f", h("span", "Triée par"), select(Object.entries(S.info.smart.sorts), pl.sort, (v) => { pl.sort = v; look(); })), h("label.f", h("span", "Limite (0 = tout)"), h("input", { type: "number", min: 0, value: pl.limit, oninput: (e) => { pl.limit = +e.target.value; look(); } }))), h("div.line", h("span", "Une seule version par titre (ta préférée)"), toggle(pl.unique, (v) => { pl.unique = v; look(); }, "Une seule version par titre")), prev),
     actions: [p.id && { label: "Supprimer", icon: "trash", onclick: act(async () => { await api("playlist.delete", { id: p.id }); open = null; render(); }) }, { label: "Annuler" }, { label: "Enregistrer", primary: true, onclick: act(async () => { const n = name.value.trim() || pl._d || "Playlist"; const r = await api("playlist.save", { playlist: { ...pl, name: n } }); toast(`Playlist « ${n} » enregistrée`, "ok"); if (S.page === "biblio") { view = "playlists"; seg.set(view); openCrate({ kind: "playlist", id: r.id, name: n }); } }) }].filter(Boolean) });
   look();

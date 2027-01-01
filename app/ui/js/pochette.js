@@ -1,5 +1,5 @@
 /* Pochettes maison : une vraie image carrée pour un mashup ou un bootleg qui n'en a pas, dessinée à partir de son onde et de la couleur de son style. */
-import { h, api, act, bus, dialog, toast, plural, num, animated } from "./lib.js";
+import { h, api, act, bus, dialog, toast, plural, num, animated, tr } from "./lib.js";
 import { track, styleColor, library } from "./store.js";
 import { loadWave } from "./wave.js";
 import { rgb, vivid, shift, hsl, fromHsl } from "./couleurs.js";
@@ -43,7 +43,7 @@ export const make = act(async (uids) => {
   const pick = (k) => { model = k; for (const b of small.children) b.setAttribute("aria-pressed", String(b.dataset.k === k)); draw(big, one, wave, k, 900); if (animated()) big.animate([{ opacity: 0.2, transform: "scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 220 }); };
   const d = dialog({ title: ts.length > 1 ? `Fabriquer ${plural(ts.length, "pochette", "pochettes")}` : "Fabriquer une pochette", sub: ts.length > 1 ? "Chacune est unique : elle suit l’onde, le titre et le style du morceau." : `${one.artist ? one.artist + " – " : ""}${one.title}`, cls: "pm-dlg", body: h("div.pm-box", h("div.pm-big", big), h("div.pm-side", small, more)),
     actions: [{ label: "Annuler" }, { label: ts.length > 1 ? `Les mettre sur les ${num(ts.length)} morceaux` : "Mettre cette pochette", primary: true, stay: true, onclick: act(async () => {
-      let n = 0; d.setActions([{ label: "Arrêter", onclick: () => { n = -1e9; } }]); const cv = document.createElement("canvas"); for (const t of ts) { if (n < 0 || !d.el.isConnected) break; more.textContent = `${num(n + 1)} sur ${num(ts.length)} : ${t.title}`; draw(cv, t, await loadWave(t.uid), model, 1000); await api("cover", { uids: [t.uid], path: await send(cv, `pochette-${Math.abs(t.uid)}.jpg`, "image/jpeg", 0.93) }); n++; }
+      let n = 0; d.setActions([{ label: "Arrêter", onclick: () => { n = -1e9; } }]); const cv = document.createElement("canvas"); for (const t of ts) { if (n < 0 || !d.el.isConnected) break; more.textContent = tr(`${num(n + 1)} sur ${num(ts.length)} : ${t.title}`); draw(cv, t, await loadWave(t.uid), model, 1000); await api("cover", { uids: [t.uid], path: await send(cv, `pochette-${Math.abs(t.uid)}.jpg`, "image/jpeg", 0.93) }); n++; }
       if (n > 0) toast(`${plural(n, "pochette posée", "pochettes posées")}`, "ok"); d.close(); }) }] }); pick("onde");
 });
 bus.on("make-cover", ({ uids }) => make(uids));

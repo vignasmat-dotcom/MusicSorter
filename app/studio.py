@@ -42,10 +42,11 @@ from .pistes import Pistes
 from .resultats import Resultats
 from .reprise import Reprise, short
 from .soiree import Soiree
+from .sorties import Sorties
 
 STATUS = {ST_PENDING: "wait", ST_WORKING: "work", ST_READY: "ready", ST_DUPLICATE: "dup", ST_DUP_DONE: "dupdone",
           ST_ERROR: "error", ST_DONE: "done", ST_UNCHANGED: "same", ST_VIDEO: "video"}
-SECRETS = ("acoustid_key", "audd_token", "lastfm_key", "discogs_token", "spotify_id", "spotify_secret", "wiz_key")
+SECRETS = ("acoustid_key", "audd_token", "lastfm_key", "discogs_token", "spotify_id", "spotify_secret", "wiz_key", "ticketmaster_key")
 REPLAN = {"sort_by", "sort_then", "name_format", "template", "artist_min", "dest_dir", "organize", "detect_duplicates",
           "unknown_genre", "version_folders", "version_plain", "color_mode", "comment_mode", "replace_colors", "doubts_apart"}
 
@@ -64,7 +65,7 @@ class Job:
         self._last = 0.0
 
 
-class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Collection):
+class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection):
     def __init__(self, emit=lambda ev: None):
         self._emit = emit
         # mémoire de l'interface (volume, vues, tri, mix en cours) : la page change d'adresse à chaque
@@ -2568,7 +2569,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Collection):
         return {"n": len(done)}
 
     def api_csv(self, path: str) -> dict:
-        n = Library(self._need_library()).export_csv(Path(path))
+        n = Library(self._need_library()).export_csv(Path(path), self.s.lang)
         return {"n": n, "path": path}
 
     def api_rekordbox_export(self) -> dict:
@@ -2703,7 +2704,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Collection):
 
     def remote_image(self, url: str) -> bytes | None:
         """Vignette d'un site de musique (résultats, nouveautés), gardée en cache."""
-        if not re.match(r"https://(?:[\w.\-]*(?:dzcdn\.net|mzstatic\.com|coverartarchive\.org|discogs\.com|archive\.org|ytimg\.com)/|"
+        if not re.match(r"https://(?:(?:[\w\-]+\.)*(?:dzcdn\.net|mzstatic\.com|coverartarchive\.org|discogs\.com|archive\.org|ytimg\.com|ticketm\.net|ticketmaster\.(?:com|eu)|universe\.com)/|"
                         r"[\w.\-]+\.\w+/content/\w+/\d+x\d+\.jpg$)", url):                 # (2e ligne : pochettes d'Audius)
             return None
         d = data_dir() / "vignettes"

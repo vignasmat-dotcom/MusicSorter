@@ -1,5 +1,5 @@
 /* Page « Platines » : deux morceaux, deux ondes qui défilent ensemble, une console. Tout se commande aussi depuis un contrôleur (dj/gestes.js). */
-import { $, $$, h, fill, icon, api, act, bus, time, bpm, clamp, menu, popover, plural, segmented, toggle, debounce, lively, animated, toast, choices, rem } from "../lib.js";
+import { $, $$, h, fill, icon, api, act, bus, time, bpm, clamp, menu, popover, plural, segmented, toggle, debounce, lively, animated, toast, choices, rem, tr, DEC } from "../lib.js";
 import { S, memo, track, library, all, matcher, keyColor, styleColor } from "../store.js";
 import { cover, keyPill, usable, platter, trackMenu } from "../parts.js";
 import { Strip, drawWave, sharp } from "../wave.js";
@@ -16,7 +16,7 @@ export const focus = (d) => { active = d; for (const k of IDS) V[k]?.box.classLi
 export const lister = () => list;
 export const focusSearch = () => el.find?.focus();
 export const chosen = () => list?.cursor || list?.flat?.[0]?.u || 0;
-const pct = (x) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(Math.abs(x) < 0.0995 ? 2 : 1).replace(".", ",")} %`;
+const pct = (x) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(Math.abs(x) < 0.0995 ? 2 : 1).replace(".", DEC)} %`;
 
 /* ------------------------------------------------------------------ construction */
 export function mount(e) {
@@ -64,7 +64,7 @@ class Deck {
   changed(what) {
     const d = this.d, t = track(d.uid);
     if (what === "load" || what === "names") {
-      const sig = [d.uid, d.title, d.artist, t?.cv, d.cam].join("|"); if (sig !== this.who) { this.who = sig; fill(this.art, d.uid ? cover(t, 3) : icon("disc")); this.title.textContent = d.title || "Glisse un morceau ici"; this.artist.textContent = d.uid ? d.artist : "ou double-clique dans la liste"; this.title.dataset.tip = d.title ? `${d.artist} – ${d.title}` : ""; const p = platter("", d.uid ? cover(t, 9) : null); this.disc = p; fill(this.jog, p); this.box.style.setProperty("--c", d.color); this.lane.style.setProperty("--c", d.color); }
+      const sig = [d.uid, d.title, d.artist, t?.cv, d.cam].join("|"); if (sig !== this.who) { this.who = sig; fill(this.art, d.uid ? cover(t, 3) : icon("disc")); this.title.textContent = tr(d.title || "Glisse un morceau ici"); this.artist.textContent = tr(d.uid ? d.artist : "ou double-clique dans la liste"); this.title.dataset.tip = d.title ? `${d.artist} – ${d.title}` : ""; const p = platter("", d.uid ? cover(t, 9) : null); this.disc = p; fill(this.jog, p); this.box.style.setProperty("--c", d.color); this.lane.style.setProperty("--c", d.color); }
       this.box.classList.toggle("empty", !d.uid); this.box.classList.toggle("loading", d.loading === "son"); this.size = 0; this.sig = ""; this.draw(); this.pads();
     }
     if (what === "pads" || what === "parts") { this.sig = ""; this.draw(); this.pads(); } if (what === "tempo" || what === "load" || what === "state") this.tempo(); if (what === "take") this.tf.classList.add("take"); this.lights(); this.pads(true);
@@ -73,7 +73,7 @@ class Deck {
   /* La tonalité qu'on entend : elle suit le tempo si elle n'est pas tenue, et les demi-tons demandés. */
   keyText() { const d = this.d, n = d.semis, cam = shiftKey(d.cam, n), k = `${cam}|${n}`; if (k === this.camSig) return; this.camSig = k; fill(this.key, cam ? keyPill(cam, n ? `${d.cam} ${n > 0 ? "+" : "−"}${Math.abs(n)} demi-ton${Math.abs(n) > 1 ? "s" : ""}` : track(d.uid)?.key || "") : null); }
   lights() {
-    const d = this.d, on = d.playing && !d.peek, at = !d.playing && Math.abs(d.pos - d.cue) < 0.004; this.play.dataset.l = !d.uid ? "" : on ? "on" : "blink"; this.cue.dataset.l = !d.uid ? "" : d.peek || at ? "on" : on ? "" : "blink"; this.play.setAttribute("aria-label", `${on ? "Pause" : "Lecture"}, platine ${T.no(this.k)}`);
+    const d = this.d, on = d.playing && !d.peek, at = !d.playing && Math.abs(d.pos - d.cue) < 0.004; this.play.dataset.l = !d.uid ? "" : on ? "on" : "blink"; this.cue.dataset.l = !d.uid ? "" : d.peek || at ? "on" : on ? "" : "blink"; this.play.setAttribute("aria-label", tr(`${on ? "Pause" : "Lecture"}, platine ${T.no(this.k)}`));
     this.sync.setAttribute("aria-pressed", String(d.sync)); this.sync.classList.toggle("lead", d.lead && d.playing); this.lock.setAttribute("aria-pressed", String(d.lock)); this.q.setAttribute("aria-pressed", String(d.quant)); this.loop.setAttribute("aria-pressed", String(d.loop)); const n = d.loop && d.out > d.in ? (d.out - d.in) / d.beatLen : d.size || 4, s = T.beatName(Math.round(n * 32) / 32); if (this.loop.lastChild.textContent !== s) this.loop.lastChild.textContent = s; const L = V[this.k]?.knobs.pfl; if (L) L.setAttribute("aria-pressed", String(d.pfl)); this.box.classList.toggle("live", on); this.lin.classList.toggle("set", d.mark != null && !d.loop);
   }
   /* Les huit pads, selon le mode choisi. `soft` : seulement les voyants. */
@@ -103,7 +103,7 @@ class Deck {
     const pps = W / span / (this.zt || 1), k = (this.zt || 1) / sp; if (d.wave) { this.strip.use(d.wave, pps * r, Math.round(this.H * r), r, d.grid); this.strip.show(p - (span * sp) / 2, p + (span * sp) / 2); } this.strip.el.hidden = !d.wave; let x = -p * pps * k; if (!d.v) x = Math.round(x * r) / r; this.strip.el.style.transform = `translate3d(${x.toFixed(2)}px,0,0)${Math.abs(k - 1) > 1e-4 ? ` scaleX(${k.toFixed(5)})` : ""}`;
     const sig = `${pps}|${d.uid}|${d.job}|${d.loop ? 1 : 0}|${d.in}|${d.out}|${d.cues.length}|${this.sig}`; if (sig !== this.flagSig) { this.flagSig = sig; const px = (s) => `${(s * pps).toFixed(1)}px`; fill(this.flags, d.out > d.in && h("i.dj-lr" + (d.loop ? ".on" : ""), { style: { left: px(d.in), width: px(d.out - d.in) } }), d.cues.map((c) => h("i.dk-cue", { style: { left: px(c.pos), "--c": c.color } }, h("span", c.name)))); this.lp.style.cssText = d.out > d.in ? `left:${(d.in / d.dur) * 100}%;width:${((d.out - d.in) / d.dur) * 100}%` : "display:none"; this.lp.classList.toggle("on", d.loop); }
     const w = this.ovW || 0, f = clamp(p / (d.dur || 1), 0, 1); this.head.style.transform = `translateX(${(f * w).toFixed(1)}px)`; this.done.style.transform = `scaleX(${f.toFixed(4)})`; if (this.disc) this.disc.mark.style.transform = `rotate(${((p / 1.8) * 360) % 360}deg)`;
-    const s = d.uid ? `${time(Math.max(0, d.dur - p))}|${time(p)}|${d.live.toFixed(2)}|${d.tempo.toFixed(4)}|${this.camSig}` : ""; if (s !== this.said) { this.said = s; this.left.textContent = d.uid ? "−" + time(Math.max(0, d.dur - p)) : "–"; this.at.textContent = d.uid ? time(p) : ""; this.bpm.textContent = d.live ? d.live.toFixed(d.held || Math.abs(d.tempo - 1) > 1e-4 ? 2 : 1).replace(".", ",") : "–"; this.pct.textContent = d.uid ? pct(d.tempo - 1) : ""; this.left.parentNode.classList.toggle("end", d.playing && d.dur - p < 30); this.tf.sync(); this.keyText(); }
+    const s = d.uid ? `${time(Math.max(0, d.dur - p))}|${time(p)}|${d.live.toFixed(2)}|${d.tempo.toFixed(4)}|${this.camSig}` : ""; if (s !== this.said) { this.said = s; this.left.textContent = d.uid ? "−" + time(Math.max(0, d.dur - p)) : "–"; this.at.textContent = d.uid ? time(p) : ""; this.bpm.textContent = d.live ? d.live.toFixed(d.held || Math.abs(d.tempo - 1) > 1e-4 ? 2 : 1).replace(".", DEC) : "–"; this.pct.textContent = d.uid ? pct(d.tempo - 1) : ""; this.left.parentNode.classList.toggle("end", d.playing && d.dur - p < 30); this.tf.sync(); this.keyText(); }
     const m = T.meter(this.k), q = Math.round(m * 15); if (q !== this.vuq && this.vu) { this.vuq = q; this.vu.style.transform = `scaleY(${1 - Math.min(15, q) / 15})`; } return d.v !== 0 || q > 0;
   }
   /* L'onde se tire à la main : c'est le disque. */
@@ -139,7 +139,7 @@ function bar() {
     h("button.btn.small.dj-sound", { onclick: (e) => sound(e.currentTarget) }, icon("phones"), h("span", "Son")), solo() ? h("button.ico", { "aria-label": "Ramener dans la fenêtre principale", "data-tip": "Ramener dans la fenêtre principale", onclick: () => bus.emit("attach") }, icon("dock")) : h("button.ico", { "aria-label": "Mettre dans une autre fenêtre", "data-tip": "Dans une autre fenêtre, pour un deuxième écran", onclick: () => bus.emit("detach") }, icon("undock")), h("button.ico", { "aria-label": "Réglages des platines", "data-tip": "Réglages des platines", onclick: (e) => settings(e.currentTarget) }, icon("gear"))); master("fx");
 }
 function master(k) {
-  if (!k || k === "cross") el.cross?.sync(); if (!k || k === "smart") el.smart?.setAttribute("aria-pressed", String(desk.smart)); if ((!k || k === "fx") && el.fx) { const f = desk.fx; el.fx.kind.textContent = T.FX.find(([x]) => x === f.kind)?.[1] || ""; el.fx.beats.textContent = T.beatName(f.beats); el.fx.level.sync(); el.fx.on.setAttribute("aria-pressed", String(f.on)); for (const s of IDS) el.fx[s].setAttribute("aria-pressed", String(f[s])); }
+  if (!k || k === "cross") el.cross?.sync(); if (!k || k === "smart") el.smart?.setAttribute("aria-pressed", String(desk.smart)); if ((!k || k === "fx") && el.fx) { const f = desk.fx; el.fx.kind.textContent = tr(T.FX.find(([x]) => x === f.kind)?.[1] || ""); el.fx.beats.textContent = T.beatName(f.beats); el.fx.level.sync(); el.fx.on.setAttribute("aria-pressed", String(f.on)); for (const s of IDS) el.fx[s].setAttribute("aria-pressed", String(f[s])); }
   if (!k || k === "colors") root?.classList.toggle("colors", desk.colors);
 }
 const slider = (label, hint, get, set, show) => { const out = h("b.mono", show(get())), i = h("input", { type: "range", min: 0, max: 1, step: 0.01, value: get(), "aria-label": label, oninput: () => { set(+i.value); out.textContent = show(+i.value); } }); return h("div.set-r", h("div.grow", h("b", label), hint && h("small", hint)), h("div.lp-sl", i, out)); };
@@ -165,7 +165,7 @@ function settings(a) {
 /* ------------------------------------------------------------------ la liste */
 function fillList(soft) {
   if (!list || (S.page !== "platines" && soft)) return; const seen = new Set(), f = matcher(search), ts = [...library(), ...all()].filter((t) => usable(t) && !seen.has(t.path) && seen.add(t.path) && f(t)); let ids = ts.map((t) => t.uid); if (good) { const has = new Set(ids); ids = good.filter((u) => has.has(u)); }
-  list.setItems(ids); el.count.textContent = plural(ids.length, "morceau", "morceaux"); drawFits();
+  list.setItems(ids); el.count.textContent = tr(plural(ids.length, "morceau", "morceaux")); drawFits();
 }
 function drawFits() { fill(el.fits, IDS.map((k) => h("button.filter", { "aria-pressed": String(fits === k), disabled: !decks[k].uid, "data-tip": "Même famille de tonalités, tempo proche", onclick: () => setFits(fits === k ? "" : k) }, icon("wheel"), `Va avec la ${T.no(k)}`))); }
 const setFits = act(async (k) => { fits = k; drawFits(); await askFits(); });

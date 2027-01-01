@@ -25,6 +25,8 @@ RATE_LIMITS = {
     "www.wikidata.org": (4, 1.0),
     "www.youtube.com": (4, 2.0),          # tranquille : deux recherches par seconde au plus
     "api.audius.co": (5, 1.0),
+    "app.ticketmaster.com": (4, 1.05),    # 5 par seconde au plus
+    "geocoding-api.open-meteo.com": (4, 1.0),
 }
 CACHE_TTL = 30 * 24 * 3600
 

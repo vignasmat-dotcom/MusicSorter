@@ -1,5 +1,5 @@
 /* Page « Trier » : trois écrans (d'où, comment, où) et un seul bouton. */
-import { $, h, fill, icon, api, act, bus, num, plural, base, menu, choices, toast, animated, lively, popover, debounce, calmly, segmented, confirm, clamp } from "../lib.js";
+import { $, h, fill, icon, api, act, bus, num, plural, base, menu, choices, toast, animated, lively, popover, debounce, calmly, segmented, confirm, clamp, DEC, tr } from "../lib.js";
 import { S, memo, all, track, set, matcher, styleColor, main, byStyle, unsure, library } from "../store.js";
 import { cover, platter, pickFolder, sortEditor, sortLabel, usable, styleItems, NAMES } from "../parts.js";
 import { TrackList, groupPicker } from "../list.js";
@@ -28,7 +28,7 @@ export function mount(el) {
   bus.on("sorted", fly);
   bus.on("movein", ({ uids, anchor }) => { const all_ = [...new Set([...S.tracks.values(), ...library()].map(dirOf).filter((d) => d && !d.startsWith("_")))].sort((a, b) => a.localeCompare(b)); choices(anchor, all_.map((v) => ({ v, label: v.split("/").join(" › "), swatch: styleColor(v.split("/")[0]) })), (v) => drop(uids, v.replace(/\s*[\\/›]\s*/g, "/")), { free: true, placeholder: "Dossier (ou nouveau)…" }); });
   bus.on("applied", applied); bus.on("cleared", () => keptWorks()); keptWorks();
-  recount();
+  recount(); if (late) { late = false; requestAnimationFrame(back); }
 }
 export const show = (arg) => { if (arg?.filter) { filter = arg.filter; dir = null; } header(); relist(); };
 /* Les derniers travaux, proposés quand la liste est vide. */
@@ -36,14 +36,16 @@ let kept = [];
 async function keptWorks() { if (S.tracks.size) return; kept = (await lastWorks()).filter((w) => !w.now && !w.broken).sort((a, b) => (b.source === S.settings.source_dir) - (a.source === S.settings.source_dir)).slice(0, 3); if (!S.tracks.size && S.page === "trier") relist(); }
 /* Où on en était : filtre, morceau choisi. Retrouvé au prochain lancement. */
 const place = debounce(() => { if (S.work?.id && S.tracks.size) memo.set("ici", { id: S.work.id, filter, uid: list.cursor || 0 }); }, 800);
-export function back() { const p = memo.get("ici"); if (!p || p.id !== S.work?.id || !S.tracks.size) return; if (FILTERS[p.filter]) filter = p.filter; relist(); if (p.uid && S.tracks.has(p.uid)) { list.select([p.uid], p.uid); list.reveal(p.uid, true); } }
+let late = false;                                                                                              // la page s'ouvre ailleurs : ce sera pour la première visite ici
+export function back() { if (!list) { late = true; return; } const p = memo.get("ici"); if (!p || p.id !== S.work?.id || !S.tracks.size) return; if (FILTERS[p.filter]) filter = p.filter; relist(); if (p.uid && S.tracks.has(p.uid)) { list.select([p.uid], p.uid); list.reveal(p.uid, true); } }
 export const lister = () => list;
 export const focusSearch = () => els.search.focus();
 
 /* ------------------------------------------------------------------ les trois écrans et le bouton */
 export async function recount() { const p = S.settings.source_dir; count = p ? await api("count", { path: p }, { quiet: true }).catch(() => ({ n: 0, ok: false })) : { n: 0, ok: false }; header(); if (!S.tracks.size && S.ready) relist(); }
-const say = (el, text) => { if (el.textContent !== text) el.textContent = text; };
-function lcd(el, text, n, todo, tip) { say(el.b, text); say(el.n, n); el.classList.toggle("todo", todo); if (el.dataset.tip !== tip) el.dataset.tip = tip; }
+const say = (el, text) => { text = tr(text); if (el.textContent !== text) el.textContent = text; };
+/* Un nom de dossier s'affiche tel qu'il est sur le disque, dans toutes les langues. */
+function lcd(el, text, n, todo, tip) { if (!todo && el !== els.by) { if (el.b.textContent !== text) el.b.textContent = text; } else say(el.b, text); say(el.n, n); el.classList.toggle("todo", todo); tip = tr(tip); if (el.dataset.tip !== tip) el.dataset.tip = tip; }
 const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 function header() {
   if (!els.go || !S.ready) return;
@@ -63,7 +65,7 @@ function button(job, ready, done) {
   if (els.k !== k) { els.k = k; if (job) { put("run", "", "", h("span.stop", icon("x"), "Arrêter")); els.gs.className = "mono"; g.append(h("span.leds", (els.gl = h("i")))); } else put({ ready: "ranger", done: "calm", start: "" }[k], "", "", icon(k === "done" ? "sync" : k === "ready" ? "right" : "play")); }
   g.disabled = !job && k === "start" && !s.source_dir;
   if (job) { say(els.gb, job.id === "ranger" ? "Je range" : job.id === "analyse" ? (job.label === "Lecture des fichiers" ? "Je lis" : "J’écoute") : job.label); say(els.gs, job.total ? `${num(job.done)} / ${num(job.total)}` : "…"); els.gl.style.transform = `scaleX(${job.total ? (job.done / job.total).toFixed(4) : 0})`; } else if (k === "ready") { say(els.gb, "Ranger"); say(els.gs, plural(ready, "morceau", "morceaux")); } else if (k === "resume") { say(els.gb, "Reprendre"); say(els.gs, plural(S.work.left, "restant")); } else if (k === "done") { say(els.gb, "Tout est rangé"); say(els.gs, "analyser à nouveau"); } else { say(els.gb, "Analyser"); say(els.gs, s.source_dir ? "rien n’est déplacé" : "choisis un dossier"); }
-  const l = job ? "Arrêter" : `${els.gb.textContent}, ${els.gs.textContent}`; if (g.getAttribute("aria-label") !== l) g.setAttribute("aria-label", l);
+  const l = job ? tr("Arrêter") : `${els.gb.textContent}, ${els.gs.textContent}`; if (g.getAttribute("aria-label") !== l) g.setAttribute("aria-label", l);
 }
 const sortMenu = (a) => popover(a, (close) => h("div.stack", sortEditor(), h("button.link.small.rl-link", { onclick: () => { close(); bus.emit("goto", { page: "reglages", arg: { tab: "regles" } }); } }, icon("rule"), S.info.rules?.length ? `Mes règles (${S.info.rules.length})` : "Ajouter mes propres règles")), { cls: "sort-pop" });
 const action = act(async () => {
@@ -144,6 +146,6 @@ function send(b, t) {
 function applied({ stats, undo, seconds }) {
   recount();
   const n = stats["rangés"] || 0, d = stats["doublons"] || 0;
-  toast(`${plural(n, "morceau rangé", "morceaux rangés")} en ${String(seconds).replace(".", ",")} s${d ? ` · ${plural(d, "doublon mis", "doublons mis")} de côté` : ""}${stats["erreurs"] ? ` · ${plural(stats["erreurs"], "erreur")}` : ""}${stats["introuvables"] ? ` · ${plural(stats["introuvables"], "fichier introuvable", "fichiers introuvables")}` : ""}`, "ok", { action: undo ? act(() => api("undo", { id: undo })) : null, label: "Annuler", ms: 12000 });
+  const sec = String(seconds).replace(".", DEC); toast(`${n > 1 ? `${num(n)} morceaux rangés en ${sec} s` : `${n} morceau rangé en ${sec} s`}${d ? ` · ${plural(d, "doublon mis", "doublons mis")} de côté` : ""}${stats["erreurs"] ? ` · ${plural(stats["erreurs"], "erreur")}` : ""}${stats["introuvables"] ? ` · ${plural(stats["introuvables"], "fichier introuvable", "fichiers introuvables")}` : ""}`, "ok", { action: undo ? act(() => api("undo", { id: undo })) : null, label: "Annuler", ms: 12000 });
 }
 export { track, menu, segmented, NAMES, byStyle, usable };

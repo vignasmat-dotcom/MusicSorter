@@ -1,5 +1,5 @@
 /* Les platines vues du reste de l'application : le clavier, la petite barre quand on est sur une autre page, et le lecteur ordinaire qui leur laisse la place. */
-import { $, h, fill, icon, bus, time, toast } from "../lib.js";
+import { $, h, fill, icon, bus, time, toast, tr } from "../lib.js";
 import { S, track } from "../store.js";
 import { cover } from "../parts.js";
 import * as player from "../player.js";
@@ -14,7 +14,7 @@ let was = false, at = 0;
 const V = {}; let cross = null;
 function dock() {
   const box = $("#djdock"); if (!box) return; if (!box.firstChild) { for (const k of IDS) { const v = (V[k] = { art: h("span.dj-art"), t: h("b"), a: h("small"), l: h("span.mono") }); v.el = h("div.dd", h("b.dj-n", String(T.no(k))), v.art, h("div.names", v.t, v.a), v.l); } cross = fader({ label: "Crossfader", axis: "x", reset: 0.5, get: () => T.desk.cross, set: (x) => T.cross(x) }); fill(box, V.a.el, cross, V.b.el, h("button.btn.small", { onclick: () => bus.emit("goto", { page: "platines" }) }, icon("decks"), "Platines")); }
-  for (const k of IDS) { const d = decks[k], v = V[k], sig = `${d.uid}|${d.title}`; if (v.sig !== sig) { v.sig = sig; fill(v.art, d.uid ? cover(track(d.uid), 3) : icon("disc")); v.t.textContent = d.title || "Vide"; v.a.textContent = d.artist; } const s = d.uid ? "−" + time(Math.max(0, d.dur - d.now())) : ""; if (v.l.textContent !== s) v.l.textContent = s; v.el.classList.toggle("off", !d.playing); } cross.sync();
+  for (const k of IDS) { const d = decks[k], v = V[k], sig = `${d.uid}|${d.title}`; if (v.sig !== sig) { v.sig = sig; fill(v.art, d.uid ? cover(track(d.uid), 3) : icon("disc")); v.t.textContent = tr(d.title || "Vide"); v.a.textContent = d.artist; } const s = d.uid ? "−" + time(Math.max(0, d.dur - d.now())) : ""; if (v.l.textContent !== s) v.l.textContent = s; v.el.classList.toggle("off", !d.playing); } cross.sync();
 }
 let apart = false; bus.on("detached", (on) => { apart = on; live(); });
 function live() { const on = T.anyLive(), show = on && (S.page !== "platines" || apart); html.classList.toggle("dj-live", show); if (on && !was && player.P.kind) player.close(); if (on !== was) { was = on; bus.emit("djlive", on); } if (show) { dock(); clearTimeout(at); at = setTimeout(live, 500); } }

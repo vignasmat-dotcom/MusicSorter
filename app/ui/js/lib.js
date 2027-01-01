@@ -1,4 +1,6 @@
 /* Petits outils : DOM, icônes, appels au moteur, formats, fenêtres et bulles. */
+import { tr, lang, LOC, DEC, AT, hold } from "./langue.js";
+export { tr, lang, LOC, DEC, hold };
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -16,15 +18,17 @@ export function h(tag, props, ...kids) {
     else if (k === "html") el.innerHTML = v;
     else if (k in el && k !== "list" && typeof v !== "string") el[k] = v;
     else if (k === "value") el.value = v;
-    else el.setAttribute(k, v === true ? "" : v);
+    else el.setAttribute(k, v === true ? "" : SAID.has(k) ? nb(tr(v)) : v);
   }
   add(el, kids);
   return el;
 }
+/* Les attributs qui se lisent. */
+const SAID = new Set(["title", "placeholder", "aria-label", "data-tip", "alt"]);
 /* Espaces insécables devant : ; ? ! et dans les guillemets. */
-const nb = (s) => (/[«»:;?!%]/.test(s) ? s.replace(/« /g, "«\u00a0").replace(/ (?=[»:;?!%])/g, "\u00a0") : s);
+const nb = (s) => (lang !== "en" && /[«»:;?!%]/.test(s) ? s.replace(/« /g, "«\u00a0").replace(/ (?=[»:;?!%])/g, "\u00a0") : s);
 export function add(el, kids) {
-  for (const k of kids.flat(9)) if (k != null && k !== false && k !== "") el.append(typeof k === "string" ? nb(k) : k);
+  for (const k of kids.flat(9)) if (k != null && k !== false && k !== "") el.append(typeof k === "string" ? nb(tr(k)) : k);
   return el;
 }
 export const fill = (el, ...kids) => { el.replaceChildren(); return add(el, kids); };
@@ -91,6 +95,7 @@ export class ApiError extends Error {}
    garde que six en route : sans ça, passer vite sur dix morceaux bloquait tout le reste. */
 const going = new Map();
 export async function api(name, args = {}, { quiet = false, only = "" } = {}) {
+  if (name === "pick") args = { ...args, title: tr(args.title || ""), name: tr(args.name || "") };               // la boîte de Windows, dans la bonne langue
   let r, stop = null; if (only) { going.get(only)?.abort(); going.set(only, (stop = new AbortController())); }
   try {
     r = await fetch("/api/" + name, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(args), signal: stop?.signal }).then((x) => x.json());
@@ -102,7 +107,7 @@ export async function api(name, args = {}, { quiet = false, only = "" } = {}) {
     if (!quiet) toast(r.error, "error");
     throw new ApiError(r.error);
   }
-  return r.data;
+  if (name !== "state") hold(r.data); return r.data;
 }
 /* Pour un bouton : l'erreur est déjà montrée, rien d'autre à faire. */
 export const act = (fn) => async (...a) => { try { return await fn(...a); } catch (e) { if (!(e instanceof ApiError)) { console.error(e); toast(String(e.message || e), "error"); } } };
@@ -119,14 +124,14 @@ export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const time = (s) => { s = Math.max(0, Math.round(s || 0)); const m = Math.floor(s / 60); return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${m}:${String(s % 60).padStart(2, "0")}`; };
 export const hours = (s) => { const m = Math.round((s || 0) / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`; };
-const NF = new Intl.NumberFormat("fr-BE");
+const NF = new Intl.NumberFormat(LOC);
 export const num = (n) => NF.format(n || 0);
-export const bpm = (b) => (b ? (Math.abs(b - Math.round(b)) < 0.05 ? String(Math.round(b)) : b.toFixed(1).replace(".", ",")) : "");
-export const plural = (n, one, many = one + "s") => `${num(n)}\u00a0${n > 1 ? many : one}`;
+export const bpm = (b) => (b ? (Math.abs(b - Math.round(b)) < 0.05 ? String(Math.round(b)) : b.toFixed(1).replace(".", DEC)) : "");
+export const plural = (n, one, many = one + "s") => `${num(n)}\u00a0${tr(n > 1 || (lang !== "fr" && n !== 1) ? many : one)}`;
 export const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-export const cmpText = new Intl.Collator("fr", { sensitivity: "base", numeric: true }).compare;
-export const day = (iso) => { const d = new Date(iso + (iso.length === 10 ? "T12:00:00" : "")); return isNaN(d) ? "" : d.toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" }); };
-export const when = (ts) => { const d = new Date(ts * 1000), n = new Date(); const hm = d.toLocaleTimeString("fr-BE", { hour: "2-digit", minute: "2-digit" }); return d.toDateString() === n.toDateString() ? `aujourd’hui à ${hm}` : `${d.toLocaleDateString("fr-BE", { day: "numeric", month: "short" })} à ${hm}`; };
+export const cmpText = new Intl.Collator(lang, { sensitivity: "base", numeric: true }).compare;
+export const day = (iso) => { const d = new Date(iso + (iso.length === 10 ? "T12:00:00" : "")); return isNaN(d) ? "" : d.toLocaleDateString(LOC, { day: "numeric", month: "long", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" }); };
+export const when = (ts) => { const d = new Date(ts * 1000), n = new Date(); const hm = d.toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" }); return d.toDateString() === n.toDateString() ? tr(`aujourd’hui à ${hm}`) : `${d.toLocaleDateString(LOC, { day: "numeric", month: "short" })} ${AT} ${hm}`; };
 export const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 export const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 export const raf = (fn) => { let id = 0; return (...a) => { if (!id) id = requestAnimationFrame(() => { id = 0; fn(...a); }); }; };

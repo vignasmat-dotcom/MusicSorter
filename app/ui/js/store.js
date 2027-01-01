@@ -1,5 +1,6 @@
 /* État de l'application, tenu à jour par le moteur (WebSocket). */
 import { api, bus, fold, cmpText, debounce } from "./lib.js";
+import { guard, hold, flat, lang } from "./langue.js";
 
 export const S = {
   settings: {}, styles: [], families: {}, broad: new Set(), tracks: new Map(), order: [], lib: new Map(), libOrder: [],
@@ -16,6 +17,9 @@ export const all = () => [...S.tracks.values()];
 export const library = () => [...S.lib.values()];
 /* Tous les morceaux connus, sans compter deux fois ceux qui viennent d'être rangés. */
 export const everyone = () => [...S.lib.values(), ...[...S.tracks.values()].filter((t) => !S.lib.size || !["done", "dupdone", "same"].includes(t.st))];
+
+/* En anglais ou en néerlandais : les titres, artistes et noms de fichiers restent tels quels. */
+if (lang !== "fr") { let own = new Set(), at = -1e9, stale = true; for (const e of ["library", "tracks", "work", "playlists"]) bus.on(e, () => { stale = true; }); guard((s) => { if (stale && performance.now() - at > 1500) { own = new Set(); for (const m of [S.lib, S.tracks]) for (const t of m.values()) for (const k of [t.title, t.artist, t.album, t.file, t.label]) if (k) own.add(flat(k)); for (const p of S.playlists) own.add(flat(p.name || "")); at = performance.now(); stale = false; } return own.has(s); }); }
 
 /* ------------------------------------------------------------------ couleurs des styles */
 const HUES = {
@@ -104,12 +108,12 @@ const H = {
   news({ items, artists, last }) { S.news = items; S.newsArtists = artists; S.newsLast = last || S.newsLast; bus.emit("news"); },
   update({ update }) { S.info.update = update; bus.emit("update"); }, quit() { bus.emit("quit"); },
   toast(e) { bus.emit("toast", e); }, applied(e) { bus.emit("applied", e); }, dropped(e) { bus.emit("dropped", e); },
-  mixprep(e) { bus.emit("mixprep", e); }, lamps({ lamps }) { S.lamps = lamps; bus.emit("lamps"); }, list({ list }) { bus.emit("list", list); }, backup() { bus.emit("backup"); }, relay({ msg }) { bus.emit("relay", msg); }, focus() { window.focus(); },
+  mixprep(e) { bus.emit("mixprep", e); }, lamps({ lamps }) { S.lamps = lamps; bus.emit("lamps"); }, list({ list }) { bus.emit("list", list); }, backup() { bus.emit("backup"); }, concerts() { bus.emit("concerts"); }, relay({ msg }) { bus.emit("relay", msg); }, focus() { window.focus(); },
 };
-let ws = null, tries = 0;
+let ws = null, tries = 0; const FOUND = new Set(["results", "news", "packs", "longs", "list", "redist"]);        // (des titres trouvés en ligne)
 export function connect() {
   ws = new WebSocket(`ws://${location.host}/ws`);
-  ws.onmessage = (m) => { const e = JSON.parse(m.data); H[e.ev]?.(e); };
+  ws.onmessage = (m) => { const e = JSON.parse(m.data); if (FOUND.has(e.ev)) hold(e); H[e.ev]?.(e); };
   ws.onopen = () => { if (tries) refresh(); tries = 0; document.documentElement.classList.remove("lost"); };
   addEventListener("pagehide", () => { try { ws.send("bye"); } catch { /* déjà coupé */ } }, { once: true });
   ws.onclose = () => { tries++; if (tries > 2) document.documentElement.classList.add("lost"); setTimeout(connect, Math.min(4000, 300 * tries)); };

@@ -1,6 +1,6 @@
 /* Le lecteur : UNE platine pour tout, tes morceaux comme les résultats trouvés en ligne. Plateau qui tourne, CUE et PLAY lumineux, temps de la mesure, niveau de sortie ;
    agrandie, l'onde défile sous la tête de lecture et chaque repère a son pad. */
-import { $, h, add, fill, icon, api, act, bus, time, bpm, clamp, raf, menu, toast, animated, lively } from "./lib.js";
+import { $, h, add, fill, icon, api, act, bus, time, bpm, clamp, raf, menu, toast, animated, lively, tr } from "./lib.js";
 import { S, memo, track, keyColor, styleColor } from "./store.js";
 import { loadWave, drawWave, sharp, palette, Strip } from "./wave.js";
 import { cover, platter } from "./parts.js";
@@ -163,17 +163,17 @@ function build() {
   const sig = [P.kind, P.id, P.title, P.artist, P.coverSrc, t?.cv, t?.genre, t?.bpm, t?.cam].join("|"); if (sig === who) return; who = sig;
   const art = () => (P.item && !P.coverSrc ? icon("music") : P.coverSrc ? h("img", { src: P.coverSrc, alt: "" }) : cover(t, 5));
   fill(el.jog, (el.disc = platter("", art()))); fill(el.bigJog, (el.disc2 = platter("large", P.coverSrc ? art() : cover(t, 11))));
-  el.title.textContent = P.title || "Sans titre"; el.artist.textContent = P.artist || ""; el.title.dataset.tip = `${P.artist ? P.artist + " – " : ""}${P.title}`;
-  el.bpm.textContent = t?.bpm ? bpm(t.bpm) : P.kind === "mix" ? "MIX" : "–"; el.key.hidden = !t?.cam; if (t?.cam) { el.key.textContent = t.cam; el.key.style.setProperty("--k", keyColor(t.cam)); el.key.dataset.tip = t.key; }
+  el.title.textContent = tr(P.title || "Sans titre"); el.artist.textContent = P.artist || ""; el.title.dataset.tip = `${P.artist ? P.artist + " – " : ""}${P.title}`;
+  el.bpm.textContent = tr(t?.bpm ? bpm(t.bpm) : P.kind === "mix" ? "MIX" : "–"); el.key.hidden = !t?.cam; if (t?.cam) { el.key.textContent = t.cam; el.key.style.setProperty("--k", keyColor(t.cam)); el.key.dataset.tip = t.key; }
   el.box.style.setProperty("--tint", t ? styleColor(t.genre) : "var(--accent)");
   paint(); lights();
 }
 /* Ce que la platine montre en plus pour un résultat. */
 function result() {
-  const it = P.item, on = !!it; el.box.classList.toggle("online", on); el.ab.hidden = !hear.comparing(); el.ab.dataset.tip = on ? "Écouter ton fichier au même endroit" : "Revenir au résultat"; el.ab.setAttribute("aria-pressed", String(!on && !el.ab.hidden));
+  const it = P.item, on = !!it; el.box.classList.toggle("online", on); el.ab.hidden = !hear.comparing(); el.ab.dataset.tip = tr(on ? "Écouter ton fichier au même endroit" : "Revenir au résultat"); el.ab.setAttribute("aria-pressed", String(!on && !el.ab.hidden));
   el.res.hidden = !on; el.site.hidden = !on; el.box.classList.toggle("warn", on && !!P.note && !P.wait); if (!on) { el.prev.disabled = el.next.disabled = false; return; }
-  el.site.textContent = P.note || P.site; el.mode.hidden = !hear.can(it); for (const b of el.mode.children) b.setAttribute("aria-pressed", String((b.dataset.v === "1") === (P.site ? !P.clip : hear.whole())));
-  const u = hear.page(); el.link.hidden = !u; el.link.dataset.tip = "Ouvrir la page"; el.link.setAttribute("aria-label", "Ouvrir la page"); el.pick.hidden = !it.pick; const i = hear.place(); el.prev.disabled = i < 0; el.next.disabled = i < 0 || i >= hear.many() - 1;
+  el.site.textContent = tr(P.note || P.site); el.mode.hidden = !hear.can(it); for (const b of el.mode.children) b.setAttribute("aria-pressed", String((b.dataset.v === "1") === (P.site ? !P.clip : hear.whole())));
+  const u = hear.page(); el.link.hidden = !u; el.link.dataset.tip = tr("Ouvrir la page"); el.link.setAttribute("aria-label", tr("Ouvrir la page")); el.pick.hidden = !it.pick; const i = hear.place(); el.prev.disabled = i < 0; el.next.disabled = i < 0 || i >= hear.many() - 1;
 }
 /* Une fenêtre est ouverte par-dessus : la platine s'y installe, sinon elle ne serait plus cliquable. */
 let home = null;
@@ -187,7 +187,7 @@ function volDrag(e) {
 }
 /* Voyants : vert quand ça joue, il clignote en pause ; CUE reste allumé quand on est sur son point. */
 function lights() {
-  if (!el.box) return; const on = P.playing || P.wait && P.kind === "result", at = !on && Math.abs(P.pos - P.cue) < 0.03; el.play.dataset.l = on ? "on" : "blink"; el.cue.dataset.l = on ? "" : at ? "on" : "blink"; el.play.setAttribute("aria-label", on ? "Pause" : "Lecture");
+  if (!el.box) return; const on = P.playing || P.wait && P.kind === "result", at = !on && Math.abs(P.pos - P.cue) < 0.03; el.play.dataset.l = on ? "on" : "blink"; el.cue.dataset.l = on ? "" : at ? "on" : "blink"; el.play.setAttribute("aria-label", tr(on ? "Pause" : "Lecture"));
   el.at.style.left = `${clamp(P.cue / (P.dur || 1), 0, 1) * 100}%`; el.at.hidden = !["track", "result"].includes(P.kind); el.box.classList.toggle("wait", P.kind === "result" && P.wait);
 }
 
@@ -253,7 +253,7 @@ function sync(force) {
 
 /* ------------------------------------------------------------------ platine agrandie */
 let opening = 0;
-export function big(on) { P.big = on; document.documentElement.classList.toggle("deck-open", on); if (on) { el.box.classList.add("opening"); clearTimeout(opening); opening = setTimeout(() => el.box.classList.remove("opening"), 620); } el.jog.setAttribute("aria-label", on ? "Réduire la platine" : "Agrandir la platine"); if (on) requestAnimationFrame(() => { deckW = 0; deck(); }); ride(); }
+export function big(on) { P.big = on; document.documentElement.classList.toggle("deck-open", on); if (on) { el.box.classList.add("opening"); clearTimeout(opening); opening = setTimeout(() => el.box.classList.remove("opening"), 620); } el.jog.setAttribute("aria-label", tr(on ? "Réduire la platine" : "Agrandir la platine")); if (on) requestAnimationFrame(() => { deckW = 0; deck(); }); ride(); }
 const strip = new Strip(), flags = h("div.dk-flags"), span = () => zoom * 2; let deckW = 0, deckH = 0, flagSig = "";
 const zoomBy = (k) => { zoom = clamp(zoom * k, 1.5, 30); deck(true); };
 /* Avancer ou reculer d'un nombre de temps, calé sur le tempo. */

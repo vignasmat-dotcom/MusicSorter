@@ -20,6 +20,7 @@ function header() {
   const j = S.jobs.get("nouveautes"), n = S.news?.length || 0;
   fill(els.title, h("div.b-title", h("div", h("h1", "Nouveautés"), h("p.dim", j ? `Je regarde les sorties de tes artistes… ${num(j.done)} / ${num(j.total)}` : n ? `${plural(n, "sortie")} chez tes ${num(S.newsArtists)} artistes${S.newsLast ? ` · vérifié ${when(S.newsLast)}` : ""}` : "Les dernières sorties des artistes de ta bibliothèque.")), h("span.grow"),
     fresh.size > 0 && h("button.btn.small.ghost", { onclick: act(async () => { const ids = [...fresh]; fresh.clear(); for (const x of S.news) x.vu = true; await api("news.seen", { ids }); bus.emit("news"); }) }, icon("check"), "Tout vu"),
+    h("button.btn.small.ghost", { "data-tip": "Leurs dates autour de ta ville", onclick: () => bus.emit("goto", { page: "outils", arg: { view: "concerts" } }) }, icon("party"), "Concerts"),
     h("button.btn.small" + (n ? "" : ".primary"), { disabled: !S.newsArtists, onclick: act(() => (j ? api("stop", { job: "nouveautes" }) : api("news.check", { force: true }))) }, j ? h("i.spin") : icon("sync"), j ? "Arrêter" : n ? "Vérifier" : "Chercher les nouveautés")));
 }
 function render() {

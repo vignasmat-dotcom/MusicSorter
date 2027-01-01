@@ -22,7 +22,7 @@ import numpy as np
 from core import fond
 from core.config import data_dir
 from core.errlog import log_error
-
+from core.langue import say, valid
 from core.library import Away
 
 from .studio import Studio, UserError
@@ -307,20 +307,21 @@ class Handler(BaseHTTPRequestHandler):
         if ctype.startswith("text/"):
             ctype += "; charset=utf-8"
         st = f.stat()
-        look, page = "", f.name == "index.html"
+        look, tongue, page = "", "", f.name == "index.html"
         if page:                                         # la bonne ambiance dès la première image : pas d'éclair noir ou blanc
             s = self.server.studio.s
             look = "light" if s.theme_mode == "light" else re.sub(r"\W", "", s.skin) or "cabine"
             view = "platines" if view == "platines" else ""
-        tag = f'"{int(st.st_mtime)}-{st.st_size}{look}{view if page else ''}"'
+            tongue = valid(s.lang)
+        tag = f'"{int(st.st_mtime)}-{st.st_size}{look}{view if page else ''}{tongue}"'
         if self.headers.get("If-None-Match") == tag:
             return self._send(304, ctype=ctype, cache="no-cache", ETag=tag)
         extra = {"ETag": tag}
         raw = f.read_bytes()
         if page:
-            raw = raw.replace(b'data-theme="dark" data-skin="cabine"', f'data-theme="{"light" if look == "light" else "dark"}" data-skin="{"clair" if look == "light" else look}"'.encode())
+            raw = raw.replace(b'data-theme="dark" data-skin="cabine"', f'data-theme="{"light" if look == "light" else "dark"}" data-skin="{"clair" if look == "light" else look}"'.encode()).replace(b'<html lang="fr"', f'<html lang="{tongue}"'.encode())
             if view:
-                raw = raw.replace(b'src="/js/main.js"', b'src="/m/js/dj/fenetre.js"').replace(b"<title>MusicSorter</title>", b"<title>Platines - MusicSorter</title>").replace(b'<html ', b'<html class="solo" ', 1)
+                raw = raw.replace(b'src="/js/main.js"', b'src="/m/js/dj/fenetre.js"').replace(b"<title>MusicSorter</title>", f"<title>{say('Platines', tongue)} - MusicSorter</title>".encode()).replace(b'<html ', b'<html class="solo" ', 1)
             extra["Content_Security_Policy"] = ("default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; "
                                                 "style-src 'self' 'unsafe-inline'; connect-src 'self' ws://127.0.0.1:* ws://localhost:*; font-src 'self'; frame-src https://www.youtube-nocookie.com https://open.spotify.com; frame-ancestors 'none'")
         return self._send(200, raw, ctype, "no-cache", **extra)

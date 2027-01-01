@@ -1,5 +1,5 @@
 /* Pistes séparées : la fenêtre pour lancer, la progression, et les touches de la platine qui coupent la voix ou la batterie. */
-import { $, h, fill, icon, api, act, bus, plural, num, dialog, confirm, toast, segmented, lively } from "./lib.js";
+import { $, h, fill, icon, api, act, bus, plural, num, dialog, confirm, toast, segmented, lively, tr } from "./lib.js";
 import { S, track } from "./store.js";
 
 export const COLOR = { voix: "#ff6fcf", instrumental: "#45c4e8", batterie: "#ffb02e", basse: "#ff5f45", melodie: "#35d49a" };
@@ -16,7 +16,7 @@ export const splitDialog = act(async (uids) => {
   const r = await api("stems"), ts = uids.map(track).filter(Boolean); if (!ts.length) return;
   if (!r.supported) return void toast("La séparation a besoin de MusicSorter installé avec son installateur, sur Windows 64 bits.", "error");
   const one = ts.length === 1 ? ts[0] : null, keep = new Set(r.keep), min = ts.reduce((n, t) => n + (t.dur || 0), 0) / 60; let fmt = r.fmt; const say = h("p.hint");
-  const draw = () => { const n = r.kinds.filter((k) => keep.has(k.k)).length; say.textContent = n ? `Environ ${mo(min * n * (fmt === "flac" ? 5.3e6 : 2.4e6))} dans « ${r.dir} ». ${["voix", "batterie", "basse", "melodie"].every((k) => keep.has(k)) || (keep.has("voix") && keep.has("instrumental")) ? "Tu pourras couper chaque piste en direct sur la platine." : "Garde aussi l’instrumental pour couper la voix en direct sur la platine."}` : "Choisis au moins une piste."; go.disabled = !n; };
+  const draw = () => { const n = r.kinds.filter((k) => keep.has(k.k)).length; say.textContent = tr(n ? `Environ ${mo(min * n * (fmt === "flac" ? 5.3e6 : 2.4e6))} dans « ${r.dir} ». ${["voix", "batterie", "basse", "melodie"].every((k) => keep.has(k)) || (keep.has("voix") && keep.has("instrumental")) ? "Tu pourras couper chaque piste en direct sur la platine." : "Garde aussi l’instrumental pour couper la voix en direct sur la platine."}` : "Choisis au moins une piste."); go.disabled = !n; };
   const kinds = h("div.st-k", r.kinds.map(({ k, label }) => { const b = h("button.st-c", { "aria-pressed": String(keep.has(k)), style: { "--c": COLOR[k] }, onclick: () => { keep.has(k) ? keep.delete(k) : keep.add(k); b.setAttribute("aria-pressed", String(keep.has(k))); draw(); } }, h("i"), label); return b; }));
   const d = dialog({ title: one ? `Séparer « ${one.title || one.file} »` : `Séparer ${plural(ts.length, "morceau", "morceaux")}`, sub: "Chaque partie dans son propre fichier. Ton morceau ne change pas.",
     body: h("div.stack.gapy", kinds, h("div.set-r", h("div.grow", h("b", "Format"), h("small", "FLAC garde tout. MP3 prend deux fois moins de place.")), segmented([{ v: "flac", label: "FLAC" }, { v: "mp3", label: "MP3 320" }], fmt, (v) => { fmt = v; draw(); })), say,
@@ -34,7 +34,7 @@ function draw() {
   if (!on) { if (pill) { const p = pill; pill = null; p.classList.add("out"); setTimeout(() => p.remove(), 260); } return; }
   if (!pill) { document.body.append((pill = h("div.split-pill", { role: "status" }, (ring = h("i.sp-ring", icon("stems"))), h("button.names.left", { onclick: () => { const u = now().uid; if (u) bus.emit("inspect", { uid: u, tab: "infos" }); } }, (name = h("b")), (sub = h("small.mono"))), h("button.ico.small", { "aria-label": "Arrêter la séparation", "data-tip": "Arrêter", onclick: () => stop() }, icon("x"))))); }
   const t = track(n.uid), more = (n.queue?.length || 1) - 1; ring.style.setProperty("--p", n.pct || 0);
-  name.textContent = n.phase === "module" ? "Module de séparation" : t?.title || "Séparation"; sub.textContent = [n.phase === "module" ? `téléchargement ${Math.round((n.pct || 0) * 100)} %` : n.pct ? `${Math.round(n.pct * 100)} %` : "je prépare le calcul", n.phase !== "module" && n.left > 0 && left(n.left), more > 0 && `+ ${more}`].filter(Boolean).join(" · ");
+  name.textContent = tr(n.phase === "module" ? "Module de séparation" : t?.title || "Séparation"); sub.textContent = tr([n.phase === "module" ? `téléchargement ${Math.round((n.pct || 0) * 100)} %` : n.pct ? `${Math.round(n.pct * 100)} %` : "je prépare le calcul", n.phase !== "module" && n.left > 0 && left(n.left), more > 0 && `+ ${more}`].filter(Boolean).join(" · "));
 }
 bus.on("split", draw); bus.on("split-ask", ({ uids }) => splitDialog(uids));
 bus.on("redist", async ({ url }) => { if (await confirm("Il manque un composant de Microsoft", ["La séparation utilise « Visual C++ », qui n’est pas installé sur ce PC.", "C’est gratuit, et ça vient du site de Microsoft. Installe-le, puis relance."], "Le télécharger")) api("web", { url }).catch(() => {}); });
@@ -64,7 +64,7 @@ export class Desk {
 /* Les touches, à droite de l'onde. `P` : ce qui joue ; `use(i, solo)` : la platine fait le reste. */
 export function pads(el, P, desk, use) {
   const t = track(P.uid), st = P.kind === "track" && t ? busyWith(P.uid) : "", live = P.stems?.live || [], sig = [P.kind, P.uid, st, st === "now" ? "" : "", live.map((x) => x.k).join(), desk?.on.join()].join("|");
-  if (st === "now") { el.style.setProperty("--p", now().pct || 0); const s = $(".dk-split span", el); if (s) s.textContent = now().pct ? `${Math.round(now().pct * 100)} %` : "Séparation…"; } if (el.dataset.sig === sig) return; el.dataset.sig = sig; el.hidden = P.kind !== "track" || t?.video;
+  if (st === "now") { el.style.setProperty("--p", now().pct || 0); const s = $(".dk-split span", el); if (s) s.textContent = tr(now().pct ? `${Math.round(now().pct * 100)} %` : "Séparation…"); } if (el.dataset.sig === sig) return; el.dataset.sig = sig; el.hidden = P.kind !== "track" || t?.video;
   if (live.length) fill(el, live.map((x, i) => h("button.dk-st", { style: { "--c": COLOR[x.k] }, "aria-pressed": String(!desk || desk.on[i]), "data-tip": `Couper ou remettre (touche ${K[i]}). Clic droit ou Maj : l’écouter seule`, onclick: (e) => use(i, e.shiftKey), oncontextmenu: (e) => { e.preventDefault(); use(i, true); } }, h("i"), h("span", SHORT[x.k]))));
   else fill(el, h("button.dk-split" + (st ? ".run" : ""), { "data-tip": st ? "" : "Voix, batterie, basse et mélodie chacune de leur côté", onclick: () => (st ? stop(P.uid) : splitDialog([P.uid])) }, h("i"), icon(st ? "x" : "stems"), h("span", st === "now" ? "Séparation…" : st ? "Dans la file" : "Séparer")));
 }

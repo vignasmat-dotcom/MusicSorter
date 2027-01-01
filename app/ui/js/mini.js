@@ -1,5 +1,5 @@
 /* Mini-lecteur : petite fenêtre toujours visible. Il commande la fenêtre principale. */
-import { h, add, fill, icon, time, bpm, clamp } from "./lib.js";
+import { h, add, fill, icon, time, bpm, clamp, tr } from "./lib.js";
 import { loadWave, drawWave, sharp } from "./wave.js";
 export function mountMini(win = null, send = null) {
   const doc = win ? win.document : document, W = win || window;
@@ -13,7 +13,7 @@ export function mountMini(win = null, send = null) {
   const draw = () => { for (const [c, dim] of [[cv, true], [top, false]]) { const [x, w, hh, d] = sharp(c); if (wave) drawWave(x, wave, w, hh, { bar: Math.round(d) || 1, gap: Math.round(d * 0.6), dim }); } };
   const got = async (x) => {
     const change = x.uid !== m.uid || x.cv !== m.cv; m = x; at = performance.now();
-    title.textContent = x.title || "Rien en lecture"; who.textContent = [x.artist, x.bpm ? bpm(x.bpm) + " BPM" : "", x.cam].filter(Boolean).join(" · "); fill(pl, icon(x.playing ? "pause" : "play"));
+    title.textContent = x.title || tr("Rien en lecture"); who.textContent = [x.artist, x.bpm ? bpm(x.bpm) + " BPM" : "", x.cam].filter(Boolean).join(" · "); fill(pl, icon(x.playing ? "pause" : "play"));
     if (change) { fill(art, x.uid && x.cv ? h("img", { src: `/cover/${x.uid}?s=256&v=${x.cv}`, alt: "" }) : icon("music")); wave = x.uid ? await loadWave(x.uid) : null; draw(); }
   };
   if (win) win.addEventListener("mini", (e) => got(e.detail)); else { const go = () => { const ws = new WebSocket(`ws://${location.host}/ws`); ws.onmessage = (e) => { const d = JSON.parse(e.data); if (d.ev === "relay" && d.msg?.to === "mini") got(d.msg); if (d.ev === "settings") theme(d.settings); }; ws.onopen = () => say("hello"); ws.onclose = () => setTimeout(go, 1000); }; go(); }

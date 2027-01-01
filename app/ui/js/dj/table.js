@@ -93,10 +93,10 @@ const LOUD = -10.5; let jobs = 0;
 export const load = act(async (id, uid, { at = null, play = false, force = false } = {}) => {
   const d = decks[id], t = track(uid); if (!t || t.video || t.st === "error") return false; await power(); wake();
   if (d.playing && !force && loud(id)) { toast(`La platine ${no(id)} joue. Mets-la en pause d’abord.`, "info", { action: () => load(id, uid, { at, play, force: true }), label: "Charger quand même" }); return false; }
-  order(id, "pause"); const job = (d.job = ++jobs); d.rest(); Object.assign(d, { uid, title: t.title || t.file, artist: t.artist || "", dur: t.dur, bpm: t.bpm || 0, cam: t.cam || "", grid: null, cues: [], slots: [], wave: null, color: styleColor(t.genre), loading: "son", parts: [], cut: [], semis: 0, seen: 0 }); order(id, "semis", 0); say(id, "load");
+  order(id, "pause"); const job = (d.job = ++jobs); d.rest(); Object.assign(d, { uid, title: t.title || t.file, artist: t.artist || "", dur: t.dur, bpm: t.bpm || 0, cam: t.cam || "", grid: null, cues: [], slots: [], wave: null, color: styleColor(t.genre), loading: "son", parts: [], cut: [], semis: 0, seen: 0, want: play, ready: 0 }); order(id, "semis", 0); say(id, "load");
   const [x, w] = await Promise.all([api("detail", { uid }, { quiet: true }).catch(() => null), loadWave(uid, t.cv)]); if (d.job !== job) return false;
   const g = x?.cues?.find((c) => c.kind === "grid"); d.cues = (x?.cues || []).filter((c) => c.kind !== "grid"); d.grid = g?.bpm ? { pos: g.pos, bpm: g.bpm, beat: g.beat } : t.bpm ? { pos: 0, bpm: t.bpm, beat: 1, guess: true } : null; slots(d, true); d.wave = w; d.stems = x?.stems?.live || []; d.gain = memo.get("dj", {}).gain === false || !x?.loud ? 1 : db(clamp(LOUD - x.loud, -10, 6)); set(id, "trim");
-  const start = at ?? (d.cues.find((c) => c.kind === "intro")?.pos ?? (g && g.pos > 0 && g.pos < 8 ? g.pos : 0)); d.want = play; N[id].w.postMessage({ uid, job, with: { grid: d.grid, at: start } }); say(id, "load"); return true;
+  const start = at ?? (d.cues.find((c) => c.kind === "intro")?.pos ?? (g && g.pos > 0 && g.pos < 8 ? g.pos : 0)); N[id].w.postMessage({ uid, job, with: { grid: d.grid, at: start } }); say(id, "load"); return true;
 });
 export function eject(id) { const d = decks[id]; N[id]?.w.postMessage({ stop: 1 }); order(id, "eject"); d.rest(); Object.assign(d, { uid: 0, title: "", artist: "", dur: 0, bpm: 0, cam: "", grid: null, cues: [], slots: [], wave: null, loading: "", job: ++jobs, parts: [], cut: [] }); say(id, "load"); }
 /* Ce que dit le chargeur. */
@@ -111,7 +111,7 @@ function heard(id, m) {
   if (m[0] === "at") {
     const [, f, pos, v, k, pl, pr, a, b, cue, tempo, gap, got] = m, was = `${d.playing}${d.loop}${d.sync}${d.lead}${d.peek}${d.touch}${d.held}`; Object.assign(d, { f: f / ctx.sampleRate, pos, v, playing: !!(k & 1), peek: !!(k & 2), loop: !!(k & 4), sync: !!(k & 8), lead: !!(k & 16), touch: !!(k & 32), held: !!(k & 64), rolling: !!(k & 128), in: a, out: b, cue, tempo, gap, got }); d.level = Math.max(pl, pr); hooks.at?.(id);
     if (was !== `${d.playing}${d.loop}${d.sync}${d.lead}${d.peek}${d.touch}${d.held}`) say(id, "state");
-  } else if (m[0] === "loaded") { if (m[1] === d.job) { order(id, "tempo", d.tempo = speedOf(d), true); order(id, "lock", d.lock); order(id, "quant", d.quant); if (d.want) { d.want = false; order(id, "play"); } } } else if (m[0] === "end") { say(id, "end"); bus.emit("djend", id); }
+  } else if (m[0] === "loaded") { if (m[1] === d.job) { d.ready = d.job; order(id, "tempo", d.tempo = speedOf(d), true); order(id, "lock", d.lock); order(id, "quant", d.quant); if (d.want) { d.want = false; order(id, "play"); } } } else if (m[0] === "end") { say(id, "end"); bus.emit("djend", id); }
 }
 /* Le mode des pads, la longueur des sauts et des boucles : choisis à la souris, au clavier ou sur le contrôleur. */
 export const setMode = (id, m) => { decks[id].mode = m; bus.emit("djmode", id); }; export const setJump = (id, n) => { decks[id].jump = n; bus.emit("djmode", id); }; export const setSize = (id, n) => { decks[id].size = n; say(id, "loop"); };
@@ -129,7 +129,8 @@ export const anyLive = () => IDS.some((id) => decks[id].playing);
 export const free = () => (!decks.a.uid ? "a" : !decks.b.uid ? "b" : !decks.a.playing && (decks.b.playing || onAir.was === "b") ? "a" : !decks.b.playing ? "b" : loud("a") && !loud("b") ? "b" : !loud("a") && loud("b") ? "a" : "");
 
 /* ------------------------------------------------------------------ transport */
-export const play = (id) => { if (!decks[id].uid) return; wake(); order(id, "toggle"); };
+/* PLAY pendant que le morceau s'ouvre encore : il partira dès qu'il est là. */
+export const play = (id) => { const d = decks[id]; if (!d.uid) return; wake(); if (d.ready !== d.job) d.want = !d.want; else order(id, "toggle"); };
 export const cueKey = (id, down) => { if (!decks[id].uid) return; if (down) wake(); order(id, "cue", down); };
 export const seek = (id, s, q = false) => order(id, "seek", s, q);
 export const jump = (id, beats) => order(id, "beats", beats);

@@ -1,5 +1,5 @@
 /* Morceaux d'interface partagés : pochettes, étoiles, tonalité, énergie, menus et corrections. */
-import { h, add, fill, icon, api, act, bus, bpm, choices, clamp, dialog, menu, toast, rem, plural, segmented, confirm, base, popover, fold, cmpText, animated, lively } from "./lib.js";
+import { h, add, fill, icon, api, act, bus, bpm, num, choices, clamp, dialog, menu, toast, rem, plural, segmented, confirm, base, popover, fold, cmpText, animated, lively } from "./lib.js";
 import { S, track, everyone, styleColor, keyColor, set, byStyle, main } from "./store.js";
 import { pickMood } from "./sons.js";
 
@@ -64,7 +64,7 @@ export function labelItems() {
 
 /* ------------------------------------------------------------------ actions sur des morceaux */
 export const rate = act((uids, rating) => api("mark", { uids, rating }));
-export const setStyle = act(async (uids, genre) => { const r = await api("edit", { uids, fields: { genre } }); toast(`${plural(r.n, "morceau", "morceaux")} en ${genre}${r.spread ? ` (et ${r.spread} autre${r.spread > 1 ? "s" : ""} du même artiste)` : ""}`, "ok", { action: () => bus.emit("rule", { uids, rule: { then: "style", to: genre } }), label: "En faire une règle", ms: 6500 }); });
+export const setStyle = act(async (uids, genre) => { const r = await api("edit", { uids, fields: { genre } }); toast([r.n > 1 ? `${num(r.n)} morceaux en ${genre}` : `1 morceau en ${genre}`, r.spread > 0 && (r.spread > 1 ? `et ${num(r.spread)} autres du même artiste` : "et 1 autre du même artiste")].filter(Boolean).join(" · "), "ok", { action: () => bus.emit("rule", { uids, rule: { then: "style", to: genre } }), label: "En faire une règle", ms: 6500 }); });
 /* « C'est bien ça » : le style proposé est gardé, et retenu. */
 export const confirmStyle = act(async (uids) => { const r = await api("confirm", { uids }); if (r.n) toast(`${plural(r.n, "style confirmé", "styles confirmés")}`, "ok"); });
 export function labelPicker(anchor, uids) {

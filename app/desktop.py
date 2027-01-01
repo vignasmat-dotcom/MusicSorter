@@ -16,6 +16,7 @@ from pathlib import Path
 
 from core.config import APP_NAME, VERSION, data_dir
 from core.errlog import log_error
+from core.langue import say
 
 WIN = sys.platform.startswith("win")
 NO_WINDOW = {"creationflags": 0x08000000} if WIN else {}
@@ -273,14 +274,19 @@ class Desktop:
     # ==================================================================================
     # Boîtes de dialogue
     # ==================================================================================
+    # Avant la parenthèse, Windows ne veut que des lettres, des chiffres et des espaces (dans toutes les langues).
     TYPES = {"image": ("Images (*.jpg;*.jpeg;*.png;*.webp;*.bmp)", "Tous les fichiers (*.*)"),
              "xml": ("Collection rekordbox (*.xml)", "Tous les fichiers (*.*)"),
              "csv": ("Tableau CSV (*.csv)",), "mp3": ("Mix MP3 (*.mp3)", "Mix WAV (*.wav)"), "m3u8": ("Playlist (*.m3u8)",),
              "videos": ("Vidéos (*.mp4;*.mkv;*.mov;*.avi;*.webm;*.m4v)", "Tous les fichiers (*.*)"),
              "maj": ("Mise à jour de MusicSorter (*.msmaj)",),
-             "json": ("Fichier de l'appli WiZ (*.json;*.txt)", "Tous les fichiers (*.*)"),
+             "json": ("Fichier de WiZ (*.json;*.txt)", "Tous les fichiers (*.*)"),
              "liste": ("Playlist (*.csv;*.txt;*.tsv;*.m3u;*.m3u8)", "Tous les fichiers (*.*)"),
              "files": ("Musique (*.mp3;*.flac;*.wav;*.aif;*.aiff;*.m4a;*.ogg;*.opus)", "Tous les fichiers (*.*)")}
+
+    def types(self, kind: str) -> tuple[str, ...]:
+        """Les sortes de fichiers proposées, dans la langue de l'interface."""
+        return tuple(say(t, self.studio.s.lang) for t in self.TYPES.get(kind, ("Tous les fichiers (*.*)",)))
 
     def pick(self, kind: str, title: str = "", initial: str = "", name: str = "") -> list[str]:
         save = kind in ("csv", "mp3", "m3u8")
@@ -293,10 +299,10 @@ class Desktop:
             if kind == "folder":
                 r = self.window.create_file_dialog(kinds["folder"], directory=start)
             elif save:
-                r = self.window.create_file_dialog(kinds["save"], directory=start, save_filename=name, file_types=self.TYPES[kind])
+                r = self.window.create_file_dialog(kinds["save"], directory=start, save_filename=name, file_types=self.types(kind))
             else:
                 r = self.window.create_file_dialog(kinds["open"], directory=start, allow_multiple=kind in ("files", "videos"),
-                                                   file_types=self.TYPES.get(kind, ("Tous les fichiers (*.*)",)))
+                                                   file_types=self.types(kind))
             return [r] if isinstance(r, str) else list(r or [])
         return self._pick_tk(kind, title, start, name, save)
 
@@ -311,7 +317,7 @@ class Desktop:
                 "x = F.askdirectory(**o) if k == 'folder' else F.asksaveasfilename(initialfile=name, filetypes=ft, defaultextension='.' + k, **o) if save "
                 "else F.askopenfilenames(filetypes=ft, **o)\n"
                 "sys.stdout.buffer.write(json.dumps([x] if isinstance(x, str) else list(x)).encode('utf-8'))\n")
-        types = [(t.split(" (")[0], t.split("(")[1].rstrip(")").replace(";", " ")) for t in self.TYPES.get(kind, ())] or [("Tous", "*.*")]
+        types = [(t.split(" (")[0], t.split("(")[1].rstrip(")").replace(";", " ")) for t in self.types(kind)]
         exe = Path(os.environ.get("MUSICSORTER_PYTHON") or sys.executable)      # python.exe plutôt que pythonw.exe : il sait répondre
         if exe.name.lower() == "pythonw.exe" and exe.with_name("python.exe").exists():
             exe = exe.with_name("python.exe")
@@ -422,7 +428,7 @@ class Desktop:
             place.update(x=int(g["x"]), y=int(g["y"]))
         else:
             place.update(self._second_screen(place["width"], place["height"]))
-        w = webview.create_window(f"Platines - {APP_NAME}", self.server.url + "&vue=platines", min_size=(760, 520), background_color=self.ground(),
+        w = webview.create_window(f"{say('Platines', self.studio.s.lang)} - {APP_NAME}", self.server.url + "&vue=platines", min_size=(760, 520), background_color=self.ground(),
                                   zoomable=False, **place)
         self.decks, self._decks_full = w, False
 

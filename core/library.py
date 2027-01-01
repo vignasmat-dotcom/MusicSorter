@@ -300,16 +300,18 @@ class Library:
         return smart.write_files(self.root, self.all())
 
     # ----------------------------------------------------------------------------------
-    def export_csv(self, out: Path) -> int:
+    def export_csv(self, out: Path, lang: str = "fr") -> int:
         from . import voix
+        from .langue import say
         rows = [{**r, "voice": voix.of_row(r)} for r in self.all()]
         cols = [k for k in CSV_HEADERS]
         # « ; » + UTF-8 avec BOM : s'ouvre directement et proprement dans Excel (FR/BE)
         with open(out, "w", newline="", encoding="utf-8-sig") as f:
             w = csv.writer(f, delimiter=";")
-            w.writerow([CSV_HEADERS[k] for k in cols])
+            w.writerow([say(CSV_HEADERS[k], lang) for k in cols])
+            yes, no = say("Oui", lang), say("Non", lang)
             for r in rows:
-                w.writerow([("Oui" if r[k] else "Non") if k == "lossless" else
+                w.writerow([(yes if r[k] else no) if k == "lossless" else
                             ("" if r[k] in (None, 0) and k in ("tracknumber", "discnumber", "bpm",
                                                                 "energy", "rating")
                              else "" if r[k] is None else r[k]) for k in cols])

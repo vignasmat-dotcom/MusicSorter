@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 APP_NAME = "MusicSorter"
-VERSION = "7.4.0"
+VERSION = "7.5.0"
 SETTINGS_VERSION = 9
 ACCENT = "#1f93ff"                      # bleu des voyants, couleur de départ
 CUE_KINDS = ("intro", "break", "build", "drop", "outro")   # voir core/structure.py
@@ -228,6 +228,7 @@ class Settings:
     learn_corrections: bool = True      # retenir les styles corrigés à la main
 
     # Apparence
+    lang: str = "fr"                    # langue de l'interface : fr | en | nl
     theme_mode: str = "dark"            # dark | light
     skin: str = "cabine"                # ambiance sombre : cabine | studio | nuit | neon | vinyle | rouge
     accent: str = ACCENT
@@ -261,6 +262,11 @@ class Settings:
     mix_level: bool = True              # même volume ressenti pour tous les morceaux du mix
     mix_voices: bool = True             # éviter que deux voix chantent en même temps pendant une transition
     mix_play_bars: int = 64             # AutoMix : durée de passage de chaque morceau (0 = en entier)
+
+    # Qui joue près de chez toi
+    concert_town: list = field(default_factory=list)      # [nom, région, pays, latitude, longitude]
+    concert_km: int = 60
+    ticketmaster_key: str = ""          # clé gratuite de developer.ticketmaster.com
 
     # Nouveautés et synchro
     news_auto: bool = False             # chercher les nouveautés au démarrage

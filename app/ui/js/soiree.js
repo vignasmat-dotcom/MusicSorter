@@ -1,5 +1,5 @@
 /* Mode soirée : plein écran, pochette géante, lumières et compte à rebours calés sur la musique. Il montre ce que joue la platine, sans rien changer au son. */
-import { $, h, fill, icon, api, act, bus, time, bpm, clamp, menu, animated, lively, segmented } from "./lib.js";
+import { $, h, fill, icon, api, act, bus, time, bpm, clamp, menu, animated, lively, segmented, tr, LOC } from "./lib.js";
 import { memo, track, styleColor, keyColor } from "./store.js";
 import * as player from "./player.js";
 import { P as own } from "./player.js";
@@ -28,7 +28,7 @@ export async function open() {
   fill(el, el.bg, el.fx, h("div.pa-shade"), el.conf,
     h("div.pa-top", el.clock, h("span.grow"), segmented(LOOKS, look(), (v) => { memo.set("soiree", v); el.dataset.look = v; who = ""; dress(); }, "pa-look"), el.bulb, h("button.pa-b", { "aria-label": "Réglages", "data-tip": "Réglages", onclick: (e) => options(e.currentTarget) }, icon("gear")), h("button.pa-b", { "aria-label": "Quitter le mode soirée", "data-tip": "Quitter (Échap)", onclick: close }, icon("x"))),
     h("div.pa-main", h("div.pa-left", (fill(el.stage, el.spec, el.art), el.stage)), h("div.pa-info", el.name, el.artist, el.meta, el.count)),
-    h("div.pa-low", el.wave, h("div.pa-line", el.at, h("div.pa-bar", { onpointerdown: seek }, el.done), el.left), h("div.pa-ctl", h("button.pa-b", { "aria-label": "Précédent", onclick: () => player.step(-1) }, icon("prev")), el.play, h("button.pa-b", { "aria-label": "Suivant", onclick: () => player.step(1) }, icon("next")), h("span.grow"), el.next)), el.year);
+    h("div.pa-low", el.wave, h("div.pa-line", el.at, h("div.pa-bar", { onpointerdown: seek }, el.done), el.left), h("div.pa-ctl", h("button.pa-b.hop", { "aria-label": "Précédent", onclick: () => player.step(-1) }, icon("prev")), el.play, h("button.pa-b.hop", { "aria-label": "Suivant", onclick: () => player.step(1) }, icon("next")), h("span.grow"), el.next)), el.year);
   document.body.append(el); document.documentElement.classList.add("in-party"); if (animated()) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: "ease-out" });
   fx = lively() ? new Lights(el.fx) : null; el.classList.toggle("plain", !fx?.ok); strip = new Strip(); el.wave.append(strip.el, h("i.pa-head"));
   who = shownNext = ""; was = {}; off = [bus.on("playing", dress), bus.on("playstate", state), bus.on("tracks", (ids) => { if (ids.has(P.uid)) { who = ""; dress(); } }), bus.on("palette", () => { strip.sig = ""; }), bus.on("lamps", lampsOn)];
@@ -119,7 +119,7 @@ function confetti(dt) {
 export function midnight(d = new Date()) { const y = d.getFullYear() + 1, s = (new Date(y, 0, 1) - d) / 1000; return s <= 3 * 3600 ? { y, s } : d.getMonth() === 0 && d.getDate() === 1 && d.getHours() === 0 && d.getMinutes() < 20 ? { y: y - 1, s: 0, since: d.getMinutes() * 60 + d.getSeconds() } : null; }
 let beep = 0;
 function clock() {
-  const d = new Date(), n = midnight(d), s = n ? Math.ceil(n.s) : 0; el.clock.textContent = d.toLocaleTimeString("fr-BE", { hour: "2-digit", minute: "2-digit" }); const k = !n ? "" : n.s > 10 ? `t${s}` : n.s > 0 ? `c${s}` : n.since < 40 ? "now" : "after"; if (k === was.y) return; was.y = k;
+  const d = new Date(), n = midnight(d), s = n ? Math.ceil(n.s) : 0; el.clock.textContent = tr(d.toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" })); const k = !n ? "" : n.s > 10 ? `t${s}` : n.s > 0 ? `c${s}` : n.since < 40 ? "now" : "after"; if (k === was.y) return; was.y = k;
   el.year.dataset.k = k[0] || ""; if (!n) return fill(el.year); if (n.s > 10) return fill(el.year, h("small", `${n.y} dans`), h("b.mono", time(s)));
   if (n.s > 0) { fill(el.year, h("b.mono", String(s))); clearTimeout(beep); beep = setTimeout(clock, 1000 - (Date.now() % 1000)); if (animated()) el.year.firstChild.animate([{ transform: "scale(1.6)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.2,.9,.2,1)" }); return; }
   if (n.since < 40) { fill(el.year, h("small", "Bonne année"), h("b.mono", String(n.y))); for (let i = 0; i < 8; i++) setTimeout(() => el && lively() && burst(90, true), i * 1500); } else fill(el.year);

@@ -1,6 +1,6 @@
 /* Ce qui joue, dit à Windows : titre, artiste et pochette arrivent dans les commandes multimédias (réglage du son,
    écran de verrouillage, touches du clavier) et dans tout ce qui les lit, comme les fonds d'écran Wallpaper Engine. */
-import { h } from "./lib.js";
+import { h, tr } from "./lib.js";
 
 const M = "mediaSession" in navigator && window.MediaMetadata ? navigator.mediaSession : null, SIDE = 512, arts = new Map();      // dernières pochettes préparées
 let now = null, shown = "", turn = 0;
@@ -12,7 +12,7 @@ export function announce(f) {
 }
 async function tell(f) {
   const my = ++turn; if (!f) { M.metadata = null; return; }
-  const say = (art) => { M.metadata = new MediaMetadata({ title: f.title || "Sans titre", artist: f.artist || "", album: f.album || "", artwork: art ? [{ src: art, sizes: `${SIDE}x${SIDE}`, type: "image/jpeg" }] : [] }); };
+  const say = (art) => { M.metadata = new MediaMetadata({ title: f.title || tr("Sans titre"), artist: f.artist || "", album: f.album || "", artwork: art ? [{ src: art, sizes: `${SIDE}x${SIDE}`, type: "image/jpeg" }] : [] }); };
   /* Tout part ensemble, pour que le fond d'écran ne change pas en deux fois ; pochette lente : le texte part avant. */
   let done = false; const wait = setTimeout(() => { if (my === turn && !done) say(""); }, 700), art = await picture(f).catch(() => ""); done = true; clearTimeout(wait); if (my === turn) say(art);
 }

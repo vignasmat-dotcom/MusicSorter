@@ -1,10 +1,10 @@
 /* Relier Spotify : sa recherche demande une clé personnelle, créée avec un compte Premium. */
-import { h, icon, api, act, dialog, toast } from "./lib.js";
+import { h, icon, api, act, dialog, toast, tr } from "./lib.js";
 
 const DASH = "https://developer.spotify.com/dashboard", BACK = "http://127.0.0.1:8888/callback";
 export function spotifyDialog(done = () => {}) {
   const field = (label, hint) => h("input.txt", { type: "password", autocomplete: "off", spellcheck: "false", placeholder: hint, "aria-label": label }), id = field("Client ID", "colle le Client ID"), secret = field("Client secret", "colle le Client secret"), why = h("p.note", { hidden: true }), msg = h("span");
-  why.append(icon("info"), msg); const say = (t) => { msg.textContent = t; why.hidden = !t; };
+  why.append(icon("info"), msg); const say = (t) => { msg.textContent = tr(t); why.hidden = !t; };
   const go = act(async () => {
     if (!id.value.trim() || !secret.value.trim()) { say("Il manque un des deux codes."); return false; }
     say("Je vérifie avec Spotify…"); let r; try { r = await api("spotify.connect", { id: id.value, secret: secret.value }, { quiet: true }); } catch (e) { say(e.message); return false; }

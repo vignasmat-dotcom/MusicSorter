@@ -1,5 +1,5 @@
 /* La fenêtre détachée : la page des platines, seule, sur un deuxième écran. */
-import { $, h, fill, api, bus, toast, icon } from "../lib.js";
+import { $, h, fill, api, bus, toast, icon, lang } from "../lib.js";
 import { S, refresh, connect } from "../store.js";
 import { applyTheme } from "../themes.js";
 import * as player from "../player.js";
@@ -9,7 +9,7 @@ import * as dj from "./dehors.js";
 
 const root = document.documentElement;
 async function start() {
-  await refresh(); applyTheme(); connect(); bus.on("settings", applyTheme); S.page = "platines"; root.dataset.page = "platines"; root.classList.add("solo");
+  await refresh(); applyTheme(); connect(); bus.on("settings", () => { if (S.settings.lang !== lang) return location.reload(); applyTheme(); }); S.page = "platines"; root.dataset.page = "platines"; root.classList.add("solo");
   const box = h("div.page.page-platines"); page.mount(box); fill($("#main"), box); page.show();
   /* Rien ne joue ici : « Écouter » charge sur la platine libre, le reste s'ouvre dans la fenêtre principale. */
   player.guard((uid) => { if (uid) page.into(uid); return true; }); bus.on("goto", ({ page: p, arg }) => { if (p !== "platines") T.goto(p, arg); }); for (const [e, p, f] of [["inspect", "biblio", (x) => ({ uid: x.uid })], ["mixwith", "mixer", (x) => ({ uids: x.uids, now: true })]]) bus.on(e, (x) => T.goto(p, f(x)));
