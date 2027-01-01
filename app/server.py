@@ -271,6 +271,14 @@ class Handler(BaseHTTPRequestHandler):
             if parts[0] == "set" and len(parts) == 2:        # un mix enregistré : le fichier tel quel, le navigateur lit le MP3 lui-même
                 p = self.server.studio.mix_file(parts[1].split(".")[0])
                 return self._file(p, "audio/mpeg") if p else self._send(404)
+            if parts[0] == "lu" and len(parts) == 2:         # un mix dont on cherche la tracklist
+                got = self.server.studio.tl_file(parts[1].split(".")[0])
+                if got is None:
+                    return self._send(404)
+                return self._file(*got) if got[1] else self._sound(self.server.file_sound(got[0]))
+            if parts[0] == "onde" and len(parts) == 3 and parts[1] == "lu":
+                b = self.server.studio.tl_wave(parts[2])
+                return self._send(200, b, "application/octet-stream", "private, max-age=86400") if b else self._send(404)
             if parts[0] == "onde" and len(parts) == 3 and parts[1] == "set":
                 b = self.server.studio.mix_wave(parts[2])
                 return self._send(200, b, "application/octet-stream", "private, max-age=86400") if b else self._send(404)
@@ -522,6 +530,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": self.server.studio.rec_feed(u.path[5:], int(q["n"][0]), body, float(q.get("t", ["0"])[0]))})
             except (KeyError, ValueError):
                 return self._send(400)
+        if u.path.startswith("/ecoute/"):                # un paquet de son du micro
+            return self._json({"ok": True, "data": self.server.studio.hear_feed(u.path[8:], body)})
         if not u.path.startswith("/api/"):
             return self._send(404)
         name = u.path[5:].replace(".", "_").replace("-", "_")

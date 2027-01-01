@@ -330,33 +330,40 @@ class AudD:
         return bool(self.token and not self.why and self.used < self.PER_RUN)
 
     def lookup(self, path: Path, duration: float = 0):
-        from .online import Match
         y, sr = analysis.decode(Path(path))
         for part in (0.4, 0.68):                              # au milieu, puis plus loin
             if not self.available:
                 return None
             a = int(max(0, min(len(y) - 12 * sr, part * len(y))))
-            self.used += 1
-            js = self.http.post_json(self.URL, {"api_token": self.token, "return": "deezer"}, files={"file": ("extrait.wav", wav(y[a:a + 12 * sr], sr), "audio/wav")}, any_code=True)
-            if not js:
-                return None
-            if js.get("status") == "error":
-                e = js.get("error") or {}
-                if e.get("error_code") in (900, 901, 902):
-                    self.why = "AudD refuse cette clé." if e.get("error_code") == 900 else "Ton crédit AudD est épuisé."
-                else:
-                    log_error("AudD", RuntimeError(str(e)[:200]))
-                return None
-            r = js.get("result")
-            if isinstance(r, dict) and r.get("title"):
-                d = r.get("deezer")
-                if isinstance(d, dict) and d.get("id") and d.get("title"):
-                    m = self.deezer._from_item(d, 1.0)
-                    m.found_by = "AudD"
-                    return m
-                return Match("AudD", title=str(r["title"]), artist=str(r.get("artist") or ""), album=str(r.get("album") or ""), label=str(r.get("label") or ""),
-                             year=str(r.get("release_date") or "")[:4], score=1.0, link=str(r.get("song_link") or ""))
+            m, went = self.ask(y[a:a + 12 * sr], sr)
+            if m is not None or not went:
+                return m
         return None
+
+    def ask(self, y: np.ndarray, sr: int) -> tuple:
+        """(le morceau de ces quelques secondes, ou None ; la question est-elle passée ?). Compte pour un essai."""
+        from .online import Match
+        self.used += 1
+        js = self.http.post_json(self.URL, {"api_token": self.token, "return": "deezer"}, files={"file": ("extrait.wav", wav(y, sr), "audio/wav")}, any_code=True)
+        if not js:
+            return None, False
+        if js.get("status") == "error":
+            e = js.get("error") or {}
+            if e.get("error_code") in (900, 901, 902):
+                self.why = "AudD refuse cette clé." if e.get("error_code") == 900 else "Ton crédit AudD est épuisé."
+            else:
+                log_error("AudD", RuntimeError(str(e)[:200]))
+            return None, False
+        r = js.get("result")
+        if not (isinstance(r, dict) and r.get("title")):
+            return None, True
+        d = r.get("deezer")
+        if isinstance(d, dict) and d.get("id") and d.get("title"):
+            m = self.deezer._from_item(d, 1.0)
+            m.found_by = "AudD"
+            return m, True
+        return Match("AudD", title=str(r["title"]), artist=str(r.get("artist") or ""), album=str(r.get("album") or ""), label=str(r.get("label") or ""),
+                     year=str(r.get("release_date") or "")[:4], score=1.0, link=str(r.get("song_link") or "")), True
 
 
 def wav(y: np.ndarray, sr: int) -> bytes:

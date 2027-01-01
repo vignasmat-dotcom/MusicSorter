@@ -13,6 +13,8 @@ import * as ear from "./oreille.js";
 import * as dates from "./concerts.js";
 import * as listes from "./listes.js";
 import * as sets from "./sets.js";
+import * as what from "./quoi.js";
+import * as tl from "./tracklist.js";
 import * as flash from "./eclair.js";
 import * as conv from "./convertir.js";
 import * as dj from "./autres.js";
@@ -27,7 +29,7 @@ export function mount(el) {
   const again = calmly(() => { if (S.page === "outils" && !view) home(true); }, 400); for (const ev of ["library", "tracks", "settings", "job"]) bus.on(ev, again);
   const feel = calmly(() => { if (view === "ambiances" && S.page === "outils") ambiances(head, els.body, true); }, 500); for (const ev of ["library", "tracks", "job"]) bus.on(ev, feel);
   const bak = calmly(() => { if (view === "sauvegarde" && S.page === "outils") copie.refresh(); }, 400); bus.on("backup", bak); bus.on("lamps", again);
-  const nap = calmly(() => { if (view === "oublies" && S.page === "outils") oublies.oublies(head, els.body, true); }, 500); bus.on("library", nap); dates.live(); sets.live(); conv.live(); dj.live();
+  const nap = calmly(() => { if (view === "oublies" && S.page === "outils") oublies.oublies(head, els.body, true); }, 500); bus.on("library", nap); dates.live(); sets.live(); conv.live(); dj.live(); tl.live();
   bus.on("log", (e) => { if (view === "journal" && S.page === "outils") line(e); });
   bus.on("job", (j) => { if (S.page !== "outils") return; if (view === "sauvegarde" && ["sauvegarde", "controle", "restaurer"].includes(j.id)) bak(); if (view === "listes" && j.id === "liste") listes.refresh(); if ({ packs: "packs", longues: "longues", bords: "bords", reperes: "tonalites" }[j.id] === view) live?.(j); if (j.state !== "end") return; if (j.id === "qualite" && !view) home(true); if (view === "historique") historique(); if (j.id === "reorganiser" && view === "packs") packs(); });
   bus.on("packs", (items) => { if (view === "packs" && S.page === "outils") live?.(null, items); }); bus.on("longs", (d) => { if (view === "longues" && S.page === "outils") live?.(null, d); }); bus.on("edges", (d) => { if (view === "bords" && S.page === "outils") live?.(null, d); });
@@ -35,10 +37,10 @@ export function mount(el) {
 }
 let live = null;                                       // rafraîchit la vue ouverte pendant une recherche
 export const lister = () => null;
-const part = (v) => { if (view === "oublies" && v !== view) oublies.leave(els.body); if (view === "oreille" && v !== view) ear.leave(); if (view === "eclair" && v !== view) flash.leave(); };
-export function show(arg) { const v = arg?.view && VIEWS[arg.view] ? arg.view : ""; part(v); view = v; render(["eclair", "convertir"].includes(v) ? arg : arg?.id); }
+const part = (v) => { if (view === "oublies" && v !== view) oublies.leave(els.body); if (view === "oreille" && v !== view) ear.leave(); if (view === "eclair" && v !== view) flash.leave(); if (view === "quoi" && v !== view) what.leave(); };
+export function show(arg) { const v = arg?.view && VIEWS[arg.view] ? arg.view : ""; part(v); view = v; render(["eclair", "convertir", "tracklist"].includes(v) ? arg : arg?.id); }
 /* Vidéos lâchées sur cette page : conversion directe. */
-export function dropped(paths) { if (view === "listes" && paths.length === 1 && listes.dropped(paths[0])) { act(async () => { const r = await api("list.import", { path: paths[0] }); listes.listes(head, els.body, r.id); })(); return true; } if (!paths.length || !paths.every((p) => VIDEO.test(p))) return false; act(() => api("videos", { paths }))(); return true; }
+export function dropped(paths) { if (["quoi", "tracklist"].includes(view) && paths.length === 1 && tl.takes(paths[0])) { show({ view: "tracklist", path: paths[0] }); return true; } if (view === "listes" && paths.length === 1 && listes.dropped(paths[0])) { act(async () => { const r = await api("list.import", { path: paths[0] }); listes.listes(head, els.body, r.id); })(); return true; } if (!paths.length || !paths.every((p) => VIDEO.test(p))) return false; act(() => api("videos", { paths }))(); return true; }
 function go(v) { part(v); view = v; transition(() => render(), v ? "swap" : "back", () => els.body); }
 const render = (id) => (view ? VIEWS[view](id) : home());
 const head = (title, sub, ...right) => fill(els.title, h("div.b-title", view && h("button.ico", { "aria-label": "Retour aux outils", onclick: () => go("") }, icon("left")), h("div", h("h1", title), h("p.dim", sub)), h("span.grow"), ...right));
@@ -54,6 +56,8 @@ function home(soft) {
       ["image", "Pochettes maison", bare ? `${plural(bare, "morceau n’a", "morceaux n’ont")} pas de pochette : je leur en dessine une.` : "Tous tes morceaux ont une pochette.", () => make(without().map((t) => t.uid)), need || (!bare && "Tous tes morceaux ont déjà une pochette.")],
     ]],
     ["Explorer ta musique", [
+      ["mic", "C’est quoi ce morceau ?", "Fais-le écouter au micro : je le cherche dans ta musique, puis en ligne.", () => go("quoi")],
+      ["cues", "Tracklist d’un mix", "Un mix, un set ou une vidéo : je retrouve les morceaux, et leur minute.", () => go("tracklist")],
       ["clock", "Mes sets", "Ce que tu as joué sur les platines, à quelle heure, et tes mix enregistrés.", () => go("sets")],
       ["ear", "Entraîne ton oreille", "Cale deux morceaux sans SYNC, retrouve un tempo : un score, et tes progrès.", () => go("oreille"), need],
       ["party", "Qui joue près de chez toi", S.settings.concert_town?.length ? `Les dates autour de ${S.settings.concert_town[0]}, tes artistes en premier.` : "Concerts, soirées et festivals autour de ta ville, tes artistes en premier.", () => go("concerts")],
@@ -249,5 +253,5 @@ const line = (e) => { if (!logBox?.isConnected) return; const near = els.body.sc
 const row = (e) => h("p" + (/^⚠|erreur/i.test(e.m || "") ? ".warnc" : ""), h("span.mono.dim", new Date(e.t * 1000).toLocaleTimeString(LOC)), h("span", e.m || ""));
 function journal() { head("Journal", "Ce que MusicSorter a fait depuis l’ouverture.", h("button.btn.small", { onclick: act(() => api("open", { folder: "data" })) }, icon("folder"), "Dossier des réglages"), h("button.btn.small", { onclick: act(async () => { await navigator.clipboard.writeText(S.logs.map((e) => e.m).join("\n")); toast("Journal copié", "ok"); }) }, icon("list"), "Copier")); logBox = h("div.log", S.logs.length ? S.logs.map(row) : h("p.dim", "Rien à signaler.")); fill(els.body, logBox); els.body.scrollTop = 1e9; }
 
-const VIEWS = { doublons, packs, longues, tonalites: () => tonalites({ head, body: els.body, open: () => view === "tonalites" && S.page === "outils", live: (f) => { live = f; }, working }), bords: edges, manque: () => manque(head, els.body), ambiances: (soft) => ambiances(head, els.body, soft), inverses, restyle, noms, stats, historique, synchro, journal, oublies: () => oublies.oublies(head, els.body), oreille: () => ear.oreille(head, els.body), concerts: () => dates.concerts(head, els.body), sets: (id) => sets.sets(head, els.body, typeof id === "string" ? id : ""), eclair: (arg) => flash.eclair(head, els.body, arg), convertir: (arg) => conv.convertir(head, els.body, arg), autres: () => dj.autres(head, els.body), listes: () => listes.listes(head, els.body), sauvegarde: () => copie.sauvegarde(head, els.body) };
+const VIEWS = { doublons, packs, longues, tonalites: () => tonalites({ head, body: els.body, open: () => view === "tonalites" && S.page === "outils", live: (f) => { live = f; }, working }), bords: edges, manque: () => manque(head, els.body), ambiances: (soft) => ambiances(head, els.body, soft), inverses, restyle, noms, stats, historique, synchro, journal, oublies: () => oublies.oublies(head, els.body), oreille: () => ear.oreille(head, els.body), concerts: () => dates.concerts(head, els.body), sets: (id) => sets.sets(head, els.body, typeof id === "string" ? id : ""), eclair: (arg) => flash.eclair(head, els.body, arg), convertir: (arg) => conv.convertir(head, els.body, arg), autres: () => dj.autres(head, els.body), listes: () => listes.listes(head, els.body), sauvegarde: () => copie.sauvegarde(head, els.body), quoi: () => what.quoi(head, els.body), tracklist: (arg) => tl.tracklist(head, els.body, arg) };
 export { $, $$, clamp, byStyle, styleTag, track, toggle, animated };

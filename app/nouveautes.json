@@ -1,4 +1,58 @@
 {
+ "7.8.0": {
+  "titre": "Un morceau t’échappe ? Fais-le écouter.",
+  "points": [
+   [
+    "mic",
+    "C’est quoi ce morceau ?",
+    "Le micro à côté de la recherche, dans la bibliothèque. Quatre secondes suffisent souvent : je le cherche dans ta musique, sur ton PC, puis en ligne si tu as une clé AudD. Ça marche aussi avec le son du PC."
+   ],
+   [
+    "list",
+    "Tracklist d’un mix",
+    "Dans Outils : lâche un mix, un set ou une vidéo filmée au téléphone. Je retrouve les morceaux que tu as, et leur minute. Le reste, tu l’écris ou je le cherche en ligne."
+   ],
+   [
+    "send",
+    "Prête à partager",
+    "Copie la tracklist pour YouTube ou SoundCloud, enregistre-la en texte ou en feuille CUE, ou fais-en une playlist."
+   ]
+  ],
+  "en": {
+   "titre": "Can’t place a track? Let me hear it.",
+   "points": [
+    [
+     "What’s this track?",
+     "The mic next to the search box, in the library. Four seconds are often enough: I look for it in your music, on your PC, then online if you have an AudD key. It works with the PC’s sound too."
+    ],
+    [
+     "Tracklist of a mix",
+     "In Tools: drop a mix, a set or a video filmed on a phone. I find the tracks you have, and when they start. The rest, you write down or I look for online."
+    ],
+    [
+     "Ready to share",
+     "Copy the tracklist for YouTube or SoundCloud, save it as text or as a CUE sheet, or make a playlist of it."
+    ]
+   ]
+  },
+  "nl": {
+   "titre": "Ken je een nummer niet? Laat het me horen.",
+   "points": [
+    [
+     "Welk nummer is dit?",
+     "De microfoon naast het zoekveld, in de bibliotheek. Vier seconden zijn vaak genoeg: ik zoek het in je muziek, op je pc, en daarna online als je een AudD-sleutel hebt. Het werkt ook met het geluid van de pc."
+    ],
+    [
+     "Tracklist van een mix",
+     "In Tools: zet er een mix, een set of een video van je telefoon neer. Ik vind de nummers die je hebt en het moment waarop ze beginnen. De rest schrijf je zelf, of ik zoek het online."
+    ],
+    [
+     "Klaar om te delen",
+     "Kopieer de tracklist voor YouTube of SoundCloud, sla ze op als tekst of als CUE-bestand, of maak er een playlist van."
+    ]
+   ]
+  }
+ },
  "7.7.0": {
   "titre": "Trie à toute vitesse, et emmène ta musique dans n’importe quel logiciel DJ.",
   "points": [

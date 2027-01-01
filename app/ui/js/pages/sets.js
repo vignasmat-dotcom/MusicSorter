@@ -10,7 +10,7 @@ const at = (t) => new Date(t * 1000), hm = (t) => at(t).toLocaleTimeString(LOC, 
 export const named = (x) => x.title || cap(F(x.t, { weekday: "long", day: "numeric", month: "long", ...(at(x.t).getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) }));
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1), lines = (x, r) => (r ? r.rows.map((y) => `${stamp(y.at)} ${x.items[y.i].artist} - ${x.items[y.i].title}`) : x.items.map((i, k) => `${k + 1}. ${i.artist} - ${i.title}`)).join("\n");
 /* L'heure dans un mix, comme YouTube et SoundCloud la lisent. */
-const stamp = (s) => { s = Math.floor(s); const m = Math.floor(s / 60); return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${m}:${String(s % 60).padStart(2, "0")}`; };
+export const stamp = (s) => { s = Math.floor(s); const m = Math.floor(s / 60); return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${m}:${String(s % 60).padStart(2, "0")}`; };
 const copy = act(async (x, r) => { await navigator.clipboard.writeText(lines(x, r)); toast("Tracklist copiée", "ok"); }), show = act((r) => api("open", { path: r.path }));
 const facts = (x) => [hours(x.u - x.t), plural(x.n, "morceau", "morceaux"), x.bpm.length && (Math.round(x.bpm[0]) === Math.round(x.bpm[1]) ? `${Math.round(x.bpm[0])} BPM` : `${Math.round(x.bpm[0])} à ${Math.round(x.bpm[1])} BPM`)].filter(Boolean).join(" · ");
 

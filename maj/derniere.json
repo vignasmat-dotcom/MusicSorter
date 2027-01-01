@@ -1,74 +1,61 @@
 {
  "app": "MusicSorter",
- "version": "7.7.0",
+ "version": "7.8.0",
  "date": "2027-01-01",
  "moteur": 1,
- "fichier": "MusicSorter-7.7.0.msmaj",
- "taille": 12865148,
- "sha256": "3abba9c24f37aeef7f92d146180de6ee89a72fcb83e705926a4a6310f4520232",
+ "fichier": "MusicSorter-7.8.0.msmaj",
+ "taille": 12963810,
+ "sha256": "c4db0ed09acf7b95dc34755dc4c551015b6d1a4ade953f23c0a45b973b76c5b7",
  "nouveautes": {
-  "titre": "Trie à toute vitesse, et emmène ta musique dans n’importe quel logiciel DJ.",
+  "titre": "Un morceau t’échappe ? Fais-le écouter.",
   "points": [
    [
-    "bolt",
-    "Tri éclair",
-    "Chaque morceau part sur son drop. → tu gardes, ← tu mets de côté, une lettre change le style : au clavier, à la souris ou au doigt. C’est dans Outils, et sur l’éclair de « Trier »."
+    "mic",
+    "C’est quoi ce morceau ?",
+    "Le micro à côté de la recherche, dans la bibliothèque. Quatre secondes suffisent souvent : je le cherche dans ta musique, sur ton PC, puis en ligne si tu as une clé AudD. Ça marche aussi avec le son du PC."
    ],
    [
-    "swap",
-    "FLAC et WAV en MP3",
-    "Toute ta bibliothèque d’un coup, ou un dossier. Les infos, la pochette, les repères et les étoiles suivent, et tes originaux sont gardés."
+    "list",
+    "Tracklist d’un mix",
+    "Dans Outils : lâche un mix, un set ou une vidéo filmée au téléphone. Je retrouve les morceaux que tu as, et leur minute. Le reste, tu l’écris ou je le cherche en ligne."
    ],
    [
-    "decks",
-    "Serato, Traktor, VirtualDJ",
-    "Tes styles, tes playlists et tes sets y arrivent avec tes repères. Ce que tu y as déjà fait ne bouge pas."
-   ],
-   [
-    "save",
-    "Repères plus justes dans rekordbox",
-    "Sur beaucoup de MP3, ils pouvaient tomber 25 à 51 millièmes trop tôt. Refais l’export, puis réimporte-le dans rekordbox."
+    "send",
+    "Prête à partager",
+    "Copie la tracklist pour YouTube ou SoundCloud, enregistre-la en texte ou en feuille CUE, ou fais-en une playlist."
    ]
   ],
   "en": {
-   "titre": "Sort at full speed, and take your music to any DJ program.",
+   "titre": "Can’t place a track? Let me hear it.",
    "points": [
     [
-     "Quick sort",
-     "Each track starts on its drop. → keeps it, ← sets it aside, a letter changes the genre: with the keyboard, the mouse or your finger. It’s in Tools, and on the lightning bolt in “Sort”."
+     "What’s this track?",
+     "The mic next to the search box, in the library. Four seconds are often enough: I look for it in your music, on your PC, then online if you have an AudD key. It works with the PC’s sound too."
     ],
     [
-     "FLAC and WAV to MP3",
-     "Your whole library at once, or a folder. Info, cover, cues and stars follow, and your originals are kept."
+     "Tracklist of a mix",
+     "In Tools: drop a mix, a set or a video filmed on a phone. I find the tracks you have, and when they start. The rest, you write down or I look for online."
     ],
     [
-     "Serato, Traktor, VirtualDJ",
-     "Your genres, playlists and sets arrive there with your cues. What you already did there doesn’t move."
-    ],
-    [
-     "More accurate cues in rekordbox",
-     "On many MP3s, they could land 25 to 51 thousandths too early. Export again, then re-import it in rekordbox."
+     "Ready to share",
+     "Copy the tracklist for YouTube or SoundCloud, save it as text or as a CUE sheet, or make a playlist of it."
     ]
    ]
   },
   "nl": {
-   "titre": "Sorteer razendsnel, en neem je muziek mee naar elk dj-programma.",
+   "titre": "Ken je een nummer niet? Laat het me horen.",
    "points": [
     [
-     "Snel sorteren",
-     "Elk nummer start op zijn drop. → houden, ← opzijleggen, een letter verandert het genre: met het toetsenbord, de muis of je vinger. Het staat in Tools, en op de bliksem in “Sorteren”."
+     "Welk nummer is dit?",
+     "De microfoon naast het zoekveld, in de bibliotheek. Vier seconden zijn vaak genoeg: ik zoek het in je muziek, op je pc, en daarna online als je een AudD-sleutel hebt. Het werkt ook met het geluid van de pc."
     ],
     [
-     "FLAC en WAV naar mp3",
-     "Je hele bibliotheek in één keer, of een map. Info, hoes, punten en sterren gaan mee, en je originelen blijven bewaard."
+     "Tracklist van een mix",
+     "In Tools: zet er een mix, een set of een video van je telefoon neer. Ik vind de nummers die je hebt en het moment waarop ze beginnen. De rest schrijf je zelf, of ik zoek het online."
     ],
     [
-     "Serato, Traktor, VirtualDJ",
-     "Je genres, playlists en sets komen er aan met je punten. Wat je daar al deed, blijft staan."
-    ],
-    [
-     "Juistere punten in rekordbox",
-     "Bij veel mp3’s konden ze 25 tot 51 duizendsten te vroeg vallen. Exporteer opnieuw, en importeer het weer in rekordbox."
+     "Klaar om te delen",
+     "Kopieer de tracklist voor YouTube of SoundCloud, sla ze op als tekst of als CUE-bestand, of maak er een playlist van."
     ]
    ]
   }

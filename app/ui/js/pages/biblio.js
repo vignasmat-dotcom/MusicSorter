@@ -15,11 +15,11 @@ let root, view = "styles", open = null, list = null, q = "", filters = {}, els =
 const saved = () => { view = memo.get("biblio", view); };
 export function mount(el) {
   saved(); root = el;
-  els.search = h("input", { type: "search", placeholder: "Chercher dans ta bibliothèque…", spellcheck: "false" });
+  els.search = h("input", { type: "search", placeholder: "Chercher…", spellcheck: "false" });
   els.search.addEventListener("input", debounce(() => { q = els.search.value; if (q && !open && view !== "morceaux") { view = "morceaux"; seg.set(view); render(); } else render(true); }, 100));
   seg = segmented([{ v: "styles", label: "Styles" }, { v: "artistes", label: "Artistes" }, { v: "morceaux", label: "Morceaux" }, { v: "playlists", label: "Playlists" }], view, (v) => { view = v; open = null; back = 0; memo.set("biblio", v); transition(() => render(), "swap", () => els.body); });
   els.title = h("div.grow"); els.body = h("div.biblio-body");
-  fill(root, h("header.b-head", els.title, h("label.field.search", icon("search"), els.search), seg), (els.note = h("div.notice")), els.body);
+  fill(root, h("header.b-head", els.title, h("label.field.search", icon("search"), els.search, h("button.s-mic", { "aria-label": "C’est quoi ce morceau ?", "data-tip": "C’est quoi ce morceau ? Fais-le écouter au micro", onclick: (e) => { e.preventDefault(); bus.emit("goto", { page: "outils", arg: { view: "quoi" } }); } }, icon("mic"))), seg), (els.note = h("div.notice")), els.body);
   const tell = () => notice(els.note, "biblio"); bus.on("work", tell); tell();
   const again = calmly(() => { if (S.page === "biblio") render(true); }, 80), slow = calmly(() => { if (S.page === "biblio") render(true); }, 600);
   for (const ev of ["library", "playlists", "settings"]) bus.on(ev, again);

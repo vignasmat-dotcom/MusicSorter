@@ -97,6 +97,7 @@ export function trackMenu(anchor, uids, ctx = {}) {
     ok.length > 2 && { label: "Tri éclair de ces morceaux", icon: "bolt", onclick: () => bus.emit("goto", { page: "outils", arg: { view: "eclair", uids: ids } }) },
     one && usable(one) && { label: "Ajouter au mix", icon: "shuffle", onclick: () => bus.emit("mixadd", { uids: ids }) },
     one && usable(one) && one.title && { label: "Tous les remixes…", icon: "layers", onclick: () => bus.emit("remixes", { uid: one.uid }) },
+    one && one.dur > 900 && { label: "Retrouver la tracklist de ce mix", icon: "cues", onclick: () => bus.emit("goto", { page: "outils", arg: { view: "tracklist", uid: one.uid } }) },
     ok.length > 0 && { label: one ? "Séparer voix et instruments…" : `Séparer ces ${ok.length} morceaux…`, icon: "stems", onclick: () => bus.emit("split-ask", { uids: ids }) },
     { sep: 1 },
     vids.length > 0 && { label: vids.length > 1 ? `Convertir ${vids.length} vidéos en MP3` : "Convertir en MP3", icon: "video", onclick: act(() => api("videos", { uids: vids.map((t) => t.uid) })) },

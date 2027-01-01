@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 APP_NAME = "MusicSorter"
-VERSION = "7.7.0"
+VERSION = "7.8.0"
 SETTINGS_VERSION = 9
 ACCENT = "#1f93ff"                      # bleu des voyants, couleur de départ
 CUE_KINDS = ("intro", "break", "build", "drop", "outro")   # voir core/structure.py

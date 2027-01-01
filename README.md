@@ -44,7 +44,7 @@ Un clic sur ✓ pour confirmer (ou un autre style), et il part à sa place. Ça 
 | **Platines** | Deux platines et une console pour mixer en direct, à la souris, au clavier ou avec un contrôleur (DDJ-FLX4, autres DDJ, Hercules…). |
 | **Mixer** | *Mix* : compose un set tout seul ou à la main, chaque transition calée sur les temps, réglable, à écouter et à enregistrer en MP3. *Tonalités* : la roue des clés. *Mashups* : deux morceaux joués ensemble. |
 | **Nouveautés** | Les dernières sorties des artistes de ta bibliothèque, avec un extrait de 30 secondes. |
-| **Outils** | Mode soirée, ampoules, ton année, pochettes maison, importer une playlist, jamais écoutés, tri éclair, sauvegarde, doublons (même sous un autre nom), vraie qualité, pub des packs, versions longues, blancs et fins coupées, ce qui te manque, voix et ambiance, noms de fichiers, vidéos en MP3, rekordbox, rangement automatique, synchro entre PC, statistiques, historique. |
+| **Outils** | Mode soirée, ampoules, ton année, pochettes maison, c'est quoi ce morceau, tracklist d'un mix, importer une playlist, jamais écoutés, tri éclair, sauvegarde, doublons (même sous un autre nom), vraie qualité, pub des packs, versions longues, blancs et fins coupées, ce qui te manque, voix et ambiance, noms de fichiers, vidéos en MP3, rekordbox, rangement automatique, synchro entre PC, statistiques, historique. |
 | **Réglages** | Peu de choses, tout s'applique tout de suite. |
 
 ### Arrêter et reprendre plus tard
@@ -176,6 +176,29 @@ festivals des prochains mois, tes artistes en premier. Eux, il les cherche jusqu
   « Consumer Key » dans MusicSorter. Elle reste sur ton PC, ne part ni dans la synchro ni dans la sauvegarde, et ne s'affiche plus.
 - Les salles et les clubs qui vendent leurs places ailleurs n'y sont pas. Un clic sur un artiste ouvre ses dates sur Songkick, dans ton navigateur : ça
   marche aussi sans clé.
+
+### C'est quoi ce morceau ?
+
+Le micro à côté de la recherche de la bibliothèque, ou Outils. Appuie sur le disque et laisse jouer : quatre secondes suffisent souvent,
+vingt-deux au plus. Choisis **le micro** ou **le son du PC** (Windows te demande quel écran partager : prends l'écran entier, et coche la
+case « audio »).
+
+- Il cherche d'abord dans **ta musique**, sur ton PC, sans rien envoyer, même si le morceau passe un peu plus vite ou dans du bruit.
+  « Écouter d'ici » le reprend là où il en était.
+- S'il n'y est pas, il le demande à **AudD**, avec ta clé (Réglages › Internet) : 12 secondes de son, un essai de ta clé.
+- Il dit « peut-être » quand il hésite, et rien quand il ne sait pas. « Ce que tu as entendu » garde la liste, avec où trouver ce qui te manque.
+- Le micro ne s'ouvre que pendant l'écoute, et rien n'est enregistré. La première fois, MusicSorter apprend à reconnaître tes morceaux :
+  ça se fait derrière, une seule fois par morceau.
+
+### Tracklist d'un mix
+
+Outils › Tracklist d'un mix. Lâche un mix, un set ou une vidéo : il retrouve les morceaux que tu as, et leur minute, même joués plus vite
+ou enchaînés longtemps. Un set filmé au téléphone marche aussi, avec un peu moins de certitude.
+
+- Ce qu'il ne reconnaît pas reste un **passage sans nom** : écoute-le et écris son nom, ou cherche-le en ligne avec ta clé AudD. Le nombre
+  d'essais est annoncé avant.
+- Une erreur ? « Ce n'est pas ce morceau » l'enlève. « Le faire commencer ici » déplace son début pendant que tu écoutes.
+- Copie la tracklist (prête pour YouTube ou SoundCloud), enregistre-la en texte ou en feuille CUE, ou fais-en une playlist.
 
 ### Ta collection
 
@@ -382,7 +405,8 @@ Clic droit sur un morceau : toutes les actions. Clic droit sur la forme d'onde :
 - Pendant une analyse, MusicSorter laisse la priorité aux autres logiciels et garde un ou deux cœurs du processeur libres.
 - Sur un PC un peu juste, les animations s'allègent toutes seules. Tu peux aussi le décider : Réglages › Apparence › Animations.
 - MusicSorter marche sur ton PC : seuls le titre et l'artiste sont envoyés à Deezer, Apple, MusicBrainz, YouTube et Audius (et Spotify,
-  Discogs ou Last.fm si tu ajoutes une clé) pour trouver les infos. AcoustID reçoit une empreinte, AudD 12 secondes de son, et seulement avec ta clé.
+  Discogs ou Last.fm si tu ajoutes une clé) pour trouver les infos. AcoustID reçoit une empreinte, AudD 12 secondes de son, et seulement avec ta clé. Le micro
+  ne s'ouvre que dans « C'est quoi ce morceau ? », le temps que tu appuies.
 - Un souci ? Outils › Journal, ou le fichier `erreurs.log` dans le dossier des réglages.
 - Tes réglages sont dans `%APPDATA%\MusicSorter` (Réglages › Avancé › Dossier des réglages).
 

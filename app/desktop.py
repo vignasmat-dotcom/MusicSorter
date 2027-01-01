@@ -166,8 +166,8 @@ class Desktop:
         return ok[0]
 
     # Ce que la page a le droit de demander à Windows : les prises MIDI (contrôleurs DJ), le son lancé par un
-    # contrôleur plutôt que par un clic, et le nom des sorties son, que Windows cache derrière la permission du micro.
-    # Rien n'est jamais enregistré.
+    # contrôleur plutôt que par un clic, le nom des sorties son, que Windows cache derrière la permission du micro, et le
+    # micro lui-même : il ne s'ouvre que dans « C'est quoi ce morceau ? », le temps que tu appuies. Rien n'est enregistré.
     RIGHTS = ("MidiSystemExclusiveMessages", "Autoplay", "UnknownPermission", "Microphone")
 
     def _permissions(self) -> None:
@@ -279,6 +279,7 @@ class Desktop:
              "xml": ("Collection rekordbox (*.xml)", "Tous les fichiers (*.*)"),
              "csv": ("Tableau CSV (*.csv)",), "mp3": ("Mix MP3 (*.mp3)", "Mix WAV (*.wav)"), "m3u8": ("Playlist (*.m3u8)",),
              "videos": ("Vidéos (*.mp4;*.mkv;*.mov;*.avi;*.webm;*.m4v)", "Tous les fichiers (*.*)"),
+             "mix": ("Mix ou vidéo (*.mp3;*.wav;*.flac;*.m4a;*.aif;*.aiff;*.ogg;*.opus;*.wma;*.mp4;*.mov;*.mkv;*.webm;*.m4v;*.3gp)", "Tous les fichiers (*.*)"),
              "maj": ("Mise à jour de MusicSorter (*.msmaj)",),
              "json": ("Fichier de WiZ (*.json;*.txt)", "Tous les fichiers (*.*)"),
              "liste": ("Playlist (*.csv;*.txt;*.tsv;*.m3u;*.m3u8)", "Tous les fichiers (*.*)"),

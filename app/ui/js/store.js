@@ -108,7 +108,7 @@ const H = {
   news({ items, artists, last }) { S.news = items; S.newsArtists = artists; S.newsLast = last || S.newsLast; bus.emit("news"); },
   update({ update }) { S.info.update = update; bus.emit("update"); }, quit() { bus.emit("quit"); },
   toast(e) { bus.emit("toast", e); }, applied(e) { bus.emit("applied", e); }, dropped(e) { bus.emit("dropped", e); },
-  mixprep(e) { bus.emit("mixprep", e); }, lamps({ lamps }) { S.lamps = lamps; bus.emit("lamps"); }, list({ list }) { bus.emit("list", list); }, backup() { bus.emit("backup"); }, sets() { bus.emit("sets"); }, converted(e) { bus.emit("converted", e); }, others(e) { bus.emit("others", e); }, concerts() { bus.emit("concerts"); }, relay({ msg }) { bus.emit("relay", msg); }, focus() { window.focus(); },
+  mixprep(e) { bus.emit("mixprep", e); }, lamps({ lamps }) { S.lamps = lamps; bus.emit("lamps"); }, list({ list }) { bus.emit("list", list); }, backup() { bus.emit("backup"); }, sets() { bus.emit("sets"); }, hear(e) { bus.emit("annuaire", e); }, heard() { bus.emit("heard"); }, tl(e) { bus.emit("tl", e); }, converted(e) { bus.emit("converted", e); }, others(e) { bus.emit("others", e); }, concerts() { bus.emit("concerts"); }, relay({ msg }) { bus.emit("relay", msg); }, focus() { window.focus(); },
 };
 let ws = null, tries = 0; const FOUND = new Set(["results", "news", "packs", "longs", "list", "redist"]);        // (des titres trouvés en ligne)
 export function connect() {

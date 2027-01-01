@@ -38,6 +38,7 @@ from core.textutil import accord, safe_component
 
 from .collection import Collection
 from .emporter import Emporter
+from .entendre import Entendre
 from .miseajour import MiseAJour
 from .pistes import Pistes
 from .resultats import Resultats
@@ -67,7 +68,7 @@ class Job:
         self._last = 0.0
 
 
-class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection, Scene, Emporter):
+class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection, Scene, Emporter, Entendre):
     def __init__(self, emit=lambda ev: None):
         self._emit = emit
         # mémoire de l'interface (volume, vues, tri, mix en cours) : la page change d'adresse à chaque
@@ -119,6 +120,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection,
         self._setup_party()
         self._setup_collection()
         self._setup_scene()
+        self._setup_hear()
         threading.Thread(target=self._flusher, daemon=True, name="envois").start()
 
     # ==================================================================================
@@ -168,7 +170,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection,
     # Tâches
     # ==================================================================================
     MAIN = ("analyse", "ranger", "reorganiser", "annuler", "convertir", "renommer", "autres")
-    HEAVY = {"analyse", "ranger", "reorganiser", "convertir", "oreille", "voix", "bords", "qualite", "reperes", "exporter"}      # le PC garde la priorité
+    HEAVY = {"analyse", "ranger", "reorganiser", "convertir", "oreille", "voix", "bords", "qualite", "reperes", "exporter", "tracklist"}      # le PC garde la priorité
 
     def busy(self) -> Job | None:
         return next((self.jobs[n] for n in self.MAIN if n in self.jobs), None)
