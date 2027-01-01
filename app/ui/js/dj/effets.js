@@ -82,8 +82,8 @@ registerProcessor("effet", Fx);
 
 /* La sortie : on regarde un peu plus d'un millième en avance, et on baisse juste ce qu'il faut. */
 class Out extends AudioWorkletProcessor {
-  constructor() {
-    super(); this.n = 64; this.L = new Float32Array(this.n); this.R = new Float32Array(this.n); this.i = 0; this.g = 1; this.top = 0.985; this.rel = 1 - Math.exp(-1 / (0.09 * sampleRate)); this.att = 1 - Math.exp(-4 / this.n); this.hold = 0; this.need = 1; this.pl = this.pr = this.sl = this.sr = 0; this.tick = 0; this.rec = null; this.dead = false;
+  constructor(o) {
+    super(); this.n = 64; this.L = new Float32Array(this.n); this.R = new Float32Array(this.n); this.i = 0; this.g = 1; this.top = o?.processorOptions?.top || 0.985; this.rel = 1 - Math.exp(-1 / (0.09 * sampleRate)); this.att = 1 - Math.exp(-4 / this.n); this.hold = 0; this.need = 1; this.pl = this.pr = this.sl = this.sr = 0; this.tick = 0; this.rec = null; this.dead = false;
     this.port.onmessage = ({ data: [c, a] }) => { if (c === "rec") this.rec = a ? { x: new Int16Array(16384), i: 0 } : (this.flush(true), null); else if (c === "end") this.dead = true; };
   }
   flush(end) { if (this.rec) { const x = this.rec.x.slice(0, this.rec.i); this.port.postMessage(["pcm", x, !!end], [x.buffer]); this.rec.i = 0; } }

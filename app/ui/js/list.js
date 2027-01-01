@@ -32,8 +32,8 @@ const SIG = {
 };
 
 export class TrackList {
-  constructor(host, { cols, group = "", sort = null, onselect = () => {}, menu: extra, empty, store = "", drag = null, onplay = null, badge = null }) {
-    Object.assign(this, { onplay, badge, host, cols, want: cols, onselect, extra, empty, store, sel: new Set(), anchor: 0, collapsed: new Set(), items: [], rows: [], pool: new Map(), spare: new Map(), seen: new Set(), drag, top: 0, vh: 0, vw: 0 });
+  constructor(host, { cols, group = "", sort = null, onselect = () => {}, menu: extra, empty, store = "", drag = null, onplay = null, badge = null, been = null }) {
+    Object.assign(this, { onplay, badge, been, host, cols, want: cols, onselect, extra, empty, store, sel: new Set(), anchor: 0, collapsed: new Set(), items: [], rows: [], pool: new Map(), spare: new Map(), seen: new Set(), drag, top: 0, vh: 0, vw: 0 });
     const mem = store ? memo.get("list:" + store, {}) : {};
     this.group = mem.group ?? group; this.sort = mem.sort ?? sort;
     this.head = h("div.t-head", { role: "row" }); this.body = h("div.t-body"); this.view = h("div.t-view", { tabindex: "0", role: "grid", "aria-multiselectable": "true" }, this.body); this.none = h("div.t-empty");
@@ -212,7 +212,7 @@ export class TrackList {
     this.mark(p);
   }
   mark(p) {
-    const el = p.el, u = p.u, on = this.sel.has(u), tag = this.badge?.(u) || "", cur = this.badge ? !!tag : P.uid === u, live = cur && P.playing && !this.badge, m = `${+on}${+cur}${+live}${tag}`; if (p.m === m) return; p.m = m; if (this.badge) el.dataset.dk = tag;
+    const el = p.el, u = p.u, on = this.sel.has(u), tag = this.badge?.(u) || "", cur = this.badge ? !!tag : P.uid === u, live = cur && P.playing && !this.badge, past = !cur && !!this.been?.(u), m = `${+on}${+cur}${+live}${+past}${tag}`; if (p.m === m) return; p.m = m; if (this.badge) el.dataset.dk = tag; if (this.been) el.classList.toggle("been", past);
     el.setAttribute("aria-selected", String(on)); el.classList.toggle("cur", cur); el.classList.toggle("live", live); const art = p.cells.title?.querySelector(".c-cover"), eq = art?.querySelector(".eq"); if (cur && art && !eq && !this.badge) art.append(h("span.eq", h("i"), h("i"), h("i"))); else if (!cur) eq?.remove();
   }
   title(t, p) {

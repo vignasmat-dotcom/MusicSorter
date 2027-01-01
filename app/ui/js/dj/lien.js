@@ -22,16 +22,16 @@ function diff(name, o) {
 function push() {
   timer = 0; if (!there) return; last = performance.now(); const { a, b } = T.decks, m = { k: "st", a: diff("a", a), b: diff("b", b), w: [0, 0], evs }, now = wall(), c = T.clock();
   /* l'heure à laquelle cette position s'entend, sur l'horloge du PC : la même pour les deux fenêtres */
-  [a, b].forEach((d, i) => { m.w[i] = now + (d.f - c) * 1000; }); m.desk = diff("desk", { ...T.desk, played: undefined, rec: undefined, vu: undefined, air: T.onAir(), loud: { a: T.loud("a"), b: T.loud("b") }, free: T.free(), prefs: T.prefs() }); m.vu = T.desk.vu; m.met = [T.meter("a"), T.meter("b")]; m.midi = dirty ? S.midi : undefined; evs = []; dirty = false; say(m);
+  [a, b].forEach((d, i) => { m.w[i] = now + (d.f - c) * 1000; }); m.desk = diff("desk", { ...T.desk, vu: undefined, air: T.onAir(), loud: { a: T.loud("a"), b: T.loud("b") }, free: T.free(), prefs: T.prefs() }); m.vu = T.desk.vu; m.met = [T.meter("a"), T.meter("b")]; m.midi = dirty ? S.midi : undefined; evs = []; dirty = false; say(m);
 }
 const soon = () => { if (there && !timer) timer = setTimeout(push, Math.max(0, 8 - (performance.now() - last))); };
-for (const e of ["dj", "djknob", "djpower", "djcues", "djmode", "midi"]) bus.on(e, (p) => { if (!there) return; dirty = true; evs.push([e, p && typeof p === "object" && !(p instanceof Node) ? { ...p } : p]); soon(); });
+for (const e of ["dj", "djknob", "djpower", "djcues", "djmode", "djplayed", "djtape", "midi"]) bus.on(e, (p) => { if (!there) return; dirty = true; evs.push([e, p && typeof p === "object" && !(p instanceof Node) ? { ...p } : p]); soon(); });
 /* Le fil audio donne la position ; on la transmet trente fois par seconde, l'autre fenêtre prolonge entre deux. */
 T.hooks.at = () => { if (there && performance.now() - last > 32) push(); };
 bus.on("toasted", ([msg, kind]) => { if (there && !document.hasFocus()) say({ k: "toast", msg, kind }); });
 
 /* ------------------------------------------------------------------ ce que l'autre fenêtre demande */
-const MAY = new Set("power wake order route outputs beep load eject play cueKey seek jump hot quant lockKey shift sync lead double tempo bpmTo range hold jog touch loopIn loopOut auto loopSize reloop loopX roll cuePad dropPad mark step part knob pfl curve cross mix master phones setSmart fx fxStep fxBeat fxRelease press sound colors setMode setJump setSize regrid keep names".split(" "));
+const MAY = new Set("power wake order route outputs beep load eject play cueKey seek jump hot quant lockKey shift sync lead double tempo bpmTo range hold jog touch loopIn loopOut auto loopSize reloop loopX roll cuePad dropPad mark step part knob pfl curve cross mix master phones setSmart fx fxStep fxBeat fxRelease press sound colors setMode setJump setSize regrid keep names record".split(" "));
 async function got(m) {
   if (m?.to !== "main" || !m.k) return; seen = performance.now();
   if (m.k === "hello") { slow = !!m.slow; const first = !there; there = true; sent = {}; dirty = true; push(); if (first) { bus.emit("detached", true); watch(); } }

@@ -10,9 +10,9 @@ const { decks, desk } = R, post = "BroadcastChannel" in window ? new BroadcastCh
 R.follow(clock); desk.meters = [0, 0]; desk.on = true;
 const say = (m) => { m.to = "main"; slow ? api("relay", { msg: m }, { quiet: true }).catch(() => {}) : post.postMessage(m); };
 const clean = (a) => a.filter((x) => !(x instanceof Event)).map((x) => (x && typeof x === "object" ? JSON.parse(JSON.stringify(x)) : x));
-const ask = (fn) => (...a) => new Promise((ok) => { const id = ++n; wait.set(id, ok); say({ k: "do", id, fn, a: clean(a) }); setTimeout(() => { if (wait.delete(id)) ok(null); }, 9000); }), tell = (fn) => (...a) => { say({ k: "do", fn, a: clean(a) }); };
+const ask = (fn, ms = 9000) => (...a) => new Promise((ok) => { const id = ++n; wait.set(id, ok); say({ k: "do", id, fn, a: clean(a) }); setTimeout(() => { if (wait.delete(id)) ok(null); }, ms); }), tell = (fn) => (...a) => { say({ k: "do", fn, a: clean(a) }); };
 
-export const [power, outputs, load, names, regrid, mark, double, route] = ["power", "outputs", "load", "names", "regrid", "mark", "double", "route"].map(ask);
+export const [power, outputs, load, names, regrid, mark, double, route] = ["power", "outputs", "load", "names", "regrid", "mark", "double", "route"].map((x) => ask(x)), record = ask("record", 90000);
 export const [wake, order, beep, eject, play, cueKey, seek, jump, hot, quant, lockKey, shift, sync, lead, tempo, bpmTo, range, hold, jog, touch] = ["wake", "order", "beep", "eject", "play", "cueKey", "seek", "jump", "hot", "quant", "lockKey", "shift", "sync", "lead", "tempo", "bpmTo", "range", "hold", "jog", "touch"].map(tell);
 export const [loopIn, loopOut, auto, loopSize, reloop, loopX, roll, cuePad, dropPad, step, part, pfl, curve, setSmart, fx, fxStep, fxBeat, fxRelease, press, sound, colors, setMode, setJump, setSize, keep] = ["loopIn", "loopOut", "auto", "loopSize", "reloop", "loopX", "roll", "cuePad", "dropPad", "step", "part", "pfl", "curve", "setSmart", "fx", "fxStep", "fxBeat", "fxRelease", "press", "sound", "colors", "setMode", "setJump", "setSize", "keep"].map(tell);
 /* Les boutons qu'on tient bougent tout de suite sous la souris, sans attendre la réponse. */

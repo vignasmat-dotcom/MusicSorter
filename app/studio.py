@@ -23,7 +23,7 @@ from core import ambiance, analysis, bords, calme, covers, djtools, files, histo
 from core import fond, quality, regles, rekordbox, reorg, samesound, smart, structure, sync, tags, tonalite, versions, voix, waves
 from core import majour, mashup as mashups, travail
 from core.cleaner import apply_renames, needs_cleaning, plan_renames
-from core.config import (APP_DIR, APP_NAME, CUE_KINDS, DOUBTS_DIR, META_DIR, NAME_FORMATS, SORT_LEVELS, TEMPLATE_FIELDS, TEMPLATES,
+from core.config import (APP_DIR, APP_NAME, CUE_KINDS, DOUBTS_DIR, META_DIR, MIX_DIR, NAME_FORMATS, SORT_LEVELS, TEMPLATE_FIELDS, TEMPLATES,
                          PLAYLISTS_DIR, VERSION, Settings, data_dir)
 from core.errlog import log_error
 from core.genres import GenreMapper
@@ -41,6 +41,7 @@ from .miseajour import MiseAJour
 from .pistes import Pistes
 from .resultats import Resultats
 from .reprise import Reprise, short
+from .scene import Scene
 from .soiree import Soiree
 from .sorties import Sorties
 
@@ -65,7 +66,7 @@ class Job:
         self._last = 0.0
 
 
-class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection):
+class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection, Scene):
     def __init__(self, emit=lambda ev: None):
         self._emit = emit
         # mémoire de l'interface (volume, vues, tri, mix en cours) : la page change d'adresse à chaque
@@ -116,6 +117,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection)
         self._setup_results()
         self._setup_party()
         self._setup_collection()
+        self._setup_scene()
         threading.Thread(target=self._flusher, daemon=True, name="envois").start()
 
     # ==================================================================================
@@ -2245,7 +2247,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection)
         if not m:
             raise UserError("Prépare d'abord le mix.")
         name = safe_component(name or time.strftime("Mix %Y-%m-%d %Hh%M"))
-        out = Path(path) if path else Path(self.s.dest_dir or Path.home() / "Music") / "_Mix" / f"{name}.mp3"
+        out = Path(path) if path else Path(self.s.dest_dir or Path.home() / "Music") / MIX_DIR / f"{name}.mp3"
 
         def job(job: Job):
             a = history.begin("set", f"Mix enregistré : {out.stem}")
@@ -2751,6 +2753,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection)
             log_error("Enregistrement à la fermeture", e)
         marks.get().save()
         self._close_party()
+        self._close_scene()
         if self.s.sync_dir:
             try:
                 sync.run(self.s)

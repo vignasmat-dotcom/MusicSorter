@@ -574,6 +574,7 @@ def main(prefer: str = "", port: int = 0, open_file: str = "") -> int:
         studio.wake()
         studio.load_library()
         studio.catch_up()
+        studio.rescue_tapes()
         studio.watch_disks()
         studio.watch_backup()
         time.sleep(4)

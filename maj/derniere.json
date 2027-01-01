@@ -1,61 +1,74 @@
 {
  "app": "MusicSorter",
- "version": "7.5.0",
+ "version": "7.6.0",
  "date": "2027-01-01",
  "moteur": 1,
- "fichier": "MusicSorter-7.5.0.msmaj",
- "taille": 12700026,
- "sha256": "b922c0cc59ef51b1a55df35dd1be0f4e5e01a342096465e5b99b578e372312e4",
+ "fichier": "MusicSorter-7.6.0.msmaj",
+ "taille": 12753020,
+ "sha256": "60abb287bef05c9e49b41bc674f6af24b7b50edab4d0841b218cf4980644af85",
  "nouveautes": {
-  "titre": "Tes artistes en concert près de chez toi, et tout le logiciel en anglais ou en néerlandais.",
+  "titre": "Enregistre ton mix, et retrouve tout ce que tu as joué.",
   "points": [
    [
-    "party",
-    "Qui joue près de chez toi",
-    "Donne ta ville : concerts, soirées et festivals autour, tes artistes en premier. Dans Outils, avec une clé Ticketmaster gratuite à créer."
+    "decks",
+    "Le bouton REC",
+    "En haut des platines : tout ce qui sort part en MP3 320, avec la tracklist et les minutes. Il attend le premier son, et le volume de la pièce n’y change rien."
    ],
    [
-    "mic",
-    "English, Nederlands",
-    "Toute l’interface dans une autre langue, pratique si tu la passes à un ami. Réglages › Apparence › Langue."
+    "clock",
+    "Mes sets",
+    "Chaque morceau joué s’écrit tout seul, avec l’heure. Réécoute un mix, copie sa tracklist pour YouTube ou SoundCloud, ou fais-en une playlist."
    ],
    [
     "check",
-    "Corrections",
-    "La clé des ampoules WiZ s’ouvre enfin avec « Choisir le fichier ». PLAY part même si le morceau charge encore. Les boutons de boucle tiennent sur un écran de portable."
+    "Pas encore joués",
+    "Dans la liste des platines, ce que tu as déjà passé s’efface un peu. Un bouton le cache complètement."
+   ],
+   [
+    "save",
+    "Rien ne se perd",
+    "Le mix s’écrit pendant que tu joues. Si le PC s’éteint en plein set, je le récupère au lancement suivant."
    ]
   ],
   "en": {
-   "titre": "Your artists playing near you, and the whole app in English or Dutch.",
+   "titre": "Record your mix, and find everything you played.",
    "points": [
     [
-     "Who’s playing near you",
-     "Give your town: concerts, parties and festivals around it, your artists first. In Tools, with a free Ticketmaster key you create."
+     "The REC button",
+     "At the top of the decks: everything that comes out is saved as MP3 320, with the tracklist and the times. It waits for the first sound, and the volume in the room changes nothing."
     ],
     [
-     "English, Nederlands",
-     "The whole interface in another language, handy when you share it with a friend. Settings › Appearance › Language."
+     "My sets",
+     "Every track you play is written down by itself, with the time. Listen to a mix again, copy its tracklist for YouTube or SoundCloud, or make a playlist of it."
     ],
     [
-     "Fixes",
-     "“Choose the file” now opens for your WiZ bulbs’ key. PLAY starts even if the track is still loading. The loop buttons fit on a laptop screen."
+     "Not played yet",
+     "In the decks’ list, what you already played fades a little. One button hides it completely."
+    ],
+    [
+     "Nothing gets lost",
+     "The mix is written while you play. If the PC shuts down in the middle of a set, I recover it at the next start."
     ]
    ]
   },
   "nl": {
-   "titre": "Je artiesten live in de buurt, en de hele app in het Engels of het Nederlands.",
+   "titre": "Neem je mix op, en vind alles terug wat je draaide.",
    "points": [
     [
-     "Wie speelt er bij jou in de buurt",
-     "Geef je stad: concerten, feesten en festivals in de omgeving, jouw artiesten eerst. Bij Tools, met een gratis Ticketmaster-sleutel die je zelf maakt."
+     "De REC-knop",
+     "Bovenaan de draaitafels: alles wat eruit komt wordt mp3 320, met de tracklist en de minuten. Hij wacht op het eerste geluid, en het volume in de kamer verandert er niets aan."
     ],
     [
-     "English, Nederlands",
-     "De hele interface in een andere taal, handig als je de app aan een vriend geeft. Instellingen › Uiterlijk › Taal."
+     "Mijn sets",
+     "Elk nummer dat je draait schrijft zichzelf op, met het uur. Beluister een mix opnieuw, kopieer de tracklist voor YouTube of SoundCloud, of maak er een playlist van."
     ],
     [
-     "Verbeteringen",
-     "“Bestand kiezen” werkt nu voor de sleutel van je WiZ-lampen. PLAY start ook als het nummer nog laadt. De loopknoppen passen op een laptopscherm."
+     "Nog niet gedraaid",
+     "In de lijst van de draaitafels vervaagt wat je al speelde. Met één knop verberg je het helemaal."
+    ],
+    [
+     "Niets gaat verloren",
+     "De mix wordt geschreven terwijl je speelt. Valt de pc midden in een set uit, dan herstel ik hem bij de volgende start."
     ]
    ]
   }

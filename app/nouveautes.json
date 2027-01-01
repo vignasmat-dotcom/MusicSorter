@@ -1,4 +1,71 @@
 {
+ "7.6.0": {
+  "titre": "Enregistre ton mix, et retrouve tout ce que tu as joué.",
+  "points": [
+   [
+    "decks",
+    "Le bouton REC",
+    "En haut des platines : tout ce qui sort part en MP3 320, avec la tracklist et les minutes. Il attend le premier son, et le volume de la pièce n’y change rien."
+   ],
+   [
+    "clock",
+    "Mes sets",
+    "Chaque morceau joué s’écrit tout seul, avec l’heure. Réécoute un mix, copie sa tracklist pour YouTube ou SoundCloud, ou fais-en une playlist."
+   ],
+   [
+    "check",
+    "Pas encore joués",
+    "Dans la liste des platines, ce que tu as déjà passé s’efface un peu. Un bouton le cache complètement."
+   ],
+   [
+    "save",
+    "Rien ne se perd",
+    "Le mix s’écrit pendant que tu joues. Si le PC s’éteint en plein set, je le récupère au lancement suivant."
+   ]
+  ],
+  "en": {
+   "titre": "Record your mix, and find everything you played.",
+   "points": [
+    [
+     "The REC button",
+     "At the top of the decks: everything that comes out is saved as MP3 320, with the tracklist and the times. It waits for the first sound, and the volume in the room changes nothing."
+    ],
+    [
+     "My sets",
+     "Every track you play is written down by itself, with the time. Listen to a mix again, copy its tracklist for YouTube or SoundCloud, or make a playlist of it."
+    ],
+    [
+     "Not played yet",
+     "In the decks’ list, what you already played fades a little. One button hides it completely."
+    ],
+    [
+     "Nothing gets lost",
+     "The mix is written while you play. If the PC shuts down in the middle of a set, I recover it at the next start."
+    ]
+   ]
+  },
+  "nl": {
+   "titre": "Neem je mix op, en vind alles terug wat je draaide.",
+   "points": [
+    [
+     "De REC-knop",
+     "Bovenaan de draaitafels: alles wat eruit komt wordt mp3 320, met de tracklist en de minuten. Hij wacht op het eerste geluid, en het volume in de kamer verandert er niets aan."
+    ],
+    [
+     "Mijn sets",
+     "Elk nummer dat je draait schrijft zichzelf op, met het uur. Beluister een mix opnieuw, kopieer de tracklist voor YouTube of SoundCloud, of maak er een playlist van."
+    ],
+    [
+     "Nog niet gedraaid",
+     "In de lijst van de draaitafels vervaagt wat je al speelde. Met één knop verberg je het helemaal."
+    ],
+    [
+     "Niets gaat verloren",
+     "De mix wordt geschreven terwijl je speelt. Valt de pc midden in een set uit, dan herstel ik hem bij de volgende start."
+    ]
+   ]
+  }
+ },
  "7.5.0": {
   "titre": "Tes artistes en concert près de chez toi, et tout le logiciel en anglais ou en néerlandais.",
   "points": [

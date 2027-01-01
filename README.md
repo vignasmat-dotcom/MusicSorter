@@ -98,6 +98,22 @@ dans la liste que ce qui s'enchaîne bien.
 | ← → | pousser ou retenir ; avec Maj, sauter de 16 temps |
 | ↑ ↓, Entrée | choisir un morceau, le charger |
 
+### Enregistrer ton mix, et « Mes sets »
+
+Le bouton **REC**, en haut des platines, enregistre tout ce qui sort : les deux platines, les effets et les sons. Il attend le
+premier son pour démarrer, oublie le silence de la fin, et s'arrête tout seul après cinq minutes sans rien. Le son est pris avant
+le volume général : baisser la musique dans la pièce ne change pas le fichier. Clique de nouveau dessus pour voir la tracklist se
+remplir, puis **Terminer**.
+
+Le mix arrive en MP3 320 dans le dossier `_Mix` de ta bibliothèque, avec sa tracklist minutée : dans le MP3 (chapitres) et dans un
+fichier texte à côté, prête à coller sous une vidéo YouTube ou un morceau SoundCloud. Il s'écrit pendant que tu joues : si le PC
+s'éteint en plein set, le logiciel le récupère au lancement suivant.
+
+**Mes sets** (l'horloge en haut des platines, ou Outils) garde tout ce que tu as joué, avec l'heure, même sans enregistrer. Un
+morceau y entre après 20 secondes dans les enceintes ; une demi-heure sans jouer finit le set. Tu peux réécouter un mix à partir
+de n'importe quel morceau, le renommer (le fichier suit), copier la tracklist ou en faire une playlist. Dans la liste des platines,
+ce que tu as déjà passé s'efface un peu, et « Pas encore joués » le cache. Rien ne sort de ton PC.
+
 ### Ton contrôleur
 
 Branche-le en USB et ferme rekordbox : un contrôleur ne parle qu'à un logiciel à la fois. Rien à installer.

@@ -268,6 +268,12 @@ class Handler(BaseHTTPRequestHandler):
             if parts[0] == "stems" and len(parts) == 2:
                 snd = self.server.studio.stems_sound(int(parts[1].split(".")[0]))
                 return self._sound(snd, 88200) if snd else self._send(404)
+            if parts[0] == "set" and len(parts) == 2:        # un mix enregistré : le fichier tel quel, le navigateur lit le MP3 lui-même
+                p = self.server.studio.mix_file(parts[1].split(".")[0])
+                return self._file(p, "audio/mpeg") if p else self._send(404)
+            if parts[0] == "onde" and len(parts) == 3 and parts[1] == "set":
+                b = self.server.studio.mix_wave(parts[2])
+                return self._send(200, b, "application/octet-stream", "private, max-age=86400") if b else self._send(404)
             if parts[0] == "onde" and len(parts) == 3 and parts[1] in ("deezer", "apple", "audius"):
                 b = self.server.studio.excerpt_wave(parts[1], q.get("u", "") if parts[1] == "apple" else parts[2], q.get("a", ""), q.get("t", ""), float(q.get("d") or 0))
                 return self._send(200, b, "application/octet-stream") if b else self._send(404)
@@ -337,6 +343,32 @@ class Handler(BaseHTTPRequestHandler):
         if a > b:
             return self._send(416, Content_Range=f"bytes */{n}")
         return self._send(206, data[a:b + 1], ctype, Accept_Ranges="bytes", Content_Range=f"bytes {a}-{b}/{n}")
+
+    def _file(self, path: Path, ctype: str, step: int = 262144) -> None:
+        """Un long fichier, envoyé par tranches et refermé entre deux (il reste renommable pendant l'écoute)."""
+        n = path.stat().st_size
+        m = re.match(r"bytes=(\d*)-(\d*)$", self.headers.get("Range", ""))
+        a, b, code, more = 0, n - 1, 200, {}
+        if m and (m.group(1) or m.group(2)):
+            a = int(m.group(1)) if m.group(1) else max(0, n - int(m.group(2)))
+            b = min(n - 1, int(m.group(2))) if m.group(1) and m.group(2) else n - 1
+            if a > b:
+                return self._send(416, Content_Range=f"bytes */{n}")
+            code, more = 206, {"Content-Range": f"bytes {a}-{b}/{n}"}
+        self.send_response(code)
+        for k, v in {"Content-Type": ctype, "Accept-Ranges": "bytes", "Content-Length": str(b - a + 1), "Cache-Control": "no-store", **more}.items():
+            self.send_header(k, v)
+        self.end_headers()
+        self._streaming = True
+        while a <= b and self.command != "HEAD":
+            with open(path, "rb") as f:
+                f.seek(a)
+                raw = f.read(min(step, b - a + 1))
+            if not raw:
+                self.close_connection = True
+                break
+            self.wfile.write(raw)
+            a += len(raw)
 
     def _pcm(self, uid: int, stems: bool) -> None:
         """Tout le son d'un morceau d'un trait, sans entête : les platines le gardent en mémoire. Envoyé au fur et à mesure du
@@ -484,6 +516,12 @@ class Handler(BaseHTTPRequestHandler):
             f = d / f"{int(time.time())}-{name}"
             f.write_bytes(body)
             return self._json({"ok": True, "data": {"path": str(f)}})
+        if u.path.startswith("/rec/"):                   # un paquet de son venu des platines
+            q = parse_qs(u.query)
+            try:
+                return self._json({"ok": self.server.studio.rec_feed(u.path[5:], int(q["n"][0]), body, float(q.get("t", ["0"])[0]))})
+            except (KeyError, ValueError):
+                return self._send(400)
         if not u.path.startswith("/api/"):
             return self._send(404)
         name = u.path[5:].replace(".", "_").replace("-", "_")

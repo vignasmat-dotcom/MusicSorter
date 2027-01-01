@@ -1,5 +1,5 @@
 /* Page « Platines » : deux morceaux, deux ondes qui défilent ensemble, une console. Tout se commande aussi depuis un contrôleur (dj/gestes.js). */
-import { $, $$, h, fill, icon, api, act, bus, time, bpm, clamp, menu, popover, plural, segmented, toggle, debounce, lively, animated, toast, choices, rem, tr, DEC } from "../lib.js";
+import { $, $$, h, fill, icon, api, act, bus, time, bpm, clamp, menu, popover, closePopover, confirm, plural, segmented, toggle, debounce, lively, animated, toast, choices, rem, tr, DEC } from "../lib.js";
 import { S, memo, track, library, all, matcher, keyColor, styleColor } from "../store.js";
 import { cover, keyPill, usable, platter, trackMenu } from "../parts.js";
 import { Strip, drawWave, sharp } from "../wave.js";
@@ -7,11 +7,12 @@ import { TrackList } from "../list.js";
 import { knob, fader, press } from "../dj/boutons.js";
 import * as T from "../dj/table.js";
 import { splitDialog, COLOR as PART } from "../pistes.js";
+import { done } from "./sets.js";
 
 const { decks, desk, IDS } = T, V = {}, PARTS = { voix: "Voix", instrumental: "Instru", batterie: "Batterie", basse: "Basse", melodie: "Mélodie" };
 const MODES = [["reperes", "Repères"], ["boucles", "Boucles"], ["sauts", "Sauts"], ["pistes", "Pistes"], ["effets", "Effets"], ["effets2", "Effets 2"], ["tons", "Tons"], ["sons", "Sons"]];
 const LOOPS = [0.25, 0.5, 1, 2, 4, 8, 16, 32], JUMPS = [-1, 1, -2, 2, -4, 4, -8, 8], TONES = [4, 5, 6, 7, 0, 1, 2, 3];
-let root, el = {}, list = null, id = 0, span = memo.get("djzoom", 8), active = "a", search = "", fits = "", good = null, until = 0;
+let root, el = {}, list = null, id = 0, span = memo.get("djzoom", 8), active = "a", search = "", fits = "", good = null, until = 0, unplayed = false;
 export const focus = (d) => { active = d; for (const k of IDS) V[k]?.box.classList.toggle("on", k === d); };
 export const lister = () => list;
 export const focusSearch = () => el.find?.focus();
@@ -24,8 +25,8 @@ export function mount(e) {
   el.waves.addEventListener("wheel", (ev) => { ev.preventDefault(); zoom(ev.deltaY > 0 ? 1.18 : 0.85); }, { passive: false });
   el.host = h("div.list-host.dj-list"); el.find = h("input", { type: "search", placeholder: "Chercher un morceau…", spellcheck: "false", oninput: debounce(() => { search = el.find.value; fillList(); }, 90), onkeydown: (ev) => { if (ev.key === "Enter") { const u = chosen(); if (u) into(u); } if (ev.key === "ArrowDown") { ev.preventDefault(); list.view.focus(); list.key({ key: "ArrowDown", preventDefault() {} }); } } }); el.fits = h("div.dj-fits");
   fill(root, (el.bar = h("header.dj-bar")), el.waves, h("div.dj-mid", V.a.box, (el.mixer = console_()), V.b.box), h("section.dj-bot", h("div.bar", h("label.field.search", icon("search"), el.find), el.fits, h("span.grow"), (el.count = h("small.dim"))), el.host)); bar();
-  list = new TrackList(el.host, { cols: ["title", "wave", "bpm", "cam", "energy", "rating", "genre"], store: "platines", sort: null, onplay: into, badge: (u) => (decks.a.uid === u ? "1" : "") + (decks.b.uid === u ? "2" : ""), drag: { on: () => true, roll() {}, drop: (ids, to) => T.load(to, ids[0]) }, menu: (ids) => [{ sep: 1 }, ...IDS.map((k) => ({ label: `Charger sur la platine ${T.no(k)}`, icon: "decks", onclick: () => T.load(k, ids[0]) }))], empty: () => (library().length || all().length ? h("p.dim", "Rien ne correspond.") : h("div.nothing", icon("crates"), h("p", "Range ou analyse de la musique : elle apparaîtra ici."))) });
-  bus.on("dj", ({ id: k, what }) => { V[k].changed(what); if (what === "load" || what === "names") { list.refresh(); if (fits === k && what === "load") askFits(); drawFits(); } wake(); }); bus.on("djknob", ({ id: k, k: n }) => { if (k) V[k].knobs[n]?.sync(); else master(n); wake(); }); bus.on("djmode", (k) => V[k].pads()); bus.on("djpower", bar); bus.on("midi", bar); bus.on("djsound", () => sound($(".dj-sound", root)));
+  list = new TrackList(el.host, { cols: ["title", "wave", "bpm", "cam", "energy", "rating", "genre"], store: "platines", sort: null, onplay: into, badge: (u) => (decks.a.uid === u ? "1" : "") + (decks.b.uid === u ? "2" : ""), been, drag: { on: () => true, roll() {}, drop: (ids, to) => T.load(to, ids[0]) }, menu: (ids) => [{ sep: 1 }, ...IDS.map((k) => ({ label: `Charger sur la platine ${T.no(k)}`, icon: "decks", onclick: () => T.load(k, ids[0]) }))], empty: () => (library().length || all().length ? h("p.dim", "Rien ne correspond.") : h("div.nothing", icon("crates"), h("p", "Range ou analyse de la musique : elle apparaîtra ici."))) });
+  bus.on("dj", ({ id: k, what }) => { V[k].changed(what); if (what === "load" || what === "names") { list.refresh(); if (fits === k && what === "load") askFits(); drawFits(); } wake(); }); bus.on("djknob", ({ id: k, k: n }) => { if (k) V[k].knobs[n]?.sync(); else master(n); wake(); }); bus.on("djmode", (k) => V[k].pads()); bus.on("djpower", bar); bus.on("midi", bar); bus.on("djsound", () => sound($(".dj-sound", root))); bus.on("djtape", tape); bus.on("djplayed", () => { drawFits(); unplayed ? fillList(true) : list.refresh(); });
   bus.on("library", () => fillList()); bus.on("tracks", debounce(() => { if (S.page === "platines") fillList(true); }, 300)); bus.on("palette", () => { for (const k of IDS) { V[k].strip.sig = ""; V[k].size = 0; V[k].draw(); } wake(); }); bus.on("split", () => IDS.forEach((k) => decks[k].mode === "pistes" && V[k].pads()));
   new ResizeObserver(() => { for (const k of IDS) V[k].size = 0; wake(); }).observe(root); root.addEventListener("pointerdown", () => { T.power().catch((x) => { console.error(x); toast("Le son n’a pas pu démarrer sur ce PC.", "error"); }); T.wake(); }, true); focus("a"); master();
 }
@@ -136,7 +137,21 @@ function bar() {
   el.fx = { kind: h("button.dj-b.fxk", { "data-tip": "Choisir l’effet", onclick: (e) => menu(e.currentTarget, T.FX.map(([k, l]) => ({ label: l, checked: desk.fx.kind === k, onclick: () => T.fx({ kind: k }) }))) }), beats: h("b.mono"), level: knob({ label: "", tip: "Force de l’effet", mid: false, get: () => desk.fx.level, set: (x) => T.fx({ level: x }), cls: "tiny" }), a: h("button", { onclick: () => side("a") }, "1"), b: h("button", { onclick: () => side("b") }, "2"), on: h("button.dj-fxon", { "aria-label": "Effet", onclick: () => T.fx({ on: !desk.fx.on }) }, "FX") }; const side = (k) => { const o = k === "a" ? "b" : "a"; T.fx({ [k]: !desk.fx[k] || !desk.fx[o] }); };
   fill(el.bar, h("h1", "Platines"), h("button.dj-gear" + (name ? ".ok" : ""), { onclick: (e) => bus.emit("gear", e.currentTarget), "data-tip": name ? "Contrôleur branché" : "Brancher un contrôleur" }, h("i.led" + (name ? ".ok" : ".off")), icon("gearbox"), h("span", name || "Contrôleur")), h("span.grow"),
     h("div.dj-fx", el.fx.kind, h("button.key", { "aria-label": "Plus court", onclick: () => T.fxBeat(-1) }, icon("left")), el.fx.beats, h("button.key", { "aria-label": "Plus long", onclick: () => T.fxBeat(1) }, icon("right")), el.fx.level, h("div.dj-ab", el.fx.a, el.fx.b), el.fx.on), h("span.grow"),
-    h("button.btn.small.dj-sound", { onclick: (e) => sound(e.currentTarget) }, icon("phones"), h("span", "Son")), solo() ? h("button.ico", { "aria-label": "Ramener dans la fenêtre principale", "data-tip": "Ramener dans la fenêtre principale", onclick: () => bus.emit("attach") }, icon("dock")) : h("button.ico", { "aria-label": "Mettre dans une autre fenêtre", "data-tip": "Dans une autre fenêtre, pour un deuxième écran", onclick: () => bus.emit("detach") }, icon("undock")), h("button.ico", { "aria-label": "Réglages des platines", "data-tip": "Réglages des platines", onclick: (e) => settings(e.currentTarget) }, icon("gear"))); master("fx");
+    (el.rec = h("button.dj-rec", { "data-tip": "Enregistrer ce qui sort des platines, en MP3", onclick: (e) => (desk.tape ? reel(e.currentTarget) : act(() => T.record("start"))()) }, h("i"), h("span", "REC"))), h("button.ico", { "aria-label": "Mes sets", "data-tip": "Mes sets : ce que tu as joué, et tes mix enregistrés", onclick: () => bus.emit("goto", { page: "outils", arg: { view: "sets" } }) }, icon("clock")),
+    h("button.btn.small.dj-sound", { onclick: (e) => sound(e.currentTarget) }, icon("phones"), h("span", "Son")), solo() ? h("button.ico", { "aria-label": "Ramener dans la fenêtre principale", "data-tip": "Ramener dans la fenêtre principale", onclick: () => bus.emit("attach") }, icon("dock")) : h("button.ico", { "aria-label": "Mettre dans une autre fenêtre", "data-tip": "Dans une autre fenêtre, pour un deuxième écran", onclick: () => bus.emit("detach") }, icon("undock")), h("button.ico", { "aria-label": "Réglages des platines", "data-tip": "Réglages des platines", onclick: (e) => settings(e.currentTarget) }, icon("gear"))); master("fx"); tape();
+}
+/* ------------------------------------------------------------------ enregistrer */
+/* Le voyant REC et le temps qui passe. En attente : il clignote jusqu'au premier son. */
+let tapeT = 0; const since = () => Math.max(0, (Date.now() - desk.tape.at) / 1000);
+function tape() {
+  clearTimeout(tapeT); const t = desk.tape, b = el.rec; if (!b) return; b.classList.toggle("on", !!t); b.classList.toggle("wait", !!t?.wait || !!t?.busy); b.setAttribute("aria-pressed", String(!!t)); b.lastChild.textContent = t && !t.wait ? time(since()) : "REC"; b.dataset.tip = tr(!t ? "Enregistrer ce qui sort des platines, en MP3" : t.wait ? "Prêt : ça commence au premier son" : "Enregistrement en cours");
+  const r = $(".dj-reel"); if (r) { if (!t) $(".pop")?.remove(); else r.draw(); } if (t && !t.wait) tapeT = setTimeout(tape, 1000 - ((Date.now() - t.at) % 1000) + 15);
+}
+/* Le détail d'un enregistrement en cours : le temps, ce qui est déjà passé, et le bouton pour finir. */
+function reel(a) {
+  const big = h("b.mono"), sub = h("small"), rows = h("div.dj-reel-l"), box = h("div.dj-reel", h("div.dj-reel-t", h("i"), h("div.grow", big, sub)), rows, h("div.row", h("button.btn.small.ghost", { onclick: act(async () => { if (await confirm("Abandonner cet enregistrement ?", ["Le son enregistré est effacé. Les platines continuent."], "Abandonner", { danger: true })) await T.record("drop"); }) }, "Abandonner"), h("span.grow"), h("button.btn.primary", { onclick: act(async () => { closePopover(); const x = await T.record("stop"); if (x?.recs) done(x); }) }, icon("check"), "Terminer")));
+  let n = -1; box.draw = () => { const t = desk.tape; if (!t) return; big.textContent = t.wait ? "0:00" : time(since()); sub.textContent = tr(t.wait ? "Prêt : ça commence au premier son" : `${Math.max(1, Math.round(since() * 0.0382))} Mo · MP3 320`); const L = desk.played.filter((p) => p.at && !t.wait && p.at + 20000 > t.at); if (L.length === n) return; n = L.length; fill(rows, n ? L.slice(-6).map((p) => { const k = track(p.uid); return h("div", h("span.mono.dim", time(Math.max(0, (p.at - t.at) / 1000))), h("span.ell", k ? `${k.artist} – ${k.title}` : "")); }) : h("p.dim", "La tracklist se remplit toute seule : un morceau y entre après 20 secondes.")); };
+  box.draw(); popover(a, box, { align: "end", cls: "tr-pop" });
 }
 function master(k) {
   if (!k || k === "cross") el.cross?.sync(); if (!k || k === "smart") el.smart?.setAttribute("aria-pressed", String(desk.smart)); if ((!k || k === "fx") && el.fx) { const f = desk.fx; el.fx.kind.textContent = tr(T.FX.find(([x]) => x === f.kind)?.[1] || ""); el.fx.beats.textContent = T.beatName(f.beats); el.fx.level.sync(); el.fx.on.setAttribute("aria-pressed", String(f.on)); for (const s of IDS) el.fx[s].setAttribute("aria-pressed", String(f[s])); }
@@ -163,11 +178,13 @@ function settings(a) {
 }
 
 /* ------------------------------------------------------------------ la liste */
+/* Déjà passé dans ce set : la ligne s'efface un peu, pour ne pas le rejouer sans le vouloir. */
+const been = (u) => desk.played.some((p) => p.uid === u);
 function fillList(soft) {
-  if (!list || (S.page !== "platines" && soft)) return; const seen = new Set(), f = matcher(search), ts = [...library(), ...all()].filter((t) => usable(t) && !seen.has(t.path) && seen.add(t.path) && f(t)); let ids = ts.map((t) => t.uid); if (good) { const has = new Set(ids); ids = good.filter((u) => has.has(u)); }
+  if (!list || (S.page !== "platines" && soft)) return; const seen = new Set(), f = matcher(search), ts = [...library(), ...all()].filter((t) => usable(t) && !seen.has(t.path) && seen.add(t.path) && f(t)); let ids = ts.map((t) => t.uid); if (good) { const has = new Set(ids); ids = good.filter((u) => has.has(u)); } if (unplayed) ids = ids.filter((u) => !been(u) || decks.a.uid === u || decks.b.uid === u);
   list.setItems(ids); el.count.textContent = tr(plural(ids.length, "morceau", "morceaux")); drawFits();
 }
-function drawFits() { fill(el.fits, IDS.map((k) => h("button.filter", { "aria-pressed": String(fits === k), disabled: !decks[k].uid, "data-tip": "Même famille de tonalités, tempo proche", onclick: () => setFits(fits === k ? "" : k) }, icon("wheel"), `Va avec la ${T.no(k)}`))); }
+function drawFits() { fill(el.fits, IDS.map((k) => h("button.filter", { "aria-pressed": String(fits === k), disabled: !decks[k].uid, "data-tip": "Même famille de tonalités, tempo proche", onclick: () => setFits(fits === k ? "" : k) }, icon("wheel"), `Va avec la ${T.no(k)}`)), desk.played.length > 0 && h("button.filter", { "aria-pressed": String(unplayed), "data-tip": "Cache ce que tu as déjà joué dans ce set", onclick: () => { unplayed = !unplayed; fillList(); } }, icon("clock"), "Pas encore joués")); }
 const setFits = act(async (k) => { fits = k; drawFits(); await askFits(); });
 async function askFits() { if (!fits || !decks[fits].uid) { fits = ""; good = null; return fillList(); } const k = fits, r = await api("compatible", { uid: decks[k].uid, limit: 200 }, { quiet: true }).catch((e) => { toast(e.message, "info"); return null; }); if (fits !== k) return; good = r ? r.items.map((x) => x.uid) : null; if (!r) fits = ""; list.sort = null; list.header(); fillList(); }
 

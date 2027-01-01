@@ -19,7 +19,7 @@ class Side {
   get live() { return this.grid ? this.grid.bpm * this.tempo : 0; }
 }
 export const decks = { a: new Side("a"), b: new Side("b") };
-export const desk = { cross: 0.5, master: memo.get("dj", {}).master ?? 0.9, phones: 0.8, mix: 0.5, smart: false, colors: false, preset: 0, curve: memo.get("dj", {}).curve || "plein", fx: { kind: "echo", beats: 1, level: 0.5, on: false, a: true, b: true }, vu: [0, 0], limit: 1, on: false, four: false, cueOut: "", played: [], rec: null };
+export const desk = { cross: 0.5, master: memo.get("dj", {}).master ?? 0.9, phones: 0.8, mix: 0.5, smart: false, colors: false, preset: 0, curve: memo.get("dj", {}).curve || "plein", fx: { kind: "echo", beats: 1, level: 0.5, on: false, a: true, b: true }, vu: [0, 0], limit: 1, on: false, four: false, cueOut: "", played: [], tape: null };
 export const prefs = () => memo.get("dj", {}); export const keep = (k) => memo.set("dj", { ...prefs(), ...k });
 const say = (id, what = "") => bus.emit("dj", { id, what });
 
@@ -27,7 +27,7 @@ const say = (id, what = "") => bus.emit("dj", { id, what });
 let ctx = null, N = {}, starting = null;
 export const context = () => ctx;
 /* La fenêtre détachée (miroir.js) montre ces mêmes platines sans faire de son : son horloge remplace celle du fil audio. */
-let away = null; export const follow = (clock) => { away = clock; }; export const clock = () => heardAt(); export const hooks = { at: null };
+let away = null; export const follow = (clock) => { away = clock; }; export const clock = () => heardAt(); export const hooks = { at: null, rec: null };
 /* L'instant qui sort des enceintes en ce moment, en secondes du fil audio. */
 function heardAt() { if (away) return away(); if (!ctx) return 0; const s = ctx.getOutputTimestamp?.(); return s?.performanceTime ? s.contextTime + (performance.now() - s.performanceTime) / 1000 : ctx.currentTime; }
 export function power() { return (starting ||= start().catch((e) => { starting = null; throw e; })); }
@@ -46,10 +46,19 @@ async function start() {
     const w = new Worker("/js/dj/chargeur.js", { type: "module" }), c = new MessageChannel(); w.postMessage({ port: c.port1 }, [c.port1]); d.port.postMessage(["feed", c.port2], [c.port2]); w.onmessage = ({ data }) => fed(id, data); d.port.onmessage = ({ data }) => heard(id, data);
     N[id] = { d, trim, low, mid, hi, color, beat, fader, cross, pfl, ear, w, bins: new Float32Array(1024) };
   }
-  line(N.bus, N.master, N.out); N.out.port.onmessage = ({ data: [k, a, b, g] }) => { if (k === "vu") { desk.vu = [Math.max(a, desk.vu[0] * 0.8), Math.max(b, desk.vu[1] * 0.8)]; desk.limit = g; } else if (k === "pcm") desk.rec?.(a, b); };
+  line(N.bus, N.master, N.out); N.out.port.onmessage = ({ data: [k, a, b, g] }) => { if (k === "vu") { desk.vu = [Math.max(a, desk.vu[0] * 0.8), Math.max(b, desk.vu[1] * 0.8)]; desk.limit = g; } };
   N.cue.connect(N.dry); N.master.connect(N.wet); N.dry.connect(N.phones); N.wet.connect(N.phones); ctx.onstatechange = () => bus.emit("djpower"); ctx.onerror = () => { console.info("La sortie son s’est coupée : je la rouvre."); rescue(); }; await route(); for (const id of IDS) { for (const k of Object.keys(P0)) set(id, k); if (decks[id].pfl) glide(N[id].pfl.gain, 1); } volumes(); mix(desk.mix); fx(); if (desk.colors) colors(); for (const id of IDS) { order(id, "lock", decks[id].lock); order(id, "quant", decks[id].quant); }
   desk.on = true; bus.emit("djpower"); settle(); setInterval(watch, 500); navigator.mediaDevices?.addEventListener?.("devicechange", debounce(plugged, 400));
 }
+/* Ce qui sort des deux platines, pour l'enregistrer : pris avant le volume général (baisser le son dans la pièce ne change pas le fichier), avec son propre limiteur (un décibel de marge : un MP3 dépasse toujours un peu).
+   `got(paquet)` reçoit le son ; rend de quoi arrêter. */
+export async function pour(got) {
+  await power(); wake(); const n = new AudioWorkletNode(ctx, "sortie", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: "explicit", processorOptions: { top: 0.89 } }), mute = ctx.createGain(); mute.gain.value = 0; N.bus.connect(n); n.connect(mute); mute.connect(ctx.destination);
+  let end = () => {}; n.port.onmessage = ({ data: [k, x, last] }) => { if (k === "pcm") { if (x.length) got(x); if (last) end(); } }; n.port.postMessage(["rec", true]);
+  return () => new Promise((ok) => { const off = () => { clearTimeout(t); n.port.postMessage(["end"]); N.bus.disconnect(n); n.disconnect(); mute.disconnect(); ok(); }, t = setTimeout(off, 800); end = off; n.port.postMessage(["rec", false]); });
+}
+/* Lancer ou finir l'enregistrement (bande.js) : d'ici, ou de la fenêtre détachée. */
+export const record = (what, ...a) => hooks.rec?.(what, ...a);
 /* Un ordre pour une platine. */
 export const order = (id, ...m) => N[id]?.d.port.postMessage(m);
 
@@ -248,9 +257,20 @@ export function colors(on = desk.colors, i = desk.preset) { desk.colors = on; de
 export const scale = (rms) => (rms > 1e-3 ? clamp((20 * Math.log10(rms) + 33) / 30, 0, 1) : 0);
 export function meter(id) { const n = N[id], d = decks[id]; if (!n) return 0; let m = 0; if (d.playing || d.touch) { n.ear.getFloatTimeDomainData(n.bins); for (const x of n.bins) m += x * x; m = Math.sqrt(m / n.bins.length); } const v = scale(m); return (d.meter = Math.max(v, d.meter - 0.055)); }
 export const analyser = (id) => N[id]?.ear;
-/* Deux fois par seconde : un morceau entendu trente secondes compte comme joué. */
+/* Deux fois par seconde : un morceau entendu trente secondes compte comme joué ; après vingt, il entre dans l'historique de tes sets. (L'exercice d'oreille ne compte pas.) */
+const plays = {}, post = (name, body) => fetch(`/api/${name}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => {}); let beat = 0;
+const jot = (p) => { if (p && p.s >= 20 && p.s > p.said) { p.said = p.s; return post("sets.note", { items: [[p.uid, p.t, p.e, p.s]] }); } };
+/* Tout ce qui joue encore est noté maintenant (fin d'un enregistrement, fenêtre qui se ferme). */
+export const noteAll = () => Promise.all(IDS.map((id) => jot(plays[id])));
 function watch() {
-  settle(); for (const id of IDS) { const d = decks[id]; if (!d.uid || !loud(id)) continue; if (d.heardJob !== d.job) { d.heardJob = d.job; d.heard = 0; } d.heard += 0.5; if (d.heard === 30) { fetch("/api/play.note", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [[d.uid, 30, true]] }), keepalive: true }).catch(() => {}); if (desk.played[desk.played.length - 1]?.uid !== d.uid) desk.played.push({ uid: d.uid, at: Date.now() - 30000 }); bus.emit("djplayed"); } else if (d.heard > 30 && d.heard % 30 === 0) fetch("/api/play.note", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [[d.uid, 30, false]] }), keepalive: true }).catch(() => {}); }
+  settle(); if (document.documentElement.classList.contains("in-ear")) return; const ms = performance.now(), dt = beat ? Math.min(3, (ms - beat) / 1000) : 0.5, now = Date.now() / 1000; beat = ms;
+  for (const id of IDS) {
+    const d = decks[id], on = d.uid && loud(id); let p = plays[id]; if (p && (p.job !== d.job || (!on && now - p.e > 4))) jot(p); if (p && p.job !== d.job) p = plays[id] = null; if (!on) continue;
+    if (d.heardJob !== d.job) { d.heardJob = d.job; d.heard = 0; } p ||= plays[id] = { uid: d.uid, job: d.job, t: now - dt, e: now, s: 0, said: 0 }; const was = d.heard; d.heard += dt; p.s += dt; p.e = now; const past = (x) => was < x && d.heard >= x;
+    if (past(20)) { if (desk.played[desk.played.length - 1]?.uid !== d.uid) desk.played.push({ uid: d.uid, at: Math.round(p.t * 1000) }); jot(p); bus.emit("djplayed"); } else if (p.s - p.said >= 30) jot(p);
+    if (past(30)) post("play.note", { items: [[d.uid, 30, true]] }); else if (d.heard > 30 && Math.floor(d.heard / 30) > Math.floor(was / 30)) post("play.note", { items: [[d.uid, 30, false]] });
+  }
 }
+addEventListener("pagehide", noteAll);
 bus.on("release", (uids) => { for (const id of IDS) if (uids.includes(decks[id].uid) && !decks[id].playing && decks[id].loading) eject(id); });
 bus.on("tracks", (ids) => { for (const id of IDS) { const d = decks[id], t = ids.has(d.uid) && track(d.uid); if (t) { Object.assign(d, { title: t.title || t.file, artist: t.artist || "", cam: t.cam || "", color: styleColor(t.genre) }); say(id, "names"); if (!!t.stems !== d.stems?.length > 0 && !d.cut.length) api("detail", { uid: d.uid }, { quiet: true }).then((x) => { if (x && d.uid === t.uid) { d.stems = x.stems?.live || []; say(id, "pads"); } }).catch(() => {}); } } });

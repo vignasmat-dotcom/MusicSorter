@@ -13,6 +13,7 @@ import * as platines from "./pages/platines.js";
 import * as dj from "./dj/dehors.js";
 import * as midi from "./dj/midi.js";
 import { detach, attach } from "./dj/lien.js";
+import "./dj/bande.js";
 import { applyTheme, flip } from "./themes.js";
 import * as news from "./pages/nouveautes.js";
 import * as outils from "./pages/outils.js";
@@ -127,7 +128,7 @@ async function start() {
   if (new URLSearchParams(location.search).has("mini")) return mountMini();
   await refresh(); applyTheme(); nav(); connect(); drops(); side.mount($("#side"));
   bus.on("settings", applyTheme); new ResizeObserver(line).observe($("#nav")); bus.on("update", () => requestAnimationFrame(line)); bus.on("palette", line);
-  bus.on("toast", (t) => toast(t.msg, t.kind, t.path ? { action: () => api("open", { path: t.path }), label: "Montrer" } : {}));
+  bus.on("toast", (t) => toast(t.msg, t.kind, t.path ? { action: () => api("open", { path: t.path }), label: "Montrer" } : t.goto ? { action: () => bus.emit("goto", t.goto), label: "Voir" } : {}));
   bus.on("job", (j) => { badges(); if (j.id === "ranger" || j.id === "reorganiser") { if (j.state === "run" && !j.done) player.release(); } if (j.state === "end" && j.msg && !["analyse", "ranger", "affiner", "surveiller"].includes(j.id) && !j.silent) toast(j.msg, "ok"); });
   bus.on("news", badges);
   bus.on("play", ({ uid }) => player.play(uid)); bus.on("unselect", () => { trier.lister()?.select([]); biblio.lister()?.select([]); side.hide(); });

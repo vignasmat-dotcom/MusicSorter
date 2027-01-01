@@ -2,7 +2,7 @@
    agrandie, l'onde défile sous la tête de lecture et chaque repère a son pad. */
 import { $, h, add, fill, icon, api, act, bus, time, bpm, clamp, raf, menu, toast, animated, lively, tr } from "./lib.js";
 import { S, memo, track, keyColor, styleColor } from "./store.js";
-import { loadWave, drawWave, sharp, palette, Strip } from "./wave.js";
+import { loadWave, fetchWave, drawWave, sharp, palette, Strip } from "./wave.js";
 import { cover, platter } from "./parts.js";
 import { passages } from "./sons.js";
 import * as hear from "./hear.js";
@@ -63,10 +63,11 @@ export async function play(uid, { at = 0, queue, stopAt = 0 } = {}) {
   paint();
 }
 /* Autre son : un mix, un aperçu de mashup. draw : dessin de sa forme d'onde. */
-export function playUrl({ kind, id, src, dur, title, artist, at = 0, stopAt = 0, cover: cv, paintWith, cues = [], voice = [], parts = null }) {
+export function playUrl({ kind, id, src, dur, title, artist, at = 0, stopAt = 0, cover: cv, paintWith, cues = [], voice = [], parts = null, wave = "" }) {
   if (busy(0)) return; if (P.kind === kind && P.id === id) { P.end = stopAt; seek(at); resume(); return; }
   Object.assign(P, { cues, voice, end: stopAt, cue: 0 });
   open({ kind, uid: 0, id, src, dur, title, artist, at, cv, paintWith, parts });
+  if (wave) fetchWave(wave).then((w) => { if (w && P.kind === kind && P.id === id) { P.wave = w; paint(); } });
 }
 function open({ kind, uid, id, src, dur, title, artist, at, cv, paintWith, parts = null, item = null, far = null, clip = false, note = "", site = "" }) {
   const was = P.kind; if (media !== audio) media.destroy(); if (!far) media = audio;

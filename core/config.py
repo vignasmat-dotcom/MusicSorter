@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 APP_NAME = "MusicSorter"
-VERSION = "7.5.0"
+VERSION = "7.6.0"
 SETTINGS_VERSION = 9
 ACCENT = "#1f93ff"                      # bleu des voyants, couleur de départ
 CUE_KINDS = ("intro", "break", "build", "drop", "outro")   # voir core/structure.py
@@ -28,6 +28,7 @@ DOUBTS_DIR = "À vérifier"            # styles (ou artistes) pas assez sûrs, s
 PLAYLISTS_DIR = "_Playlists"
 ARCHIVES_DIR = "_Archives"             # morceaux mis de côté : gardés, mais plus dans la bibliothèque
 STEMS_DIR = "_Séparés"                # voix, batterie, basse et mélodie des morceaux séparés
+MIX_DIR = "_Mix"                       # tes mix : ceux d'AutoMix, et ceux enregistrés sur les platines
 META_DIR = ".musicsorter"
 ASIDE = (DUPLICATES_DIR + "/", ARCHIVES_DIR + "/")      # rangés à côté : ils ne comptent plus dans la bibliothèque
 
