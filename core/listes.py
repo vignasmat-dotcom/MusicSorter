@@ -13,8 +13,8 @@ import time
 import uuid
 from pathlib import Path
 
-from . import identity, versions
-from .config import data_dir
+from . import files, identity, versions
+from .config import PLAYLISTS_DIR, data_dir
 from .textutil import norm, similarity
 
 MOST = 3000                          # titres par playlist
@@ -311,3 +311,64 @@ def put(x: dict) -> dict:
 def delete(id: str) -> None:                                                                  # noqa: A002
     with _lock:
         _save([y for y in load_all() if y["id"] != id])
+
+
+# ======================================================================================
+# Les sets enregistrés (« Set - … .m3u8 » dans la bibliothèque)
+# ======================================================================================
+def _where(f: Path, x: str) -> str:
+    return os.path.normcase(os.path.normpath(os.path.join(f.parent, x)))
+
+
+def sets_in(root, tracks: list) -> list[tuple[str, list]]:
+    """(nom, morceaux) de chaque set enregistré. Ce qui n'est plus dans la bibliothèque est passé."""
+    d, here, out = Path(root) / PLAYLISTS_DIR, {os.path.normcase(str(t.path)): t for t in tracks}, []
+    for f in sorted(d.glob("Set - *.m3u8")) if d.is_dir() else []:
+        try:
+            rows = [here.get(_where(f, x)) for x in map(str.strip, f.read_text(encoding="utf-8").splitlines()) if x and x[0] != "#"]
+        except (OSError, ValueError):
+            continue
+        out.append((f.stem[6:] or f.stem, [t for t in rows if t is not None]))
+    return out
+
+
+def heal(root, tracks: list) -> int:
+    """Un morceau d'un set a changé de nom, de dossier ou de format : sa ligne le suit, au lieu de mener nulle part."""
+    d = Path(root) / PLAYLISTS_DIR
+    sets = sorted(d.glob("Set - *.m3u8")) if d.is_dir() else []
+    here = {os.path.normcase(str(t.path)) for t in tracks} if sets else set()
+    stems, names, n = {}, {}, 0
+
+    def find(p: str, name: str, sec: float):
+        if not stems:                                                      # (rien à préparer tant que tout est à sa place)
+            for t in tracks:
+                stems[os.path.splitext(os.path.normcase(str(t.path)))[0]] = t
+                names.setdefault(norm(f"{t.artist} - {t.title}"), []).append(t)
+        t = stems.get(os.path.splitext(p)[0])                              # le même fichier, dans un autre format
+        same = [t for t in names.get(norm(name), []) if name and (not sec or abs(t.duration - sec) < 2)]
+        return t or min(same, key=lambda t: abs(t.duration - sec), default=None)
+    for f in sets:
+        try:
+            lines = f.read_text(encoding="utf-8").splitlines()
+        except (OSError, ValueError):
+            continue
+        sec, name, fixed = 0.0, "", 0
+        for i, x in enumerate(map(str.strip, lines)):
+            if x.upper().startswith("#EXTINF:"):
+                a, _, name = x[8:].partition(",")
+                sec = _secs(a.split(" ")[0])
+            elif x and x[0] != "#":
+                p = _where(f, x)
+                t = None if p in here or os.path.exists(os.path.join(f.parent, x)) else find(p, name, sec)
+                if t is not None:
+                    lines[i], fixed = str(t.path) if os.path.isabs(x) else os.path.relpath(t.path, f.parent), fixed + 1
+                sec, name = 0.0, ""
+        if fixed:
+            tmp = f.with_suffix(".tmp")
+            try:
+                tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+                os.replace(tmp, f)
+                n += fixed
+            except OSError:
+                files.drop(tmp)
+    return n

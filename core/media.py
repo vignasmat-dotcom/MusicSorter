@@ -111,9 +111,9 @@ def mp3_target(src: Path, out_dir: Path | None = None) -> Path:
 
 
 def convert_to_mp3(src: Path, dst: Path | None = None, bitrate: int = 320, progress=None,
-                   cancel: threading.Event | None = None) -> Path:
+                   cancel: threading.Event | None = None, best: bool = False) -> Path:
     """Extrait le son (vidéo ou audio) en MP3. progress(fraction 0..1) est appelé pendant la conversion.
-    Les infos (titre, artiste…) du fichier d'origine sont recopiées."""
+    Les infos (titre, artiste…) du fichier d'origine sont recopiées. `best` : l'encodeur prend son temps."""
     exe = ffmpeg_exe()
     if not exe:
         raise RuntimeError(why_unavailable())
@@ -123,9 +123,10 @@ def convert_to_mp3(src: Path, dst: Path | None = None, bitrate: int = 320, progr
     total = probe(src).get("duration") or 0.0
     tmp = dst.with_name(dst.stem + ".part.mp3")
     cmd = [exe, "-hide_banner", "-nostdin", "-y", "-i", str(src), "-map", "0:a:0", "-vn", "-sn", "-dn",
-           "-map_metadata", "0", "-c:a", "libmp3lame", "-b:a", f"{int(bitrate)}k", "-ar", "44100",
+           "-map_metadata", "0", "-c:a", "libmp3lame", "-b:a", f"{int(bitrate)}k", *(["-compression_level", "2"] if best else []), "-ar", "44100",
            "-id3v2_version", "3", "-write_xing", "1", "-progress", "pipe:1", "-nostats", str(tmp)]
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **_NOWINDOW)
+    low = {"creationflags": 0x08000000 | 0x4000} if best and _NOWINDOW else _NOWINDOW           # (un gros lot laisse la priorité au son qui joue)
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **low)
     err_lines: list[str] = []
 
     def read_err():

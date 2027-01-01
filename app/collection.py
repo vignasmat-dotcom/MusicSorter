@@ -9,7 +9,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from core import files, history, listes, remixes, sauvegarde
+from core import ecoutes, files, history, listes, marks, remixes, sauvegarde
 from core.config import data_dir
 from core.errlog import log_error
 from core.library import archive
@@ -38,6 +38,48 @@ class Collection:
         self.load_library()
         self._write_playlists()
         return {"n": n}
+
+    # ==================================================================================
+    # Tri éclair
+    # ==================================================================================
+    def api_flash(self) -> dict:
+        """Ce que tu as déjà décidé : uid -> « g » (gardé) ou « x » (mis de côté)."""
+        said = marks.get().flash()
+        out = {}
+        if said:
+            for t in self.lib + self.tracks:
+                v = said.get(marks.key_of(t.artist, t.title))
+                if v:
+                    out[t.uid] = v
+        return {"seen": out}
+
+    def api_flash_say(self, uid: int, v: str = "", genre: str | None = None, rating: int | None = None, excl: bool | None = None) -> dict:
+        """Une décision (« g », « x », ou rien pour l'effacer), avec le style ou les étoiles si tu les as changés.
+        Un morceau de la bibliothèque mis de côté ne bouge pas encore : il part dans « _Archives » à la fin."""
+        t = self.get(uid)
+        lib = getattr(t, "_from_library", False)
+        if genre:
+            self.api_edit([t.uid], {"genre": genre})
+        elif v == "g" and not lib and t.doubt and t.genre and t.genre != self.s.unknown_genre:
+            self.api_confirm([t.uid])                                      # (gardé tel quel : le style proposé est le bon)
+        if rating is not None:
+            self.api_mark([t.uid], rating=rating)
+        if not lib and (excl is not None or v == "x"):
+            self.api_exclude([t.uid], v == "x" if excl is None else excl)
+        marks.get().set_flash(t.artist, t.title, v if v in ("g", "x") else "")
+        if v == "g":
+            ecoutes.get().seen(t.artist, t.title)
+            self.touch(t)
+        return {}
+
+    def api_flash_apply(self, uids: list) -> dict:
+        """Archive ce que tu as mis de côté, d'un coup (et annulable d'un coup)."""
+        ts = self.many(uids)
+        names = [(t.artist, t.title) for t in ts]
+        r = self.api_archive(uids)
+        for a, b in names:
+            marks.get().set_flash(a, b, "")
+        return r
 
     # ==================================================================================
     # Remixes

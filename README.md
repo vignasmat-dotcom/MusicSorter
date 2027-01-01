@@ -44,7 +44,7 @@ Un clic sur ✓ pour confirmer (ou un autre style), et il part à sa place. Ça 
 | **Platines** | Deux platines et une console pour mixer en direct, à la souris, au clavier ou avec un contrôleur (DDJ-FLX4, autres DDJ, Hercules…). |
 | **Mixer** | *Mix* : compose un set tout seul ou à la main, chaque transition calée sur les temps, réglable, à écouter et à enregistrer en MP3. *Tonalités* : la roue des clés. *Mashups* : deux morceaux joués ensemble. |
 | **Nouveautés** | Les dernières sorties des artistes de ta bibliothèque, avec un extrait de 30 secondes. |
-| **Outils** | Mode soirée, ampoules, ton année, pochettes maison, importer une playlist, jamais écoutés, sauvegarde, doublons (même sous un autre nom), vraie qualité, pub des packs, versions longues, blancs et fins coupées, ce qui te manque, voix et ambiance, noms de fichiers, vidéos en MP3, rekordbox, rangement automatique, synchro entre PC, statistiques, historique. |
+| **Outils** | Mode soirée, ampoules, ton année, pochettes maison, importer une playlist, jamais écoutés, tri éclair, sauvegarde, doublons (même sous un autre nom), vraie qualité, pub des packs, versions longues, blancs et fins coupées, ce qui te manque, voix et ambiance, noms de fichiers, vidéos en MP3, rekordbox, rangement automatique, synchro entre PC, statistiques, historique. |
 | **Réglages** | Peu de choses, tout s'applique tout de suite. |
 
 ### Arrêter et reprendre plus tard
@@ -63,6 +63,24 @@ Tu n'as rien à faire : la liste, tes corrections, tes vérifications et ce qui 
   « Ranger » continue où il en était, sans doublon. En mode déplacer vers un autre disque, l'original ne part qu'après.
 
 Ces travaux sont dans le dossier des réglages, jamais dans ta musique.
+
+### Tri éclair
+
+Pour trier beaucoup de morceaux sans réfléchir longtemps : chacun part directement sur son drop, et tu réponds d'une touche.
+
+| Touche | Ce qu'elle fait |
+|---|---|
+| → | Garder |
+| ← | Mettre de côté |
+| ↑ | Coup de cœur : cinq étoiles |
+| ↓ | Plus tard |
+| A Z E R T… | Changer le style (les dix styles les plus utiles, un par lettre) |
+| Retour arrière, ou Ctrl+Z | Revenir en arrière |
+
+À la souris ou au doigt, glisse la carte à droite ou à gauche. Tu choisis par quoi commencer : ce qui attend dans « Trier », les derniers
+arrivés, les jamais écoutés, les styles pas sûrs, un style, ou toute la bibliothèque. Ce que tu mets de côté ne bouge pas pendant le
+tri : à la fin, un bouton l'archive d'un coup, et ça s'annule. C'est dans Outils, sur l'éclair de « Trier », et au clic droit sur une
+sélection.
 
 ### La platine
 
@@ -300,6 +318,34 @@ Elles sont aussi dans `_Playlists` et dans rekordbox. Raccourci : mets des filtr
 
 Outils › rekordbox crée `rekordbox.xml` (collection, playlists, repères, couleurs, étoiles) avec le mode d'emploi pour l'importer.
 Après avoir changé le rangement, réimporte ce fichier : les chemins ont changé.
+
+Un MP3 commence par un petit silence que chaque logiciel compte à sa façon. MusicSorter en tient compte depuis la 7.7 : avant, ses repères
+pouvaient tomber 25 à 51 millièmes trop tôt dans rekordbox, selon le fichier. Si tu avais déjà importé `rekordbox.xml`, refais l'export
+et réimporte-le.
+
+### Serato, Traktor et VirtualDJ
+
+Outils › **Serato, Traktor, VirtualDJ** envoie ta bibliothèque avec tes repères, et une liste par style, par playlist intelligente et par
+set enregistré. Ferme d'abord Serato ou VirtualDJ : ils remettent leurs listes d'avant en se fermant.
+
+- **Serato** : des caisses « MusicSorter » dans `_Serato_`. Les repères et les boucles vont dans les fichiers MP3, AIFF et FLAC, là où
+  Serato les lit ; le son ne change pas. Les WAV, M4A et OGG arrivent sans repères.
+- **VirtualDJ** : des listes « MusicSorter » dans « My Lists ». Il lit les mêmes repères dans les fichiers (réglage `getCuesFromTags`).
+- **Traktor** : un dossier `_Traktor` dans ta bibliothèque, avec `MusicSorter.nml` (toute la collection) et un fichier par playlist, à
+  importer depuis Traktor.
+
+Un fichier qui a déjà des repères, posés dans Serato ou par Mixed In Key avant d'arriver chez toi, n'est pas touché. Tu peux demander
+à mettre les tiens à la place : les anciens sont gardés, et « Retirer les repères » les remet. Tes autres caisses et tes autres listes ne
+bougent jamais.
+
+### Convertir en MP3
+
+Outils › **FLAC et WAV en MP3** convertit toute ta bibliothèque, un style, une sélection (clic droit) ou un dossier au choix, en 320, 256 ou
+192 kbps, avec les infos, la pochette, les repères et les étoiles.
+
+- **Dans un dossier à part** : une copie pour une clé USB ou une voiture. Relance-la quand tu veux : ce qui est déjà là n'est pas refait.
+- **À la place** : les MP3 remplacent les originaux dans ta bibliothèque, et les originaux partent dans `_Archives`. Rien n'est effacé, et
+  « Historique » remet tout comme avant. La place n'est gagnée que le jour où tu vides `_Archives`.
 
 ### Synchro entre tes PC
 

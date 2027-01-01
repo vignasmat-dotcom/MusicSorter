@@ -1,4 +1,71 @@
 {
+ "7.7.0": {
+  "titre": "Trie à toute vitesse, et emmène ta musique dans n’importe quel logiciel DJ.",
+  "points": [
+   [
+    "bolt",
+    "Tri éclair",
+    "Chaque morceau part sur son drop. → tu gardes, ← tu mets de côté, une lettre change le style : au clavier, à la souris ou au doigt. C’est dans Outils, et sur l’éclair de « Trier »."
+   ],
+   [
+    "swap",
+    "FLAC et WAV en MP3",
+    "Toute ta bibliothèque d’un coup, ou un dossier. Les infos, la pochette, les repères et les étoiles suivent, et tes originaux sont gardés."
+   ],
+   [
+    "decks",
+    "Serato, Traktor, VirtualDJ",
+    "Tes styles, tes playlists et tes sets y arrivent avec tes repères. Ce que tu y as déjà fait ne bouge pas."
+   ],
+   [
+    "save",
+    "Repères plus justes dans rekordbox",
+    "Sur beaucoup de MP3, ils pouvaient tomber 25 à 51 millièmes trop tôt. Refais l’export, puis réimporte-le dans rekordbox."
+   ]
+  ],
+  "en": {
+   "titre": "Sort at full speed, and take your music to any DJ program.",
+   "points": [
+    [
+     "Quick sort",
+     "Each track starts on its drop. → keeps it, ← sets it aside, a letter changes the genre: with the keyboard, the mouse or your finger. It’s in Tools, and on the lightning bolt in “Sort”."
+    ],
+    [
+     "FLAC and WAV to MP3",
+     "Your whole library at once, or a folder. Info, cover, cues and stars follow, and your originals are kept."
+    ],
+    [
+     "Serato, Traktor, VirtualDJ",
+     "Your genres, playlists and sets arrive there with your cues. What you already did there doesn’t move."
+    ],
+    [
+     "More accurate cues in rekordbox",
+     "On many MP3s, they could land 25 to 51 thousandths too early. Export again, then re-import it in rekordbox."
+    ]
+   ]
+  },
+  "nl": {
+   "titre": "Sorteer razendsnel, en neem je muziek mee naar elk dj-programma.",
+   "points": [
+    [
+     "Snel sorteren",
+     "Elk nummer start op zijn drop. → houden, ← opzijleggen, een letter verandert het genre: met het toetsenbord, de muis of je vinger. Het staat in Tools, en op de bliksem in “Sorteren”."
+    ],
+    [
+     "FLAC en WAV naar mp3",
+     "Je hele bibliotheek in één keer, of een map. Info, hoes, punten en sterren gaan mee, en je originelen blijven bewaard."
+    ],
+    [
+     "Serato, Traktor, VirtualDJ",
+     "Je genres, playlists en sets komen er aan met je punten. Wat je daar al deed, blijft staan."
+    ],
+    [
+     "Juistere punten in rekordbox",
+     "Bij veel mp3’s konden ze 25 tot 51 duizendsten te vroeg vallen. Exporteer opnieuw, en importeer het weer in rekordbox."
+    ]
+   ]
+  }
+ },
  "7.6.0": {
   "titre": "Enregistre ton mix, et retrouve tout ce que tu as joué.",
   "points": [

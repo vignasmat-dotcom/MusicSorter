@@ -19,8 +19,8 @@ from contextlib import nullcontext
 from dataclasses import asdict, fields
 from pathlib import Path
 
-from core import ambiance, analysis, bords, calme, covers, djtools, files, history, identity, keys, kick, learn, longues, marks, media, memo, mixer, news, oreille, pubs
-from core import fond, quality, regles, rekordbox, reorg, samesound, smart, structure, sync, tags, tonalite, versions, voix, waves
+from core import ambiance, analysis, bords, calme, covers, djtools, files, history, identity, keys, kick, learn, listes, longues, marks, media, memo, mixer, news, oreille, pubs
+from core import fond, mp3, quality, regles, rekordbox, reorg, samesound, smart, structure, sync, tags, tonalite, versions, voix, waves
 from core import majour, mashup as mashups, travail
 from core.cleaner import apply_renames, needs_cleaning, plan_renames
 from core.config import (APP_DIR, APP_NAME, CUE_KINDS, DOUBTS_DIR, META_DIR, MIX_DIR, NAME_FORMATS, SORT_LEVELS, TEMPLATE_FIELDS, TEMPLATES,
@@ -37,6 +37,7 @@ from core.pipeline import Pipeline, _inside, artist_keys, export_rekordbox, fres
 from core.textutil import accord, safe_component
 
 from .collection import Collection
+from .emporter import Emporter
 from .miseajour import MiseAJour
 from .pistes import Pistes
 from .resultats import Resultats
@@ -66,7 +67,7 @@ class Job:
         self._last = 0.0
 
 
-class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection, Scene):
+class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection, Scene, Emporter):
     def __init__(self, emit=lambda ev: None):
         self._emit = emit
         # mémoire de l'interface (volume, vues, tri, mix en cours) : la page change d'adresse à chaque
@@ -166,7 +167,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection,
     # ==================================================================================
     # Tâches
     # ==================================================================================
-    MAIN = ("analyse", "ranger", "reorganiser", "annuler", "convertir", "renommer")
+    MAIN = ("analyse", "ranger", "reorganiser", "annuler", "convertir", "renommer", "autres")
     HEAVY = {"analyse", "ranger", "reorganiser", "convertir", "oreille", "voix", "bords", "qualite", "reperes", "exporter"}      # le PC garde la priorité
 
     def busy(self) -> Job | None:
@@ -391,9 +392,11 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection,
                         "color": "#%02x%02x%02x" % tuple(structure.color_of(c)), "manual": bool(c.get("manual"))})
             if c.get("slot") is not None:
                 out[-1]["slot"] = int(c["slot"])                              # le pad où tu l'as posé
-        for m in (t.rb or {}).get("marks") or []:
+        theirs = (t.rb or {}).get("marks") or []
+        late = mp3.to_rekordbox(t.path) if theirs else 0.0                    # (rekordbox compte un peu plus de silence au début)
+        for m in theirs:
             try:
-                out.append({"kind": "rb", "name": m.get("Name") or "Cue", "pos": float(m.get("Start") or 0), "color": "#8b8bff", "manual": True})
+                out.append({"kind": "rb", "name": m.get("Name") or "Cue", "pos": round(max(0.0, float(m.get("Start") or 0) - late), 3), "color": "#8b8bff", "manual": True})
             except (TypeError, ValueError):
                 pass
         g = structure.grid_of(t.cues)
@@ -1815,6 +1818,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection,
                     t.uid = self.lib_uid[k]
                 if out:
                     self._moods(out)
+                    listes.heal(root, out)                                 # (les sets enregistrés suivent un fichier qui a bougé)
             except Exception as e:
                 log_error("Lecture de la bibliothèque", e)
         with self.lock:
@@ -2422,7 +2426,8 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection,
         "renommer": "Les fichiers reprennent leur ancien nom.",
         "reorganiser": "Les morceaux reprennent leur ancien dossier.",
         "corriger": "Les morceaux reprennent leurs anciennes infos, leur ancienne pochette et leur ancien dossier.",
-        "convertir": "Les MP3 créés sont supprimés (les vidéos restent).",
+        "convertir": "Les MP3 créés sont supprimés (les originaux restent).",
+        "mp3": "Les MP3 sont retirés, et tes originaux reviennent à leur place.",
         "set": "Le fichier créé est supprimé.",
     }
 
@@ -2498,6 +2503,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection,
         if gone:
             self._forget([t for t in self.tracks if t.uid in set(gone)])
         self.load_library()
+        self._align()
         self.replan(force=True)
 
     # ==================================================================================

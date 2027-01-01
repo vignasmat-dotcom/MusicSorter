@@ -20,6 +20,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote
 
 from . import keys
+from . import mp3
 from .config import APP_NAME, ASIDE, DOUBTS_DIR, PLAYLISTS_DIR, VERSION
 from .model import Track
 from .textutil import strip_accents
@@ -400,6 +401,7 @@ def export_xml(rows: list[dict], root: Path, out: Path, notation: str = "classic
             cues = json.loads(r.get("cues") or "[]") or []
         except (ValueError, TypeError):
             cues = []
+        late = mp3.to_rekordbox(p)                  # (sur un MP3, rekordbox compte 25 à 51 ms de plus que nous)
         tempo = extra.get("tempo") or []
         for t in tempo:
             ET.SubElement(el, "TEMPO", {k: str(v) for k, v in t.items()})
@@ -407,7 +409,7 @@ def export_xml(rows: list[dict], root: Path, out: Path, notation: str = "classic
             from .structure import grid_of
             g = grid_of(cues)
             if g and g.get("bpm"):
-                ET.SubElement(el, "TEMPO", {"Inizio": f"{float(g['pos']):.3f}",
+                ET.SubElement(el, "TEMPO", {"Inizio": f"{float(g['pos']) + late:.3f}",
                                             "Bpm": f"{float(g['bpm']):.2f}", "Metro": "4/4",
                                             "Battito": str(int(g.get("beat") or 1))})
         marks = extra.get("marks") or []
@@ -415,7 +417,7 @@ def export_xml(rows: list[dict], root: Path, out: Path, notation: str = "classic
             try:
                 from .structure import rekordbox_marks
                 marks = rekordbox_marks(cues, opts.get("kinds"), opts.get("hot", True),
-                                        opts.get("loop_beats", 0), opts.get("auto", True))
+                                        opts.get("loop_beats", 0), opts.get("auto", True), late)
             except (ValueError, TypeError, KeyError):
                 marks = []
         for m in marks:

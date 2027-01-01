@@ -30,13 +30,14 @@ KINDS = {
     "convertir": "Conversion en MP3",
     "set": "Set enregistré",
     "archiver": "Mis en archives",
+    "mp3": "Remplacés par des MP3",
     "analyse": "Analyse",
     "sauvegarder": "Sauvegarde",
     "export": "Export rekordbox",
 }
 ICONS = {"ranger": "⇲", "doublons": "⧉", "renommer": "✎", "reorganiser": "⇄", "convertir": "▣", "set": "✦",
          "analyse": "◎", "export": "⇪"}
-UNDOABLE = {"ranger", "doublons", "archiver", "renommer", "reorganiser", "corriger", "convertir", "set"}
+UNDOABLE = {"ranger", "doublons", "archiver", "mp3", "renommer", "reorganiser", "corriger", "convertir", "set"}
 MAX_ENTRIES = 400                  # au-delà, les plus anciennes notes sans fichier sont effacées
 
 _lock = threading.Lock()
@@ -202,6 +203,8 @@ def entries() -> list[dict]:
                 e["count"] = sum(1 for line in ops.read_text(encoding="utf-8").splitlines() if line.strip())
             except OSError:
                 e["count"] = 0
+        if e["kind"] == "mp3":                         # (deux opérations par fichier : l'original part, le MP3 arrive)
+            e["count"] = (e["count"] + 1) // 2
         e["undoable"] = (e["kind"] in UNDOABLE and not e.get("undone") and e.get("count", 0) > 0
                          and e["found"])
         e["title"] = e.get("label") or KINDS.get(e["kind"], e["kind"])
@@ -287,10 +290,15 @@ def undo(entry: dict, log=print) -> dict:
             if op["op"] in ("move", "copy") and op.get("src"):
                 changes["moved"][op["dst"]] = op["src"]
             elif op["op"] == "create":
-                changes["deleted"].append(op["dst"])
+                if op.get("src"):                            # (un MP3 qui avait pris la place d'un original)
+                    changes["moved"][op["dst"]] = op["src"]
+                else:
+                    changes["deleted"].append(op["dst"])
         changes["count"] = undo_journal(Path(entry["root"]), Path(entry["journal"]), log=log)
         # (ce qui est resté en place, comme un seul exemplaire, n'a pas bougé)
         changes["moved"] = {d: s for d, s in changes["moved"].items() if not os.path.exists(d)}
+        if entry["kind"] == "mp3":
+            changes["count"] = (changes["count"] + 1) // 2
     else:
         n = 0
         dirs: set[Path] = set()
@@ -344,6 +352,8 @@ def describe(entry: dict) -> str:
         return f"{n} nom{'s' if n > 1 else ''} de fichier nettoyé{'s' if n > 1 else ''}"
     if k == "corriger":
         return f"Infos corrigées sur {n} fichier{'s' if n > 1 else ''}"
+    if k == "mp3":
+        return f"{n} fichier{'s' if n > 1 else ''} remplacé{'s' if n > 1 else ''} par un MP3"
     if k == "convertir":
         return f"{n} fichier{'s' if n > 1 else ''} converti{'s' if n > 1 else ''} en MP3"
     return KINDS.get(k, k)

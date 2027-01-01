@@ -694,7 +694,8 @@ def _settle(cues: list[dict], t0: float, per: float, t1: float, p: float) -> lis
 # rekordbox : POSITION_MARK (hot cues A-H, memory cues, boucles)
 # ======================================================================================
 def rekordbox_marks(cues: list[dict], kinds=None, hot: bool = True, loop_beats: int = 0,
-                    auto: bool = True) -> list[dict]:
+                    auto: bool = True, late: float = 0.0) -> list[dict]:
+    """`late` : ce que rekordbox compte en plus au début de ce fichier (voir mp3.py)."""
     marks = []
     shown = visible(cues, kinds, auto)
     # 8 hot cues (A-H) au plus : d'abord l'intro, les drops, l'outro puis les breaks. Ceux posés sur un pad des
@@ -708,7 +709,7 @@ def rekordbox_marks(cues: list[dict], kinds=None, hot: bool = True, loop_beats: 
     best = sorted((i for i in range(len(shown)) if i not in slot), key=lambda i: (prio.get(kind_of(shown[i]), 5), shown[i]["pos"]))[:len(left)]
     slot.update(zip(sorted(best), left))
     for i, c in enumerate(shown):
-        start = f"{float(c['pos']):.3f}"
+        start = f"{float(c['pos']) + late:.3f}"
         r, g, b = color_of(c)
         marks.append({"Name": c["name"], "Type": "0", "Start": start, "Num": "-1"})
         if hot and i in slot:
@@ -716,6 +717,6 @@ def rekordbox_marks(cues: list[dict], kinds=None, hot: bool = True, loop_beats: 
                           "Red": str(r), "Green": str(g), "Blue": str(b)})
     if loop_beats and auto:
         for lp in loops(cues, loop_beats, kinds):
-            marks.append({"Name": lp["name"], "Type": "4", "Start": f"{lp['pos']:.3f}",
-                          "End": f"{lp['end']:.3f}", "Num": "-1"})
+            marks.append({"Name": lp["name"], "Type": "4", "Start": f"{lp['pos'] + late:.3f}",
+                          "End": f"{lp['end'] + late:.3f}", "Num": "-1"})
     return marks

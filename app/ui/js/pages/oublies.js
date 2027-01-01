@@ -1,5 +1,5 @@
 /* « Jamais écoutés » : ce qui dort dans ta bibliothèque. Tu écoutes les drops à la suite, tu gardes ou tu archives. */
-import { h, fill, icon, api, act, num, plural, segmented, confirm, toast } from "../lib.js";
+import { h, fill, icon, api, act, bus, num, plural, segmented, confirm, toast } from "../lib.js";
 import { memo, library, track } from "../store.js";
 import { TrackList } from "../list.js";
 import { P, play, release } from "../player.js";
@@ -19,7 +19,7 @@ export function oublies(head, body, soft) {
   const away = act(async (u) => { if (u.length > 3 && !(await confirm(`Archiver ${plural(u.length, "morceau", "morceaux")} ?`, ["Ils partent dans le dossier « _Archives » de ta bibliothèque. Rien n’est effacé.", "Tu peux annuler dans Outils › Historique."], "Archiver"))) return; if (u.includes(P.uid)) release(); const on = tour; if (on) { on.L = on.L.filter((x) => !u.includes(x)); } const r = await api("archive", { uids: u }); toast(`${plural(r.n, "morceau archivé", "morceaux archivés")}`, "ok", { action: act(async () => { const { items } = await api("history"), l = items.find((x) => x.undoable && x.kind === "archiver"); if (l) await api("undo", { id: l.id }); }), label: "Annuler" }); if (on && tour === on) next(); });
   paint = () => {
     const L = ts(), n = L.length, all = library().length, k = sel.length; head("Jamais écoutés", all ? `${plural(n, "morceau dort", "morceaux dorment")} dans ta bibliothèque${n ? `, soit ${Math.round((100 * n) / all)} %` : ""}. Je compte tes écoutes ici depuis la version 7.2, plus celles de rekordbox si tu as lié ta collection.` : "Range d’abord de la musique.");
-    fill(bar, segmented([{ v: 0, label: "Jamais" }, { v: 6, label: "Pas depuis 6 mois" }, { v: 12, label: "Pas depuis 1 an" }], span, (v) => { span = +v; memo.set("oublies", span); sel = []; stop(); paint(); }), h("span.grow"), act_);
+    fill(bar, segmented([{ v: 0, label: "Jamais" }, { v: 6, label: "Pas depuis 6 mois" }, { v: 12, label: "Pas depuis 1 an" }], span, (v) => { span = +v; memo.set("oublies", span); sel = []; stop(); paint(); }), h("span.grow"), n > 1 && h("button.btn.small", { "data-tip": "Un drop, une touche : garder, mettre de côté ou changer de style", onclick: () => bus.emit("goto", { page: "outils", arg: { view: "eclair", uids: pick() } }) }, icon("bolt"), "Tri éclair"), act_);
     fill(act_, n > 0 && (tour ? h("button.btn.small", { onclick: stop }, icon("pause"), `Arrêter (${num(tour.i + 1)} sur ${num(tour.L.length)})`) : h("button.btn.small.primary", { "data-tip": "Douze secondes du drop de chacun", onclick: () => { tour = { L: pick(), i: 0, id: 0 }; next(); } }, icon("play"), k > 1 ? `Écouter ces ${num(k)} drops` : "Écouter les drops à la suite")), (k > 0 || tour) && h("button.btn.small", { onclick: () => seen(tour ? [tour.uid] : sel) }, icon("check"), k > 1 && !tour ? "Je les garde" : "Je le garde"), (k > 0 || tour) && h("button.btn.small", { onclick: () => away(tour ? [tour.uid] : sel) }, icon("archive"), "Archiver"));
     list.setItems(L.map((t) => t.uid));
   };

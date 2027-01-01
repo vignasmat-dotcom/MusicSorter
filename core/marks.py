@@ -117,6 +117,24 @@ class Marks:
         self.save_soon()
         return True
 
+    def flash(self) -> dict[str, str]:
+        """Tes décisions au tri éclair : clé -> « g » (gardé) ou « x » (mis de côté, à archiver)."""
+        return {k: e["e"] for k, e in self.data.items() if e.get("e")}
+
+    def set_flash(self, artist: str, title: str, v: str) -> bool:
+        k = key_of(artist, title)
+        if not k:
+            return False
+        with _lock:
+            e = dict(self.data.get(k) or {})
+            if str(e.get("e") or "") == v:
+                return False
+            e["e"], e["t"] = v, round(time.time(), 1)
+            e.setdefault("n", f"{artist} - {title}".strip(" -"))
+            self.data[k] = e
+        self.save_soon()
+        return True
+
     def merge(self, other: dict) -> int:
         """Fusionne les marques d'un autre PC : la modification la plus récente gagne."""
         n = 0
