@@ -135,6 +135,8 @@ class Collection:
                 items, name = listes.read_file(path)
             elif re.match(r"^(?:https?://|www\.)\S+$", text):
                 d, http = self._enricher().deezer, self.http()
+                d.http.wake()
+                http.wake()
                 got = listes.deezer_id(text, http)
                 if got is None:
                     raise listes.CannotRead(listes.why_not(text))

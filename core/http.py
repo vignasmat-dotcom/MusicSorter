@@ -124,6 +124,11 @@ class HttpClient:
     def offline(self) -> bool:
         return time.monotonic() < self._offline_until
 
+    def wake(self) -> None:
+        """Tu viens de cliquer : on essaie pour de vrai, même si internet manquait il y a dix secondes."""
+        with self._glock:
+            self._offline_until, self._fails = 0.0, 0
+
     def _sleep(self, sec: float) -> None:
         if sec <= 0:
             return

@@ -1,5 +1,5 @@
 /* Panneau de droite : tout sur le morceau choisi. Infos, autres résultats, et avec quoi le mixer. */
-import { $, h, fill, icon, api, act, bus, time, bpm, plural, toast, segmented, animated, day, transition, calmly, choose, when, tr, lang } from "./lib.js";
+import { $, h, fill, icon, api, act, bus, time, bpm, plural, toast, segmented, animated, day, transition, calmly, choose, when, tr, lang, fold } from "./lib.js";
 import { forgetWave } from "./wave.js";
 import { S, memo, track, styleColor, fam, prefer } from "./store.js";
 import { cover, remote, shopMenu, stars, keyPill, energy, quality, chip, rate, labelPicker, pickStyle, setStyle, confirmStyle, usable, editDialog, trackMenu } from "./parts.js";
@@ -72,7 +72,7 @@ async function infos(t, g) {
   if (g !== gen || !d) return;
   const row = (k, v) => v && h("div.kv", h("span", k), h("b", v)), rules = [...new Set(Object.values(d.ruled || {}))].map(ruleById).filter(Boolean);
   const ads = d.ads && [d.ads.album && `album « ${d.ads.album} »`, "cover" in d.ads && "logo à la place de la pochette", d.ads.comment && "commentaire"].filter(Boolean).join(", ");
-  fill(body, h("div.kvs", row("Album", d.album), row("Année", d.year), row("Label", d.label), row("Durée", time(d.dur)), row("Écouté", d.pl ? `${d.pl} fois${d.lp ? `, ${when(d.lp)}` : ""}` : ""), row("Tonalité", d.key && `${(lang === "fr" ? d.keyFr : keyName(d.cam || t.cam, true)) || d.key}${t.kq ? " (pas sûr)" : ""}`), d.kick > 0 && h("div.kv", h("span", "Kick"), kickBar(d)), row("Remixeur", d.remixer), h("div.kv", h("span", "Qualité"), quality(d, true)), row("Fichier annoncé", d.br ? `${d.br} kbps · ${d.ext.toUpperCase()}` : d.ext.toUpperCase()), d.problems?.length > 0 && row("Remarque", d.problems.join(", ")), row("Commentaire", d.comment)),
+  fill(body, h("div.kvs", row("Album", d.album), row("Année", d.year), labelRow(d.label), row("Durée", time(d.dur)), row("Écouté", d.pl ? `${d.pl} fois${d.lp ? `, ${when(d.lp)}` : ""}` : ""), row("Tonalité", d.key && `${(lang === "fr" ? d.keyFr : keyName(d.cam || t.cam, true)) || d.key}${t.kq ? " (pas sûr)" : ""}`), d.kick > 0 && h("div.kv", h("span", "Kick"), kickBar(d)), row("Remixeur", d.remixer), h("div.kv", h("span", "Qualité"), quality(d, true)), row("Fichier annoncé", d.br ? `${d.br} kbps · ${d.ext.toUpperCase()}` : d.ext.toUpperCase()), d.problems?.length > 0 && row("Remarque", d.problems.join(", ")), row("Commentaire", d.comment)),
     d.dest && h("div.kv.col", h("span", d.lib ? "Rangé dans" : "Ira dans"), h("div.path-ex", d.dest.split("/").map((p, i, a) => [i > 0 && h("i", "›"), i === a.length - 1 ? h("b", p) : h("span", p)]))),
     pistes.panel(t, d, (k) => listenStem(t.uid, k)), others(t), rules.length > 0 && h("div.kv.col", h("span", rules.length > 1 ? "Tes règles" : "Ta règle"), rules.map((r) => h("button.link.left.rl-mini", { "data-tip": "Modifier cette règle", onclick: () => editRule(r) }, sentence(r)))),
     h("div.kv.col", h("span", "Fichier"), h("button.link.left", { "data-tip": d.path, onclick: act(() => api("open", { uid: t.uid })) }, icon("folder"), d.file)),
@@ -181,13 +181,21 @@ bus.on("split", () => {
 });
 bus.on("job", (j) => { if (j.id === "approfondir" && j.state !== "run") box?.querySelector(".redoing")?.classList.remove("redoing"); });
 
+/* Son label, et de quoi le suivre : ses sorties arrivent dans « Nouveautés ». */
+const plain = (s) => fold(s).replace(/['’]/g, "").replace(/\b(records?|recordings?|recs?|music|label)\b/g, "").replace(/\s+/g, " ").trim();
+function labelRow(l) {
+  if (!l) return null; const on = () => S.settings.follow_labels.some((x) => plain(x) === plain(l)), b = h("button.link.small", { onclick: act(async () => { const go = !on(); await api("follow.label", { name: l, on: go }); said(); toast(go ? `Tu suis ${l}. Ses sorties arrivent dans « Nouveautés ».` : `${l} : tu ne le suis plus.`, go ? "ok" : "info", go ? { action: () => bus.emit("goto", { page: "nouveautes", arg: { view: "labels" } }), label: "Voir" } : {}); }) });
+  const said = () => { b.textContent = tr(on() ? "ne plus suivre" : "suivre"); b.dataset.tip = tr(on() ? "" : "Voir ses prochaines sorties dans « Nouveautés »"); }; said(); return h("div.kv", h("span", "Label"), h("b.kv-l", l, b));
+}
+
 /* ------------------------------------------------------------------ Se mixe avec */
+const alike = (t) => t.title && !(t.dur > 1200) && h("button.btn.vo-go", { onclick: () => bus.emit("voisins-ask", { uid: t.uid }) }, icon("spark"), "Dans le même genre");
 async function mixe(t, g) {
   fill(body, h("div.skeleton", h("i"), h("i"), h("i")));
   let r; try { r = await api("compatible", { uid: t.uid }, { quiet: true, only: "panneau" }); } catch (e) { if (g === gen) fill(body, h("p.note", icon("info"), e.message)); return; }
   if (g !== gen) return;
-  if (!r.items.length) return fill(body, h("p.empty-small", "Aucun morceau compatible pour l’instant : analyse ou range plus de musique."));
-  fill(body, h("p.hint", `${plural(r.items.length, "morceau", "morceaux")} dans la bonne tonalité et au bon tempo.`), h("div.compat", r.items.map((m) => { const o = track(m.uid); return o && h("div.cmp", h("button.c-cover", { "aria-label": "Écouter", onclick: () => play(o.uid) }, cover(o, 2.500), icon("play")), h("div.names", h("b", o.title), h("small", o.artist)), h("div.cmp-m", keyPill(o.cam, m.key), h("small.mono", { "data-tip": m.tempo }, bpm(o.bpm))), h("button.btn.small.try", { "data-tip": "Écouter la transition", onclick: () => bus.emit("mixwith", { uids: [t.uid, o.uid] }) }, icon("shuffle"))); })));
+  if (!r.items.length) return fill(body, h("p.empty-small", "Aucun morceau compatible pour l’instant : analyse ou range plus de musique."), alike(t));
+  fill(body, h("p.hint", `${plural(r.items.length, "morceau", "morceaux")} dans la bonne tonalité et au bon tempo.`), h("div.compat", r.items.map((m) => { const o = track(m.uid); return o && h("div.cmp", h("button.c-cover", { "aria-label": "Écouter", onclick: () => play(o.uid) }, cover(o, 2.500), icon("play")), h("div.names", h("b", o.title), h("small", o.artist)), h("div.cmp-m", keyPill(o.cam, m.key), h("small.mono", { "data-tip": m.tempo }, bpm(o.bpm))), h("button.btn.small.try", { "data-tip": "Écouter la transition", onclick: () => bus.emit("mixwith", { uids: [t.uid, o.uid] }) }, icon("shuffle"))); })), alike(t));
 }
 
 /* ------------------------------------------------------------------ plusieurs morceaux */

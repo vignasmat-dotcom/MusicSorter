@@ -411,11 +411,13 @@ def _detrend(env: np.ndarray, fps: float) -> np.ndarray:
 
 
 def _peak_interp(ac: np.ndarray, i: int) -> float:
+    """La place exacte d'un sommet, entre deux trames. Sans vrai sommet (nappe, voix seule), la parabole partirait n'importe où :
+    on reste à une trame près."""
     if 0 < i < len(ac) - 1:
         a, b, c = ac[i - 1], ac[i], ac[i + 1]
         denom = a - 2 * b + c
-        if denom != 0:
-            return i + 0.5 * (a - c) / denom
+        if denom < 0:
+            return i + float(min(1.0, max(-1.0, 0.5 * (a - c) / denom)))
     return float(i)
 
 
@@ -475,7 +477,9 @@ def tempo(y: np.ndarray, sr: int, feats: Features | None = None) -> float:
             if abs(refined - period) / period < 0.03:
                 period = refined
                 break
-    bpm = 60 * fps / period
+    bpm = 60 * fps / period if period > 0 else 0.0
+    if not 1 < bpm < 1e6:
+        return 0.0
     while bpm < 70:
         bpm *= 2
     while bpm > 190:

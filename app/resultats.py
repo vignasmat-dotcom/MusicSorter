@@ -112,6 +112,8 @@ class Resultats:
         l'événement « results ». `again` : redemander aux sites."""
         t = self.get(uid)
         enr, q = self.seeker, " ".join(str(q or "").split())[:120]
+        if again or q:
+            enr.deezer.http.wake()
         name = " ".join(f"{real_artist(t.artist)} {t.title or t.path.stem}".split())
         with self._found_lock:
             f = self._found.get((uid, q))

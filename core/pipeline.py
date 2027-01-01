@@ -718,21 +718,7 @@ class Pipeline:
 
     # ------------------------------------------------------------------ l'oreille
     def give_ear(self, t: Track) -> bool:
-        """Portrait du son d'un morceau qui n'en a pas encore (analysé par une ancienne version)."""
-        if t.ear or self.stop.is_set() or (t.duration or 0) > analysis.LONG_TRACK:
-            return False
-        k = memo.audio_key(t.path)
-        t.ear = memo.get(k).get("ear") or ""
-        if not t.ear:
-            try:
-                t.ear = oreille.portrait(*analysis.decode(t.path), cues=t.cues) or "-"
-            except Exception as e:
-                if not os.path.exists(t.path):
-                    return False
-                log_error(f"Oreille {t.path}", e)
-                t.ear = "-"
-            memo.put(k, ear=t.ear)
-        return True
+        return not self.stop.is_set() and learn_ear(t)
 
     def give_voice(self, t: Track, voice: bool = True) -> bool:
         """Seconde écoute, en arrière-plan : le premier temps des mesures s'il n'était pas net, puis où ça chante (`voice`),
@@ -1545,6 +1531,24 @@ def resolve_style(t: Track, s: Settings, mapper: GenreMapper) -> None:
         regles.apply(t, rules)
 
 
+def learn_ear(t: Track) -> bool:
+    """Portrait du son d'un morceau qui n'en a pas encore (analysé par une ancienne version)."""
+    if t.ear or (t.duration or 0) > analysis.LONG_TRACK:
+        return False
+    k = memo.audio_key(t.path)
+    t.ear = memo.get(k).get("ear") or ""
+    if not t.ear:
+        try:
+            t.ear = oreille.portrait(*analysis.decode(t.path), cues=t.cues) or "-"
+        except Exception as e:
+            if not os.path.exists(t.path):
+                return False
+            log_error(f"Oreille {t.path}", e)
+            t.ear = "-"
+        memo.put(k, ear=t.ear)
+    return True
+
+
 SURE_EAR = 0.6                    # à partir de là, l'oreille n'a plus besoin d'être vérifiée
 
 
@@ -1555,7 +1559,7 @@ def shaky(t: Track, s: Settings, mapper: GenreMapper) -> str:
         return f"tempo inhabituel pour du {t.genre} ({round(b)} BPM)"
     score, (rival, against) = getattr(t, "_style_score", 9.0), getattr(t, "_rival", None) or ("", 0.0)
     heard = getattr(t, "_heard", None) or []
-    if rival and against >= 0.75 * score and score < 4 and not (heard and heard[0][1] >= 0.4 and mapper.akin(heard[0][0], t.genre)):
+    if rival and rival != t.genre and against >= 0.75 * score and score < 4 and not (heard and heard[0][1] >= 0.4 and mapper.akin(heard[0][0], t.genre)):
         return f"{t.genre} ou {rival} ?"
     if score < G.WEAK and not any(p >= 0.2 and mapper.akin(g, t.genre) for g, p in heard[:2]):
         return "une seule source, pas très sûre"

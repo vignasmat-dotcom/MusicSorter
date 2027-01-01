@@ -30,6 +30,7 @@ class Sorties:
 
     def api_concerts_towns(self, q: str) -> dict:
         from .studio import UserError
+        self.http().wake()
         try:
             return {"items": concerts.towns(self.http(), q, self.s.lang if self.s.lang in ("fr", "en", "nl") else "fr")}
         except ConnectionError as e:
@@ -42,6 +43,7 @@ class Sorties:
             raise UserError("Choisis d'abord ta ville.")
         if not key:
             raise UserError("Il manque ta clé Ticketmaster (gratuite).")
+        self.http().wake()
 
         def job(job):
             known = {x["id"] for x in self.agenda().cached(town, radius)["items"]}

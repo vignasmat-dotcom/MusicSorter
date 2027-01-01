@@ -1,4 +1,71 @@
 {
+ "7.9.0": {
+  "titre": "Trouve tes prochains morceaux.",
+  "points": [
+   [
+    "layers",
+    "Dans le même genre",
+    "Clic droit sur un morceau : je trouve ceux qui lui ressemblent, chez toi et en ligne. J’écoute chaque extrait, et je dis lesquels se mixent bien avec lui."
+   ],
+   [
+    "chart",
+    "Classements par style",
+    "Dans Nouveautés : ce qui tourne en hardstyle, en tech house, en trance… Cent titres par style, et ceux qui te manquent."
+   ],
+   [
+    "disc",
+    "Suis un label",
+    "Ses sorties arrivent dans Nouveautés, même d’artistes que tu ne connais pas encore."
+   ],
+   [
+    "check",
+    "Plus solide",
+    "Un morceau sans rythme ne peut plus bloquer l’analyse. Et quand internet revient, un clic réessaie tout de suite."
+   ]
+  ],
+  "en": {
+   "titre": "Find your next tracks.",
+   "points": [
+    [
+     "In the same vein",
+     "Right-click a track: I find the ones that sound like it, in your music and online. I listen to every preview, and tell you which ones mix well with it."
+    ],
+    [
+     "Charts by genre",
+     "In New releases: what’s playing in hardstyle, tech house, trance… A hundred tracks per genre, and the ones you’re missing."
+    ],
+    [
+     "Follow a label",
+     "Its releases show up in New releases, even by artists you don’t know yet."
+    ],
+    [
+     "More solid",
+     "A track without a beat can no longer freeze the analysis. And when the internet comes back, one click tries again right away."
+    ]
+   ]
+  },
+  "nl": {
+   "titre": "Vind je volgende nummers.",
+   "points": [
+    [
+     "In hetzelfde genre",
+     "Rechtsklik op een nummer: ik vind de nummers die erop lijken, in je muziek en online. Ik luister naar elk fragment en zeg welke er goed mee mixen."
+    ],
+    [
+     "Hitlijsten per genre",
+     "In Nieuw: wat er speelt in hardstyle, tech house, trance… Honderd nummers per genre, en wat je nog mist."
+    ],
+    [
+     "Volg een label",
+     "De releases verschijnen in Nieuw, ook van artiesten die je nog niet kent."
+    ],
+    [
+     "Steviger",
+     "Een nummer zonder ritme kan de analyse niet meer blokkeren. En als het internet terug is, probeert één klik het meteen opnieuw."
+    ]
+   ]
+  }
+ },
  "7.8.0": {
   "titre": "Un morceau t’échappe ? Fais-le écouter.",
   "points": [

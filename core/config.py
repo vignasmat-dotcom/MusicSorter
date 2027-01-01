@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 APP_NAME = "MusicSorter"
-VERSION = "7.8.0"
+VERSION = "7.9.0"
 SETTINGS_VERSION = 9
 ACCENT = "#1f93ff"                      # bleu des voyants, couleur de départ
 CUE_KINDS = ("intro", "break", "build", "drop", "outro")   # voir core/structure.py
@@ -273,6 +273,7 @@ class Settings:
     news_auto: bool = False             # chercher les nouveautés au démarrage
     maj_auto: bool = True               # préparer les mises à jour toutes seules (elles s'installent au redémarrage)
     news_days: int = 60                 # sorties des N derniers jours
+    follow_labels: list = field(default_factory=list)     # labels suivis
     sync_dir: str = ""                  # dossier partagé entre tes PC (OneDrive, Google Drive, clé USB…)
     pc_name: str = ""                   # nom de ce PC dans la synchro
 

@@ -1,61 +1,74 @@
 {
  "app": "MusicSorter",
- "version": "7.8.0",
+ "version": "7.9.0",
  "date": "2027-01-01",
  "moteur": 1,
- "fichier": "MusicSorter-7.8.0.msmaj",
- "taille": 12963810,
- "sha256": "c4db0ed09acf7b95dc34755dc4c551015b6d1a4ade953f23c0a45b973b76c5b7",
+ "fichier": "MusicSorter-7.9.0.msmaj",
+ "taille": 13042722,
+ "sha256": "ed021324467ebfc06ef64961b38336d848f4ac320ed4bf642548da46c9e78ead",
  "nouveautes": {
-  "titre": "Un morceau t’échappe ? Fais-le écouter.",
+  "titre": "Trouve tes prochains morceaux.",
   "points": [
    [
-    "mic",
-    "C’est quoi ce morceau ?",
-    "Le micro à côté de la recherche, dans la bibliothèque. Quatre secondes suffisent souvent : je le cherche dans ta musique, sur ton PC, puis en ligne si tu as une clé AudD. Ça marche aussi avec le son du PC."
+    "layers",
+    "Dans le même genre",
+    "Clic droit sur un morceau : je trouve ceux qui lui ressemblent, chez toi et en ligne. J’écoute chaque extrait, et je dis lesquels se mixent bien avec lui."
    ],
    [
-    "list",
-    "Tracklist d’un mix",
-    "Dans Outils : lâche un mix, un set ou une vidéo filmée au téléphone. Je retrouve les morceaux que tu as, et leur minute. Le reste, tu l’écris ou je le cherche en ligne."
+    "chart",
+    "Classements par style",
+    "Dans Nouveautés : ce qui tourne en hardstyle, en tech house, en trance… Cent titres par style, et ceux qui te manquent."
    ],
    [
-    "send",
-    "Prête à partager",
-    "Copie la tracklist pour YouTube ou SoundCloud, enregistre-la en texte ou en feuille CUE, ou fais-en une playlist."
+    "disc",
+    "Suis un label",
+    "Ses sorties arrivent dans Nouveautés, même d’artistes que tu ne connais pas encore."
+   ],
+   [
+    "check",
+    "Plus solide",
+    "Un morceau sans rythme ne peut plus bloquer l’analyse. Et quand internet revient, un clic réessaie tout de suite."
    ]
   ],
   "en": {
-   "titre": "Can’t place a track? Let me hear it.",
+   "titre": "Find your next tracks.",
    "points": [
     [
-     "What’s this track?",
-     "The mic next to the search box, in the library. Four seconds are often enough: I look for it in your music, on your PC, then online if you have an AudD key. It works with the PC’s sound too."
+     "In the same vein",
+     "Right-click a track: I find the ones that sound like it, in your music and online. I listen to every preview, and tell you which ones mix well with it."
     ],
     [
-     "Tracklist of a mix",
-     "In Tools: drop a mix, a set or a video filmed on a phone. I find the tracks you have, and when they start. The rest, you write down or I look for online."
+     "Charts by genre",
+     "In New releases: what’s playing in hardstyle, tech house, trance… A hundred tracks per genre, and the ones you’re missing."
     ],
     [
-     "Ready to share",
-     "Copy the tracklist for YouTube or SoundCloud, save it as text or as a CUE sheet, or make a playlist of it."
+     "Follow a label",
+     "Its releases show up in New releases, even by artists you don’t know yet."
+    ],
+    [
+     "More solid",
+     "A track without a beat can no longer freeze the analysis. And when the internet comes back, one click tries again right away."
     ]
    ]
   },
   "nl": {
-   "titre": "Ken je een nummer niet? Laat het me horen.",
+   "titre": "Vind je volgende nummers.",
    "points": [
     [
-     "Welk nummer is dit?",
-     "De microfoon naast het zoekveld, in de bibliotheek. Vier seconden zijn vaak genoeg: ik zoek het in je muziek, op je pc, en daarna online als je een AudD-sleutel hebt. Het werkt ook met het geluid van de pc."
+     "In hetzelfde genre",
+     "Rechtsklik op een nummer: ik vind de nummers die erop lijken, in je muziek en online. Ik luister naar elk fragment en zeg welke er goed mee mixen."
     ],
     [
-     "Tracklist van een mix",
-     "In Tools: zet er een mix, een set of een video van je telefoon neer. Ik vind de nummers die je hebt en het moment waarop ze beginnen. De rest schrijf je zelf, of ik zoek het online."
+     "Hitlijsten per genre",
+     "In Nieuw: wat er speelt in hardstyle, tech house, trance… Honderd nummers per genre, en wat je nog mist."
     ],
     [
-     "Klaar om te delen",
-     "Kopieer de tracklist voor YouTube of SoundCloud, sla ze op als tekst of als CUE-bestand, of maak er een playlist van."
+     "Volg een label",
+     "De releases verschijnen in Nieuw, ook van artiesten die je nog niet kent."
+    ],
+    [
+     "Steviger",
+     "Een nummer zonder ritme kan de analyse niet meer blokkeren. En als het internet terug is, probeert één klik het meteen opnieuw."
     ]
    ]
   }

@@ -585,11 +585,13 @@ def main(prefer: str = "", port: int = 0, open_file: str = "") -> int:
                 studio.api_sync()
             except Exception as e:
                 log_error("Synchro au démarrage", e)
-        if studio.s.news_auto and studio.lib:
-            try:
-                studio.api_news_check()
-            except Exception:
-                pass
+        if studio.s.news_auto:
+            if studio.lib:
+                try:
+                    studio.api_news_check()
+                except Exception:
+                    pass
+            studio.start_news()
     threading.Thread(target=warm, daemon=True).start()
 
     def settled():

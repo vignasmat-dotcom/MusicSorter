@@ -38,6 +38,7 @@ from core.textutil import accord, safe_component
 
 from .collection import Collection
 from .emporter import Emporter
+from .decouvrir import Decouvrir
 from .entendre import Entendre
 from .miseajour import MiseAJour
 from .pistes import Pistes
@@ -68,7 +69,7 @@ class Job:
         self._last = 0.0
 
 
-class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection, Scene, Emporter, Entendre):
+class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection, Scene, Emporter, Entendre, Decouvrir):
     def __init__(self, emit=lambda ev: None):
         self._emit = emit
         # mémoire de l'interface (volume, vues, tri, mix en cours) : la page change d'adresse à chaque
@@ -121,6 +122,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection,
         self._setup_collection()
         self._setup_scene()
         self._setup_hear()
+        self._setup_find()
         threading.Thread(target=self._flusher, daemon=True, name="envois").start()
 
     # ==================================================================================
@@ -794,16 +796,16 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection,
             self._learn_sound(p)
 
     # ------------------------------------------------------------------ l'oreille (styles reconnus au son)
-    def _deaf(self) -> list[Track]:
-        """Morceaux rangés que l'oreille n'a pas encore écoutés (rangés par une ancienne version)."""
-        return [t for t in self.lib if not t.ear and (t.duration or 0) <= analysis.LONG_TRACK and t.genre
-                and t.genre != self.s.unknown_genre and not self.mapper.is_generic(t.genre)]
+    def _deaf(self, every: bool = False) -> list[Track]:
+        """Morceaux rangés que l'oreille n'a pas encore écoutés (rangés par une ancienne version). `every` : même sans style."""
+        return [t for t in self.lib if not t.ear and (t.duration or 0) <= analysis.LONG_TRACK and (every or t.genre
+                and t.genre != self.s.unknown_genre and not self.mapper.is_generic(t.genre))]
 
-    def _learn_sound(self, p: Pipeline | None = None) -> int:
+    def _learn_sound(self, p: Pipeline | None = None, every: bool = False) -> int:
         """Écoute en arrière-plan ta musique déjà rangée, pour apprendre ton classement, puis revoit
-        les morceaux encore inconnus de la liste."""
-        todo = self._deaf()
-        if not (todo and self.s.style_by_ear and self.s.audio_analysis and oreille.available()) or "oreille" in self.jobs:
+        les morceaux encore inconnus de la liste. `every` : pour comparer les sons entre eux (« Dans le même genre »)."""
+        todo, styles = self._deaf(every), self.s.style_by_ear and self.s.audio_analysis
+        if not (todo and (styles or every) and oreille.available()) or "oreille" in self.jobs or every and self.busy():
             return 0
         if p is not None and not any(t.status == ST_READY and not t.edited and p.is_vague(t) for t in self.tracks):
             return 0                                                 # rien à deviner : ça attendra
@@ -825,7 +827,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection,
             with self.lock:
                 tracks = list(self.tracks)
             n = 0
-            if tracks and not job.stop.is_set() and not self.busy() and self.pipe is not None:
+            if tracks and styles and not job.stop.is_set() and not self.busy() and self.pipe is not None:
                 n = self.pipe.hear(tracks)
                 self.replan()
             return f"{n} style(s) reconnu(s) au son" if n else ""
@@ -2349,6 +2351,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection,
         names = self._news_artists()
         if not names:
             raise UserError("Range ou analyse d'abord des morceaux : je cherche les sorties de TES artistes.")
+        self.http().wake()
 
         def job(job: Job):
             shown = [time.time()]

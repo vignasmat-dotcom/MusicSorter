@@ -1,0 +1,27 @@
+/* « Dans le même genre » : ce qui ressemble à ce morceau, en ligne (à l'oreille, d'après les extraits) et chez toi. */
+import { h, fill, icon, api, act, bus, dialog, num, plural, segmented, tr } from "./lib.js";
+import { S, track } from "./store.js";
+import { cover, remote, shopMenu, keyPill } from "./parts.js";
+import { preview, previewing, play } from "./player.js";
+
+const SAY = ["", "Un air de famille", "Le même esprit", "Proche", "Très proche", "Presque jumeau"];
+const nearness = (n) => h("span.vo-b", { "data-n": n, "data-tip": SAY[n] || "Pas encore écouté", role: "img", "aria-label": tr(SAY[n] || "") }, [1, 2, 3, 4, 5].map((i) => h("i" + (i <= n ? ".on" : ""))));
+export const voisins = act(async (uid) => {
+  const t = track(uid); if (!t) return; let L = [], home = [], less = 0, heard = true, st = { i: 0, n: 0 }, done = false, why = "", tab = "net", say = null, seen = 0; const bar = h("div.rx-bar.vo-bar"), box = h("div.rx");
+  const d = dialog({ title: "Dans le même genre", sub: `${t.artist} – ${t.title}`, cls: "vo-dlg", body: h("div", bar, box) }); fill(box, h("div.wk", h("i.scan.big"), h("p", "Je cherche des morceaux qui lui ressemblent…")));
+  const son = (x) => ({ url: x.preview, title: x.title, artist: x.artist, cover: remote(x.cover), source: "Deezer", dur: x.dur, link: x.link }), cell = (b) => h("span.mono.dim.vo-t", b > 0 ? `${num(Math.round(b))} BPM` : "");
+  const line = (x) => h("div.vo-r", h("button.res-art", { "aria-label": "Écouter", onclick: () => preview(x.preview, undefined, { ...son(x), list: L.map(son) }) }, x.cover ? h("img", { src: remote(x.cover), alt: "", loading: "lazy", onerror: (e) => e.target.remove() }) : icon("music"), h("span.pl", { "data-p": x.preview }, icon(previewing() === x.preview ? "pause" : "play"))), h("div.names", h("b", x.title), h("small", x.artist)), nearness(x.near), cell(x.bpm), x.cam ? keyPill(x.cam) : h("span"),
+    x.fits ? h("span.okc.small.vo-ok", { "data-tip": "Même tempo à 6 % près, et tonalités compatibles (entendues sur l’extrait)" }, icon("check"), "se mixe bien") : h("span.vo-ok"), h("div.row.end", h("button.btn.small", { onclick: (e) => shopMenu(e.currentTarget, `${x.artist} ${x.title}`, x.link) }, "Où le trouver")));
+  const mine = (x) => { const y = track(x.uid); return y && h("div.vo-r", h("button.res-art", { "aria-label": "Écouter", onclick: () => play(y.uid, { queue: home.map((z) => z.uid) }) }, cover(y, 2.75), h("span.pl", icon("play"))), h("div.names", h("b", y.title || y.file), h("small", y.artist)), nearness(x.near), cell(y.bpm), keyPill(y.cam, y.key, y), h("span.vo-ok"), h("div.row.end", h("button.btn.small", { onclick: () => { d.close(); bus.emit("inspect", { uid: y.uid }); } }, "Voir ses infos"))); };
+  const left = () => { const j = S.jobs.get("oreille"); return tr(`J’écoute le reste de ta musique : ${num(j?.done || 0)} sur ${num(j?.total || less)}`); }, own = (r) => { home = r.home; less = r.less; heard = r.heard; };
+  const fresh = async () => { seen = performance.now(); const r = await api("voisins.home", { uid }, { quiet: true }).catch(() => null); if (r) { own(r); draw(); } };
+  const draw = () => {
+    if (!d.el.isConnected) return; const y = box.parentElement.parentElement.scrollTop, go = !done && !why; fill(bar, segmented([{ v: "net", label: L.length ? `Que tu n’as pas (${L.length})` : "Que tu n’as pas" }, { v: "home", label: `Dans ta musique (${home.length})` }], tab, (v) => { tab = v; draw(); }), h("span.grow"), tab === "net" && go && h("span.dim.small.vo-p", h("i.spin"), st.n ? tr(`J’écoute les extraits : ${num(st.i)} sur ${num(st.n)}`) : tr("Je cherche des noms…")),
+      tab === "home" && less > 0 && (S.jobs.has("oreille") ? h("span.dim.small.vo-p", h("i.spin"), (say = h("span", left()))) : h("span.dim.small.vo-p", plural(less, "morceau pas encore écouté", "morceaux pas encore écoutés"))));
+    const X = tab === "net" ? L.map(line) : home.map(mine); fill(box, X.length ? X : tab === "net" && go ? h("div.wk", h("i.scan.big"), h("p", "Je compare le son de chaque extrait à celui de ton morceau.")) : h("div.nothing", icon("layers"), h("p", tab === "home" ? (heard ? (less > 0 && S.jobs.has("oreille") ? "Les plus proches s’affichent ici au fur et à mesure." : "Rien d’assez proche dans ta musique.") : "Je n’ai pas pu écouter ce morceau : impossible de le comparer aux tiens.") : why || "Je n’ai rien trouvé d’assez proche. Essaie avec un autre morceau du même style."))); box.parentElement.parentElement.scrollTop = y;
+  };
+  const off = [bus.on("job", (j) => { if (j.id !== "oreille") return; if (j.state !== "run" || performance.now() - seen > 6000) fresh(); else if (say?.isConnected) say.textContent = left(); }), bus.on("voisins", (e) => { if (e.uid !== uid) return; if (e.items) L = e.items; if (e.n != null) st = e; if (e.done) { done = true; why = L.length ? "" : e.why || ""; } draw(); }), bus.on("preview", () => box.querySelectorAll(".pl").forEach((e) => { if (e.dataset.p) fill(e, icon(previewing() === e.dataset.p ? "pause" : "play")); }))];
+  d.el.addEventListener("close", () => { for (const f of off) f(); if (!done) api("voisins.stop", {}, { quiet: true }).catch(() => {}); }, { once: true });
+  try { const r = await api("voisins", { uid }); own(r); if (!r.online) { done = true; why = "La recherche en ligne est coupée (Réglages › Internet)."; tab = home.length ? "home" : "net"; } draw(); } catch (e) { d.close(); throw e; }
+});
+bus.on("voisins-ask", ({ uid }) => voisins(uid));

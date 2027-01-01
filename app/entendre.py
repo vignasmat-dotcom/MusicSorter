@@ -249,6 +249,7 @@ class Entendre:
             raise UserError("Je n'ai plus ce son : réécoute-le.")
         if not enr.audd.available:
             raise UserError(self._why_not() or "Il me faut une clé AudD pour chercher en ligne.")
+        enr.audd.http.wake()
         m, went = enr.audd.ask(e.sound()[-12 * e.rate:], e.rate)
         if m is None:
             if not went:
@@ -433,6 +434,7 @@ class Entendre:
             raise UserError("Le fichier du mix n'est plus à sa place.")
         gaps = [g for g in self._tl_json(x)["gaps"] if s is None or abs(g[0] - s) < 0.1]
         todo = [(a + (b - a) * (k + 0.5) / n, a + (b - a) * k / n, a + (b - a) * (k + 1) / n) for a, b in gaps for n in [self._tries(a, b)] for k in range(n)]
+        enr.audd.http.wake()
         if not todo:
             raise UserError("Aucun passage sans nom ici.")
 

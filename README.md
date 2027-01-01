@@ -43,7 +43,7 @@ Un clic sur ✓ pour confirmer (ou un autre style), et il part à sa place. Ça 
 | **Bibliothèque** | Ta musique en bacs à disques : par style, par artiste, en liste, en playlists. Filtres BPM, clé, énergie, ambiance, voix, étoiles, étiquettes. Groupée « par version », elle met ensemble l'Original, l'Extended et les remixes d'un titre : le cœur choisit ta préférée. « Dossiers par… » change le rangement de tout ce qui est déjà rangé. |
 | **Platines** | Deux platines et une console pour mixer en direct, à la souris, au clavier ou avec un contrôleur (DDJ-FLX4, autres DDJ, Hercules…). |
 | **Mixer** | *Mix* : compose un set tout seul ou à la main, chaque transition calée sur les temps, réglable, à écouter et à enregistrer en MP3. *Tonalités* : la roue des clés. *Mashups* : deux morceaux joués ensemble. |
-| **Nouveautés** | Les dernières sorties des artistes de ta bibliothèque, avec un extrait de 30 secondes. |
+| **Nouveautés** | Les sorties de tes artistes et des labels que tu suis, et les classements par style. Tout s'écoute (30 secondes). |
 | **Outils** | Mode soirée, ampoules, ton année, pochettes maison, c'est quoi ce morceau, tracklist d'un mix, importer une playlist, jamais écoutés, tri éclair, sauvegarde, doublons (même sous un autre nom), vraie qualité, pub des packs, versions longues, blancs et fins coupées, ce qui te manque, voix et ambiance, noms de fichiers, vidéos en MP3, rekordbox, rangement automatique, synchro entre PC, statistiques, historique. |
 | **Réglages** | Peu de choses, tout s'applique tout de suite. |
 
@@ -199,6 +199,37 @@ ou enchaînés longtemps. Un set filmé au téléphone marche aussi, avec un peu
   d'essais est annoncé avant.
 - Une erreur ? « Ce n'est pas ce morceau » l'enlève. « Le faire commencer ici » déplace son début pendant que tu écoutes.
 - Copie la tracklist (prête pour YouTube ou SoundCloud), enregistre-la en texte ou en feuille CUE, ou fais-en une playlist.
+
+### Dans le même genre
+
+Clic droit sur un morceau, ou le bouton dans « Se mixe avec ». Deux listes : ceux **que tu n'as pas**, et ceux de **ta musique** qui lui
+ressemblent.
+
+- Deezer donne les noms (artistes voisins, radio de l'artiste, playlists du style), mais c'est le son qui décide : MusicSorter écoute
+  30 secondes de chacun, sur ton PC, et les compare à ton morceau. De une à cinq barres.
+- Le tempo et la tonalité sont entendus sur l'extrait. « Se mixe bien » : même tempo à 6 % près, et tonalités compatibles.
+- Jusqu'à 60 extraits sont écoutés (environ 30 Mo la première fois), puis retenus un mois. Sans internet, la liste de ta musique marche
+  quand même.
+
+### Classements par style
+
+Nouveautés › Classements. Choisis un style : les 100 titres qui tournent en ce moment. « Il me manque » ne garde que ceux que tu n'as pas,
+avec où les trouver.
+
+- Aucun site ne publie un classement pour chaque style. MusicSorter le fait donc lui-même, avec les playlists publiques de Deezer dont le
+  titre annonce ce style : un titre monte s'il revient dans plusieurs d'entre elles, s'il y est arrivé récemment et s'il est beaucoup
+  écouté. C'est une bonne idée de ce qui tourne, pas un classement officiel.
+- Il est refait au plus une fois par jour. Les flèches comparent avec celui d'il y a quelques jours.
+
+### Suivre un label
+
+Nouveautés › Labels, ou « suivre » à côté du label dans le panneau d'un morceau. Ses sorties des derniers mois arrivent, même d'artistes que
+tu ne connais pas, avec celles déjà annoncées. 30 labels au plus.
+
+- Deezer n'a pas de page par label : MusicSorter part de ses morceaux et de ses artistes, puis vérifie le label écrit sur chaque album. La
+  première sortie d'un artiste tout nouveau peut donc lui échapper.
+- La première fois peut prendre une minute, ensuite quelques secondes. Il regarde tout seul quand tu ouvres l'onglet, au plus toutes les
+  12 heures.
 
 ### Ta collection
 
@@ -405,7 +436,7 @@ Clic droit sur un morceau : toutes les actions. Clic droit sur la forme d'onde :
 - Pendant une analyse, MusicSorter laisse la priorité aux autres logiciels et garde un ou deux cœurs du processeur libres.
 - Sur un PC un peu juste, les animations s'allègent toutes seules. Tu peux aussi le décider : Réglages › Apparence › Animations.
 - MusicSorter marche sur ton PC : seuls le titre et l'artiste sont envoyés à Deezer, Apple, MusicBrainz, YouTube et Audius (et Spotify,
-  Discogs ou Last.fm si tu ajoutes une clé) pour trouver les infos. AcoustID reçoit une empreinte, AudD 12 secondes de son, et seulement avec ta clé. Le micro
+  Discogs ou Last.fm si tu ajoutes une clé) pour trouver les infos, et le nom du style ou du label pour un classement ou un label suivi. AcoustID reçoit une empreinte, AudD 12 secondes de son, et seulement avec ta clé. Le micro
   ne s'ouvre que dans « C'est quoi ce morceau ? », le temps que tu appuies.
 - Un souci ? Outils › Journal, ou le fichier `erreurs.log` dans le dossier des réglages.
 - Tes réglages sont dans `%APPDATA%\MusicSorter` (Réglages › Avancé › Dossier des réglages).
