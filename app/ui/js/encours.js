@@ -30,7 +30,7 @@ async function picture(f) {
 }
 function letter(x, f) {
   const c = plain(f.color), g = x.createLinearGradient(0, 0, SIDE, SIDE); x.fillStyle = "#101418"; x.fillRect(0, 0, SIDE, SIDE); g.addColorStop(0, c); g.addColorStop(1, "#101418"); x.globalAlpha = 0.8; x.fillStyle = g; x.fillRect(0, 0, SIDE, SIDE);
-  x.globalAlpha = 1; x.fillStyle = "#fff"; x.font = `650 ${SIDE * 0.46}px Saira, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText((f.artist || f.title || "?").trim().charAt(0).toUpperCase(), SIDE / 2, SIDE * 0.53);
+  x.globalAlpha = 1; x.fillStyle = "#fff"; x.font = `900 ${SIDE * 0.46}px Anybody, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText((f.artist || f.title || "?").trim().charAt(0).toUpperCase(), SIDE / 2, SIDE * 0.53);
 }
 /* Le dessin ne connaît pas les variables de la feuille de style. */
 function plain(c) { const p = h("i", { style: { color: c || "var(--accent)", display: "none" } }); document.body.append(p); const v = getComputedStyle(p).color; p.remove(); return v || "#2f9dff"; }

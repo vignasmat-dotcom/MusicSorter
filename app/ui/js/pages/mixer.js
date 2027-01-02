@@ -1,6 +1,6 @@
 /* Page « Mixer » : composer un mix (seul ou à la main), écouter chaque transition calée sur les temps,
    se repérer sur la roue des tonalités, trouver des mashups. */
-import { $, $$, h, fill, icon, api, act, bus, num, plural, time, hours, bpm, clamp, debounce, segmented, transition, animated, popover, closePopover, menu, dialog, choices, toast, toggle, rem, cmpText, tr, LOC, DEC } from "../lib.js";
+import { $, $$, h, fill, icon, api, act, bus, num, plural, time, hours, bpm, debounce, segmented, transition, animated, popover, closePopover, menu, dialog, choices, toast, toggle, rem, cmpText, tr, LOC, DEC } from "../lib.js";
 import { S, memo, track, all, library, set, styleColor, keyColor } from "../store.js";
 import { cover, keyPill, energy, usable, select, styleItems, trackMenu, dragRow } from "../parts.js";
 import { play, playUrl, P, pause, resume, seek } from "../player.js";

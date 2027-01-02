@@ -1,5 +1,5 @@
 /* Page « Trier » : trois écrans (d'où, comment, où) et un seul bouton. */
-import { $, h, fill, icon, api, act, bus, num, plural, base, menu, choices, toast, animated, lively, popover, debounce, calmly, segmented, confirm, clamp, DEC, tr } from "../lib.js";
+import { $, h, fill, icon, api, act, bus, num, plural, base, menu, choices, toast, animated, lively, popover, debounce, calmly, segmented, confirm, DEC, tr } from "../lib.js";
 import { S, memo, all, track, set, matcher, styleColor, main, byStyle, unsure, library } from "../store.js";
 import { cover, platter, pickFolder, sortEditor, sortLabel, usable, styleItems, NAMES } from "../parts.js";
 import { TrackList, groupPicker } from "../list.js";

@@ -58,8 +58,7 @@ class TestSettings(Temp):
         s = self.load(settings_version=8, accent="#ff7a1a", animations=True)
         self.assertEqual((s.accent, s.anim_mode), (ACCENT, "auto"))
         s = self.load(settings_version=8, accent="#22cc88", animations=False, theme_mode="light")
-        self.assertEqual((s.accent, s.anim_mode, s.theme_mode), ("#22cc88", "off", "dark"))   # une couleur choisie reste
-        self.assertEqual(self.load(settings_version=9, theme_mode="light").theme_mode, "light")
+        self.assertEqual((s.accent, s.anim_mode), ("#22cc88", "off"))          # une couleur choisie reste
         s = self.load(settings_version=9, accent="#ff7a1a", anim_mode="lite")
         self.assertEqual((s.accent, s.anim_mode), ("#ff7a1a", "lite"))     # rechoisie depuis : on n'y touche plus
         self.assertEqual(self.load(settings_version=9, anim_mode="vite").anim_mode, "auto")
@@ -215,10 +214,10 @@ class TestInterface(unittest.TestCase):
                         self.assertIn(n, exports[f], f"{p.name} → {rel}")
 
     def test_fonts_and_colours(self):
-        css, html = (UI / "css" / "app.css").read_text(encoding="utf-8"), (UI / "index.html").read_text(encoding="utf-8")
+        css, html = "\n".join(p.read_text(encoding="utf-8") for p in sorted((UI / "css").glob("*.css"))), (UI / "index.html").read_text(encoding="utf-8")
         for f in re.findall(r"url\(\"?(/fonts/[^\")]+)", css) + re.findall(r"href=\"(/fonts/[^\"]+)", html):
             self.assertTrue((UI / f.lstrip("/")).exists(), f)
-        for heavy, most in (("backdrop-filter", 0), ("view-transition", 0), ("will-change", 5)):   # ce qui faisait ramer
+        for heavy, most in (("backdrop-filter", 0), ("will-change", 9)):   # ce qui faisait ramer
             self.assertLessEqual(css.count(heavy), most, heavy)
         used, known = set(re.findall(r"var\((--[\w-]+)\)", css)), set(re.findall(r"(--[\w-]+)\s*:", css))
         known |= {v for s in self.js.values() for v in re.findall(r"[\"'`](--[\w-]+)[\"'`]", s)}

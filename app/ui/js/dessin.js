@@ -2,12 +2,12 @@
 import { api } from "./lib.js";
 
 /* « Titre (X Remix) [Exclusive] » -> le titre, et la version : « X Remix · Exclusive ». */
-export const cutTitle = (s) => { const m = /^([^([]+?)\s*[([](.+)[)\]]\s*$/.exec(s || ""); return m ? [m[1], m[2].replace(/[)\]]\s*[([]/g, " · ")] : [s || "", ""]; };
+export const cutTitle = (s) => { s = String(s || "").trim(); const m = /^([^([]+?)\s*[([](.+)[)\]]\s*$/.exec(s) || /^(.{2,}?)\s+[-–]\s+([^-–]*\b(?:mix|remix|edit|version|bootleg|vip|mashup)\b.*)$/i.exec(s); return m ? [m[1], m[2].replace(/[)\]]\s*[([]/g, " · ")] : [s, ""]; };
 let ready = null;
 /* Les polices doivent être là avant de dessiner, sinon l'image garde celle de secours. */
-export const fonts = () => (ready ||= Promise.all(["400 40px Saira", "600 40px Saira", "750 40px Saira"].map((f) => document.fonts.load(f, "Aé0")))).catch(() => {});
-/* Règle la police ; `stretch` : de 75 (étroite) à 110. */
-export function font(x, px, weight = 600, stretch = 90) { x.font = `${weight} ${px}px Saira, "Segoe UI", sans-serif`; try { x.fontStretch = stretch < 80 ? "condensed" : stretch < 95 ? "semi-condensed" : stretch > 104 ? "semi-expanded" : "normal"; } catch { /* police normale */ } }
+export const fonts = () => (ready ||= Promise.all(["400 40px Hanken", "650 40px Hanken", "900 40px Anybody"].map((f) => document.fonts.load(f, "Aé0")))).catch(() => {});
+/* Règle la police : les gros titres en Anybody, le reste en Hanken. `stretch` : de 75 (étroite) à 110. */
+export function font(x, px, weight = 600, stretch = 90) { x.font = weight >= 700 ? `900 ${px}px Anybody, Hanken, "Segoe UI", sans-serif` : `${weight} ${px}px Hanken, "Segoe UI", sans-serif`; try { x.fontStretch = stretch < 80 ? "condensed" : stretch < 95 ? "semi-condensed" : stretch > 104 ? "semi-expanded" : "normal"; } catch { /* police normale */ } }
 /* La plus grande taille qui tient dans `w`. */
 export function fitPx(x, text, w, px, weight, stretch) { font(x, px, weight, stretch); const m = x.measureText(text).width; return m > w ? Math.floor((px * w) / m) : px; }
 /* Coupe un texte en lignes ; la dernière se termine par « … » s'il est trop long. */

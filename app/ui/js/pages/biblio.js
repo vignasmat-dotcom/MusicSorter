@@ -1,6 +1,6 @@
-/* Page « Bibliothèque » : la musique rangée, comme dans des bacs à disques. */
+/* Page « Musique » : la bibliothèque rangée, comme dans des bacs à disques. */
 import { $, h, fill, add, icon, api, act, bus, num, plural, hours, fold, cmpText, segmented, transition, debounce, calmly, choices, dialog, confirm, menu, toast, toggle, clamp, bpm, tr } from "../lib.js";
-import { S, memo, library, track, set, matcher, styleColor, keyColor, styleBox, boxOrder, unsure } from "../store.js";
+import { S, memo, library, track, set, matcher, styleColor, keyColor, styleBox, boxOrder } from "../store.js";
 import { cover, styleItems, labelItems, sortEditor, sortLabel, chip, usable, select, confirmStyle } from "../parts.js";
 import { conditions } from "../regles.js";
 import { moods, moodColor, voices, kicks, kickOf, kickColor } from "../sons.js";
@@ -10,6 +10,7 @@ import { Letters } from "../lettres.js";
 import { play } from "../player.js";
 import * as side from "../inspector.js";
 import { notice } from "../travaux.js";
+import { found } from "../attend.js";
 
 let root, view = "styles", open = null, list = null, q = "", filters = {}, els = {}, seg;
 const saved = () => { view = memo.get("biblio", view); };
@@ -23,34 +24,20 @@ export function mount(el) {
   const tell = () => notice(els.note, "biblio"); bus.on("work", tell); tell();
   const again = calmly(() => { if (S.page === "biblio") render(true); }, 80), slow = calmly(() => { if (S.page === "biblio") render(true); }, 600);
   for (const ev of ["library", "playlists", "settings"]) bus.on(ev, again);
-  bus.on("tracks", (ids) => { if ([...ids].some((i) => i < 0)) { if (S.page === "biblio") { list?.update(ids); (S.jobs.size ? slow : again)(); } if (flips.length) lookFlips(); if (better.length) lookStyles(); } });
-  bus.on("library", lookFlips); lookFlips(); bus.on("library", lookStyles); lookStyles(); bus.on("library", lookStale); lookStale();
+  bus.on("tracks", (ids) => { if ([...ids].some((i) => i < 0)) { if (S.page === "biblio") { list?.update(ids); (S.jobs.size ? slow : again)(); } } });
 }
-/* Rangés avant l’arrivée d’un style qui leur va mieux (Retro House classé dans House) : proposé, jamais fait sans toi. */
-let better = [];
-const lookStyles = debounce(() => library().length && api("restyle", {}, { quiet: true }).then(({ items }) => { const was = better.length; better = items; if (was !== items.length && S.page === "biblio" && !open) render(true); }).catch(() => {}), 400);
-const styleNote = () => { const k = [...new Set(better.map((x) => x.to))]; return h("div.mx-back", icon("tag"), h("span.grow", `${better.length > 1 ? `${num(better.length)} morceaux iraient` : "Un morceau irait"} mieux dans ${k.length > 2 ? `${k.length} styles ajoutés récemment, dont ${k[0]}` : k.join(" ou ")}.`), h("button.btn.small", { onclick: () => bus.emit("goto", { page: "outils", arg: { view: "restyle" } }) }, "Voir")); };
-/* L’écoute s’est améliorée depuis que ces morceaux ont été rangés : proposé une fois, jamais lancé sans toi. */
-let stale = 0;
-const lookStale = debounce(() => library().length && !memo.get("ecoute71") && api("stale", {}, { quiet: true }).then(({ n }) => { const was = stale; stale = n; if (!was !== !n && S.page === "biblio" && !open) render(true); }).catch(() => {}), 500);
-const staleNote = () => h("div.mx-back", icon("ear"), h("span.grow", `J’écoute mieux qu’avant : repères calés au millième, tonalité plus juste, type de kick. ${stale > 1 ? `${num(stale)} morceaux rangés peuvent` : "Un morceau rangé peut"} en profiter, sans toucher aux fichiers.`), h("button.btn.small", { onclick: act(async () => { memo.set("ecoute71", true); stale = 0; await api("library.relisten"); toast("Je réécoute ta bibliothèque. Tu peux continuer à travailler."); render(true); }) }, "Réécouter"), h("button.ico.small", { "aria-label": "Pas maintenant", "data-tip": "Pas maintenant. C’est aussi dans Outils.", onclick: () => { memo.set("ecoute71", true); stale = 0; render(true); } }, icon("x")));
-/* Fin décembre et en janvier : ton année est prête. Une seule fois. */
-const yearKey = () => { const d = new Date(), y = d.getFullYear() - (d.getMonth() ? 0 : 1); return (d.getMonth() === 0 || (d.getMonth() === 11 && d.getDate() > 9)) && library().length > 7 && !memo.get("annee" + y) ? y : 0; };
-const yearNote = () => { const y = yearKey(), done = () => { memo.set("annee" + y, true); render(true); }; return h("div.mx-back.fete", icon("year"), h("span.grow", h("b", `Ton année ${y} est prête. `), "Tes styles, tes artistes et ton morceau de l’année, en images à partager."), h("button.btn.small.primary", { onclick: () => { done(); bus.emit("year"); } }, "Voir"), h("button.ico.small", { "aria-label": "Plus tard", "data-tip": "C’est aussi dans Outils.", onclick: done }, icon("x"))); };
-/* Rangés par une ancienne version avec le titre et l’artiste échangés : proposé ici, corrigé en un clic. */
-let flips = [];
-const lookFlips = debounce(() => library().length && api("inverted", {}, { quiet: true }).then(({ items }) => { const was = flips.length; flips = items; if (was !== items.length && S.page === "biblio" && !open) render(true); }).catch(() => {}), 300);
-const flipNote = () => h("div.mx-back", icon("swap"), h("span.grow", `${flips.length > 1 ? `${num(flips.length)} morceaux ont` : "Un morceau a"} le titre et l’artiste inversés, comme « ${flips[0].was[1]} » dans l’artiste « ${flips[0].was[0]} ».`), h("button.btn.small", { onclick: () => bus.emit("goto", { page: "outils", arg: { view: "inverses" } }) }, "Remettre à l’endroit"));
 export const show = (arg) => { if (arg?.view) { view = arg.view; open = arg.open || null; if (arg.group) memo.set("list:biblio", { ...memo.get("list:biblio", {}), group: arg.group }); filters = arg.filters || {}; q = els.search.value = arg.q || ""; seg.set(view); } render(!arg && !!els.body.firstChild); };
 export const lister = () => (open || view === "morceaux" ? list : null);
 export const focusSearch = () => els.search?.focus();
+/* Une recherche commencée depuis la barre du haut. */
+export function search(v) { open = null; view = "morceaux"; seg.set(view); q = els.search.value = v; render(); els.search.focus(); }
 
 let now = { ids: [], ts: [] };                          // ce que la liste montre
 function head(title, sub, ...right) { els.hs = ""; fill(els.title, h("div.b-title", open && h("button.ico", { "aria-label": "Retour", onclick: () => { open = null; side.hide(); transition(() => render(), "out", () => els.body); } }, icon("left")), h("div", h("h1", title), h("p.dim", sub)), h("span.grow"), ...right)); }
 function render(soft) {
   const ts = library();
   root.classList.toggle("empty", !ts.length);
-  if (!ts.length) { head("Bibliothèque", "Ta musique rangée apparaîtra ici."); return fill(els.body, h("div.nothing.tall", icon("crates"), h("p", "Rien ici pour l’instant. Va dans « Trier », analyse un dossier, puis clique sur Ranger."), h("button.btn.primary", { onclick: () => bus.emit("goto", { page: "trier" }) }, "Aller trier"))); }
+  if (!ts.length) { head("Musique", "Ta musique rangée apparaîtra ici."); return fill(els.body, h("div.nothing.tall", icon("crates"), h("p", "Rien ici pour l’instant. Va dans « Trier », analyse un dossier, puis clique sur Ranger."), h("button.btn.primary", { onclick: () => bus.emit("goto", { page: "trier" }) }, "Aller trier"))); }
   if (open || view === "morceaux" || view === "playlists") { shelf?.destroy(); shelf = null; }
   if (open || view === "morceaux") return tracks(soft);
   list?.destroy(); list = null;
@@ -63,10 +50,10 @@ function crates(ts, soft) {
   const by = view === "styles" ? styleBox : (t) => t.main || "Artiste inconnu", G = new Map(), m = matcher(q);
   for (const t of ts) if (m(t)) { const k = by(t); (G.get(k) || G.set(k, []).get(k)).push(t); }
   const names = [...G.keys()].sort(view === "styles" ? boxOrder() : (a, b) => cmpText(a, b));
-  head("Bibliothèque", `${plural(ts.length, "morceau", "morceaux")} · ${hours(ts.reduce((a, t) => a + t.dur, 0))} · ${plural(names.length, view === "styles" ? "style" : "artiste")}`, h("button.btn.small", { onclick: (e) => arrange(e.currentTarget) }, icon("folder"), `Dossiers par ${sortLabel()}`));
+  head("Musique", `${plural(ts.length, "morceau", "morceaux")} · ${hours(ts.reduce((a, t) => a + t.dur, 0))} · ${plural(names.length, view === "styles" ? "style" : "artiste")}`, h("button.btn.small", { onclick: (e) => arrange(e.currentTarget) }, icon("folder"), `Dossiers par ${sortLabel()}`));
   /* Rien de neuf dans les bacs : on n'y touche pas (sinon les pochettes clignotent pendant une écoute). */
-  const sig = JSON.stringify([view, q, yearKey(), flips.length, better.length, stale > 0, names.map((n) => [n, G.get(n).length, styleColor(n), arts(G.get(n)).map((t) => t.uid + t.cv)])]); if (soft && sig === els.sig && $(".racks", els.body)) return; els.sig = sig; const top = soft ? els.body.firstElementChild?.scrollTop : back; back = 0;
-  const small = view === "artistes", box = h("div.scroll", yearKey() > 0 && !q && yearNote(), flips.length > 0 && !q && flipNote(), better.length > 0 && !q && styleNote(), stale > 0 && !q && staleNote()), items = []; let L = "";
+  const sig = JSON.stringify([view, q, names.map((n) => [n, G.get(n).length, styleColor(n), arts(G.get(n)).map((t) => t.uid + t.cv)])]); if (soft && sig === els.sig && $(".racks", els.body)) return; els.sig = sig; const top = soft ? els.body.firstElementChild?.scrollTop : back; back = 0;
+  const small = view === "artistes", box = h("div.scroll"), items = []; let L = "";
   names.forEach((n) => { const l = fold(n).charAt(0).toUpperCase(), c = /[A-Z]/.test(l) ? l : "#"; if (small && names.length > 30 && c !== L) items.push({ letter: (L = c) }); items.push({ n, i: items.length }); });
   shelf?.destroy(); fill(els.body, box);
   shelf = new Shelf(box, { items, min: small ? 8.750 : 11.500, gap: small ? [1, 0.8125] : [1.250, 1], cls: small ? ".small" : "", fresh: !soft, make: ({ n, i }) => crate(n, G.get(n), small ? "var(--accent)" : styleColor(n), i, (e) => openCrate({ kind: small ? "main" : "genre", name: n }, e.currentTarget)) });
@@ -155,7 +142,7 @@ export function arrange(anchor) {
     fill(info, h("i.spin"), " calcul…"); const r = await api("reorg.preview", {}, { quiet: true }).catch((e) => ({ error: e.message }));
     if (r.error) { info.textContent = tr(r.error); return d.setActions([{ label: "Fermer" }]); }
     info.textContent = tr(r.n ? `${plural(r.n, "morceau changera", "morceaux changeront")} de dossier (sur ${num(r.total)}). C’est immédiat et annulable. Si tu utilises rekordbox, réimporte ensuite « rekordbox.xml » ou relocalise les fichiers.` : "Tout est déjà rangé de cette façon.");
-    if (flips.length && r.n && [S.settings.sort_by, S.settings.sort_then].includes("artist")) info.append(h("span.block.warn-line", icon("swap"), h("span", `${flips.length > 1 ? `${num(flips.length)} morceaux ont` : "Un morceau a"} le titre et l’artiste inversés : corrige-les d’abord, sinon ils auront un dossier à leur titre. `, h("button.link", { onclick: () => { d.close(); bus.emit("goto", { page: "outils", arg: { view: "inverses" } }); } }, "Corriger"))));
+    if (found.flips.length && r.n && [S.settings.sort_by, S.settings.sort_then].includes("artist")) info.append(h("span.block.warn-line", icon("swap"), h("span", `${found.flips.length > 1 ? `${num(found.flips.length)} morceaux ont` : "Un morceau a"} le titre et l’artiste inversés : corrige-les d’abord, sinon ils auront un dossier à leur titre. `, h("button.link", { onclick: () => { d.close(); bus.emit("goto", { page: "outils", arg: { view: "inverses" } }); } }, "Corriger"))));
     d.setActions([{ label: "Fermer" }, r.n > 0 && { label: `Déplacer ${num(r.n)} fichiers`, primary: true, onclick: () => api("reorg.apply") }].filter(Boolean));
   });
   look(); return btnBox;

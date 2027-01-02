@@ -10,6 +10,8 @@ import { Strip } from "./wave.js";
 import { beat, passage, partAt } from "./temps.js";
 import { ofTrack, hex } from "./couleurs.js";
 import { cutTitle } from "./dessin.js";
+import { teinte } from "./teinte.js";
+import { tint } from "./themes.js";
 import { Lights } from "./lumieres.js";
 import * as bulbs from "./ampoules.js";
 
@@ -63,7 +65,7 @@ async function dress() {
   if (go && !first) { box.animate([{ opacity: 0, transform: "scale(.86) rotate(-2deg)" }, { opacity: 1, transform: "none" }], { duration: 620, easing: "cubic-bezier(.2,.9,.2,1)" }); old?.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(1.12)" }], { duration: 420, easing: "ease-in", fill: "forwards" }).finished.finally(() => old.remove()); } else old?.remove();
   const say = (e, s) => { e.textContent = s; if (go) e.animate([{ opacity: 0, transform: "translateY(.6em)" }, { opacity: 1, transform: "none" }], { duration: 480, easing: "cubic-bezier(.2,.8,.2,1)" }); }; const [name, ver] = cutTitle(x.title); say(el.name, name); if (ver) el.name.append(h("small", ver)); say(el.artist, x.artist); fit();
   fill(el.meta, t?.genre && h("span.pa-tag", { style: { "--c": styleColor(t.genre) } }, t.genre), t?.bpm > 0 && h("span.pa-tag", `${bpm(t.bpm)} BPM`), t?.cam && h("span.pa-tag", { style: { "--c": keyColor(t.cam) } }, t.cam));
-  goal = (await ofTrack(t, x.art ? x.art.replace(/s=\d+/, "s=128") : "", t ? styleColor(t.genre) : "var(--accent)")).slice(0, 3); if (my !== turn || !el) return; for (let i = 0; i < 3; i++) el.style.setProperty(`--p${i}`, hex(goal[i]));
+  goal = (await ofTrack(t, x.art ? x.art.replace(/s=\d+/, "s=128") : "", t ? styleColor(t.genre) : "var(--accent)")).slice(0, 3); if (my !== turn || !el) return; for (let i = 0; i < 3; i++) el.style.setProperty(`--p${i}`, hex(goal[i])); const T = teinte(goal, true); tint(el, T); strip.T = T; strip.sig = "";          // (toujours de nuit, même quand le logiciel est en plein jour)
   const [a, b] = el.bg; b.style.backgroundImage = await haze(x.art, goal); if (my !== turn || !el) return; b.style.opacity = 1; a.style.opacity = 0; el.bg.reverse();
 }
 /* Le fond : la pochette, très floue. Calculée une fois en tout petit, puis agrandie. */

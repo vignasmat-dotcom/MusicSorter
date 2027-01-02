@@ -1,74 +1,74 @@
 {
  "app": "MusicSorter",
- "version": "7.9.0",
- "date": "2027-01-01",
+ "version": "8.0.0",
+ "date": "2027-01-02",
  "moteur": 1,
- "fichier": "MusicSorter-7.9.0.msmaj",
- "taille": 13042722,
- "sha256": "ed021324467ebfc06ef64961b38336d848f4ac320ed4bf642548da46c9e78ead",
+ "fichier": "MusicSorter-8.0.0.msmaj",
+ "taille": 12989919,
+ "sha256": "1e773eae962b7b6309cb7d01261c29cb6289556ca00d0dbaa4ef620d92495592",
  "nouveautes": {
-  "titre": "Trouve tes prochains morceaux.",
+  "titre": "Un nouveau style, et une page d’accueil.",
   "points": [
    [
-    "layers",
-    "Dans le même genre",
-    "Clic droit sur un morceau : je trouve ceux qui lui ressemblent, chez toi et en ligne. J’écoute chaque extrait, et je dis lesquels se mixent bien avec lui."
+    "sun",
+    "Le style Couleur",
+    "Tout le logiciel prend la couleur de la pochette qui joue. Le bouton « Nuit », en haut, le passe en sombre pour la cabine."
    ],
    [
-    "chart",
-    "Classements par style",
-    "Dans Nouveautés : ce qui tourne en hardstyle, en tech house, en trance… Cent titres par style, et ceux qui te manquent."
+    "spark",
+    "Une page d’accueil",
+    "Le morceau en cours en grand, ce qui t’attend, tes derniers arrivés et ton dernier mix, à un clic."
    ],
    [
-    "disc",
-    "Suis un label",
-    "Ses sorties arrivent dans Nouveautés, même d’artistes que tu ne connais pas encore."
+    "decks",
+    "Deux platines, deux couleurs",
+    "Chaque platine a la couleur de son morceau : tu sais d’un coup d’œil laquelle tu touches."
    ],
    [
-    "check",
-    "Plus solide",
-    "Un morceau sans rythme ne peut plus bloquer l’analyse. Et quand internet revient, un clic réessaie tout de suite."
+    "gear",
+    "À ton goût",
+    "Réglages › Apparence : garde une couleur pour de bon, ou reprends l’ambiance que tu avais avant."
    ]
   ],
   "en": {
-   "titre": "Find your next tracks.",
+   "titre": "A new style, and a home page.",
    "points": [
     [
-     "In the same vein",
-     "Right-click a track: I find the ones that sound like it, in your music and online. I listen to every preview, and tell you which ones mix well with it."
+     "The Colour style",
+     "The whole app takes the colour of the cover that’s playing. The “Night” button at the top turns it dark for the booth."
     ],
     [
-     "Charts by genre",
-     "In New releases: what’s playing in hardstyle, tech house, trance… A hundred tracks per genre, and the ones you’re missing."
+     "A home page",
+     "The current track writ large, what’s waiting, your latest arrivals and your last mix, one click away."
     ],
     [
-     "Follow a label",
-     "Its releases show up in New releases, even by artists you don’t know yet."
+     "Two decks, two colours",
+     "Each deck wears its track’s colour: one glance tells you which one you’re touching."
     ],
     [
-     "More solid",
-     "A track without a beat can no longer freeze the analysis. And when the internet comes back, one click tries again right away."
+     "Your way",
+     "Settings › Appearance: keep one colour for good, or go back to the mood you had before."
     ]
    ]
   },
   "nl": {
-   "titre": "Vind je volgende nummers.",
+   "titre": "Een nieuwe stijl, en een startpagina.",
    "points": [
     [
-     "In hetzelfde genre",
-     "Rechtsklik op een nummer: ik vind de nummers die erop lijken, in je muziek en online. Ik luister naar elk fragment en zeg welke er goed mee mixen."
+     "De stijl Kleur",
+     "Het hele programma neemt de kleur aan van de hoes die speelt. De knop “Nacht” bovenaan maakt het donker voor in de booth."
     ],
     [
-     "Hitlijsten per genre",
-     "In Nieuw: wat er speelt in hardstyle, tech house, trance… Honderd nummers per genre, en wat je nog mist."
+     "Een startpagina",
+     "Het huidige nummer in het groot, wat er wacht, je laatst toegevoegde nummers en je laatste mix, met één klik."
     ],
     [
-     "Volg een label",
-     "De releases verschijnen in Nieuw, ook van artiesten die je nog niet kent."
+     "Twee draaitafels, twee kleuren",
+     "Elke draaitafel krijgt de kleur van zijn nummer: in één oogopslag weet je welke je aanraakt."
     ],
     [
-     "Steviger",
-     "Een nummer zonder ritme kan de analyse niet meer blokkeren. En als het internet terug is, probeert één klik het meteen opnieuw."
+     "Zoals jij het wilt",
+     "Instellingen › Uiterlijk: houd één kleur voorgoed, of neem de sfeer van vroeger terug."
     ]
    ]
   }

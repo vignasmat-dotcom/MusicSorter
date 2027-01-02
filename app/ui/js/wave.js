@@ -36,10 +36,15 @@ export const forgetWave = (uid) => { waves.delete(uid); mini.delete(uid); };
 const css = () => getComputedStyle(document.documentElement);
 let pal = null;
 export function palette() {
-  if (!pal) { const c = css(); pal = { lo: c.getPropertyValue("--w-lo").trim(), mid: c.getPropertyValue("--w-mid").trim(), hi: c.getPropertyValue("--w-hi").trim(), rest: c.getPropertyValue("--w-rest").trim(), line: c.getPropertyValue("--w-line").trim(), text: c.getPropertyValue("--text").trim(), accent: c.getPropertyValue("--accent").trim(), bg: c.getPropertyValue("--bg").trim(), voice: c.getPropertyValue("--voice").trim(), head: c.getPropertyValue("--red").trim() }; }
+  if (!pal) { const c = css(); pal = { lo: c.getPropertyValue("--w-lo").trim(), mid: c.getPropertyValue("--w-mid").trim(), hi: c.getPropertyValue("--w-hi").trim(), rest: c.getPropertyValue("--w-rest").trim(), line: c.getPropertyValue("--w-line").trim(), text: c.getPropertyValue("--text").trim(), ground: c.getPropertyValue("--sol").trim(), accent: c.getPropertyValue("--accent").trim(), bg: c.getPropertyValue("--bg").trim(), voice: c.getPropertyValue("--voice").trim(), head: c.getPropertyValue("--red").trim() }; }
   return pal;
 }
-export const resetPalette = () => { pal = null; };
+export const resetPalette = () => { pal = null; flip = null; };
+/* Les couleurs à l'envers, pour la ligne qui joue (encre et sol échangés). */
+let flip = null;
+export function inverted(fn) { const p = palette(); flip ||= { ...p, lo: p.ground, mid: p.ground, hi: p.accent, text: p.ground, voice: p.ground }; const was = pal; pal = flip; try { return fn(); } finally { pal = was; } }
+/* Dessine avec les couleurs d'une zone à part (une platine a celles de son morceau). `T` : les teintes de teinte.js, ou rien. */
+export function using(T, fn) { if (!T) return fn(); const was = pal, k = T["--t-encre"], v = T["--t-vif"]; pal = { lo: T["--w-lo"] || k, mid: T["--w-mid"] || k, hi: T["--w-hi"] || v, rest: k + "55", line: k + "66", text: k, accent: v, bg: T["--t-fond"], voice: k, head: v }; try { return fn(); } finally { pal = was; } }
 
 /* Prépare un canvas à la densité exacte de l'écran ; renvoie [ctx, largeur, hauteur, densité]. */
 export function sharp(cv, cw = cv.clientWidth, ch = cv.clientHeight) {
@@ -92,12 +97,26 @@ export function drawWave(x, w, W, H0, { a = 0, b = w.n, bar = 0, gap = 0, mirror
   x.restore();
 }
 
+/* L'onde en plancher : des barres rondes posées sur le bord, les aigus au bout. Chaque barre vaut une seconde environ : c'est la moyenne
+   qui compte, pas la crête, sinon tout le morceau aurait la même hauteur. */
+function heights(w, a, b, n) {
+  const out = [w.lo, w.mid, w.hi].map((src) => { const o = new Float32Array(n), step = (b - a) / n; for (let i = 0; i < n; i++) { const p = Math.max(0, Math.floor(a + i * step)), e = Math.min(w.n, Math.max(p + 1, Math.ceil(a + (i + 1) * step))); let s = 0, c = 0; for (let j = p; j < e; j++) { s += src[j]; c++; } o[i] = c ? s / c : 0; } return o; });
+  const all = Float32Array.from(out[0], (v, i) => v * 0.72 + out[1][i] * 0.34), top = [...all].sort((x, y) => x - y)[Math.floor(n * 0.96)] || 1, sharpest = [...out[2]].sort((x, y) => x - y)[Math.floor(n * 0.96)] || 1;
+  return [all.map((v) => Math.min(1, v / top)), out[1].map((v, i) => Math.min(1, (v * 0.34) / Math.max(1, all[i]))), out[2].map((v) => Math.min(1, v / sharpest))];
+}
+export function drawBars(x, w, W, H, d, { a = 0, b = w.n, step = 7, y0 = 0, low = 0.07 } = {}) {
+  const p = palette(), s = Math.max(3, Math.round(step * d)), bw = Math.max(2, Math.round(s * 0.62)), n = Math.ceil(W / s), [q, m, hi] = heights(w, a, b, n), r = bw / 2, B = y0 + H;
+  const put = (color, top, size) => { x.fillStyle = color; x.beginPath(); for (let i = 0; i < n; i++) { const hh = Math.max(bw, (low + (0.93 - low) * q[i]) * H), t = top(hh, i), z = size(hh, i); if (z < bw * 0.6) continue; x.roundRect(i * s + (s - bw) / 2, B - hh + t, bw, z, r); } x.fill(); };
+  put(p.lo, () => 0, (hh) => hh + r); if (p.mid !== p.lo) put(p.mid, () => 0, (hh, i) => hh * 0.6 * m[i] + hh * 0.32 * hi[i]); put(p.hi, () => 0, (hh, i) => hh * 0.32 * hi[i]);
+}
+
 /* Onde agrandie de la platine : dessinée une seule fois, par bandes d'un millier de pixels posées dans un ruban, avec
    les temps de la mesure. Ensuite le ruban glisse tout seul : rien n'est redessiné pendant la lecture. */
 export class Strip {
-  constructor() { this.el = document.createElement("div"); this.el.className = "dk-strip"; this.tiles = new Map(); this.sig = ""; }
+  constructor() { this.el = document.createElement("div"); this.el.className = "dk-strip"; this.tiles = new Map(); this.sig = ""; this.T = null; }
   /* w : onde ; pps : pixels d'écran par seconde ; H : hauteur (en vrais pixels) ; grid : { pos, bpm, beat } */
-  use(w, pps, H, d, grid) {
+  use(w, pps, H, d, grid) { return using(this.T, () => this.use_(w, pps, H, d, grid)); }
+  use_(w, pps, H, d, grid) {
     const sig = [pps.toFixed(3), H, d, grid?.pos, grid?.bpm, grid?.beat, palette().lo, palette().hi].join(); if (sig === this.sig && w === this.w) return;
     for (const c of this.tiles.values()) c.remove(); this.tiles.clear(); const bar = Math.max(1, Math.round(d * 1.5)), gap = Math.max(0, Math.round(d * 0.5)); Object.assign(this, { sig, w, pps, H, d, grid, bar, gap, TW: (bar + gap) * Math.floor(1024 / (bar + gap)) });
   }
@@ -110,7 +129,7 @@ export class Strip {
   /* Pose les bandes visibles entre deux instants, et une d'avance ; retire celles qui sont loin. */
   show(t0, t1) {
     const k0 = Math.floor((t0 * this.pps) / this.TW), k1 = Math.floor((t1 * this.pps) / this.TW) + 1;
-    for (let k = k0; k <= k1; k++) if (!this.tiles.has(k)) { const c = this.tile(k); this.tiles.set(k, c); this.el.append(c); }
+    for (let k = k0; k <= k1; k++) if (!this.tiles.has(k)) { const c = using(this.T, () => this.tile(k)); this.tiles.set(k, c); this.el.append(c); }
     for (const [k, c] of this.tiles) if (k < k0 - 2 || k > k1 + 2) { c.remove(); this.tiles.delete(k); }
   }
 }

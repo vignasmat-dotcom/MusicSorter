@@ -90,7 +90,6 @@ export const step = act(async (d) => {
 });
 /* Entier ou extrait : le même morceau repart, sans rien perdre d'autre. */
 export function setWhole(v) { if (whole() === v) return; memo.set("entier", v); if (mineNow() && can(X.item)) start(X.item, X.list, X.onstate); }
-export const isWhole = () => !!X?.url && X.url !== X.item.url || kindOf(X?.item.url || "") !== "son";
 export const page = () => (!X ? "" : X.url?.startsWith("yt:") ? `https://www.youtube.com/watch?v=${X.url.slice(3)}` : X.item.link || (X.url?.startsWith("sp:") ? `https://open.spotify.com/track/${X.url.slice(3)}` : ""));
 
 /* A/B : saute de ce résultat à ton fichier, au même endroit du morceau, et retour. */

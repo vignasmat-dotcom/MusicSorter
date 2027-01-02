@@ -128,7 +128,7 @@ class Desktop:
                     pass
 
         def on_loaded():
-            self.theme(dark=self.studio.s.theme_mode != "light")
+            self.theme()
             try:
                 from webview.dom import DOMEventHandler
                 w.dom.document.events.drop += DOMEventHandler(self._on_drop, True, False)
@@ -360,29 +360,33 @@ class Desktop:
             except OSError:
                 pass
 
-    # Le fond de chaque ambiance (mêmes valeurs que dans app/ui/js/themes.js) : la fenêtre s'ouvre déjà dans la bonne couleur
-    GROUND = {"studio": "#191b1e", "nuit": "#030817", "neon": "#06020f", "vinyle": "#0e0a07", "rouge": "#080102"}
-
     def ground(self) -> str:
-        s = self.studio.s
-        return "#e8ebee" if s.theme_mode == "light" else self.GROUND.get(s.skin, "#000000")
+        """La couleur de la dernière fois : la fenêtre s'ouvre déjà dedans, sans éclair noir ou blanc."""
+        return self.studio.robe().get("--t-sol") or "#2132ff"
 
-    def theme(self, dark: bool, bg: str = "") -> None:
+    @staticmethod
+    def _deep(bg: str) -> bool:
+        """Un fond assez sombre pour une écriture blanche ?"""
+        r, g, b = (((v / 255 + .055) / 1.055) ** 2.4 if v > 10 else v / 3295 for v in (int(bg[i:i + 2], 16) for i in (1, 3, 5)))
+        return 1.05 / (.2126 * r + .7152 * g + .0722 * b + .05) >= 4.5
+
+    def theme(self, bg: str = "") -> None:
         """Barre de titre assortie à l'interface (Windows 11)."""
         if not WIN or self.window is None:
             return
         for w in (self.window, self.decks):
             if w is not None:
-                self._bar(w, dark, bg)
+                self._bar(w, bg)
 
-    def _bar(self, w, dark: bool, bg: str = "") -> None:
+    def _bar(self, w, bg: str = "") -> None:
         bg = bg if re.fullmatch(r"#[0-9a-fA-F]{6}", bg or "") else self.ground()
+        dark = self._deep(bg)
         colour = int(bg[5:7] + bg[3:5] + bg[1:3], 16)                       # Windows range les couleurs à l'envers : bleu, vert, rouge
         try:
             import ctypes
             hwnd = int(w.native.Handle.ToInt64())
             dwm = ctypes.windll.dwmapi.DwmSetWindowAttribute
-            for attr, value in ((20, int(dark)), (35, colour), (36, 0x00F7F4F1 if dark else 0x001A1511)):
+            for attr, value in ((20, int(dark)), (35, colour), (36, 0x00FFFFFF if dark else 0x00140E10)):
                 v = ctypes.c_int(value)
                 dwm(ctypes.c_void_p(hwnd), attr, ctypes.byref(v), 4)
         except Exception:
@@ -445,7 +449,7 @@ class Desktop:
             self.studio.emit("relay", msg={"to": "main", "k": "bye"})
 
         def loaded():
-            self._bar(w, self.studio.s.theme_mode != "light")
+            self._bar(w)
         w.events.closing += closing
         w.events.closed += closed
         w.events.loaded += loaded
@@ -487,7 +491,7 @@ class Desktop:
             self.mini = None
             return True
         kw = {"width": 460, "height": 132, "resizable": False, "frameless": True, "easy_drag": True, "on_top": True,
-              "background_color": "#0a0b0d" if self.studio.s.theme_mode != "light" else "#f4f6f8"}
+              "background_color": self.ground()}
         m = webview.create_window(f"{APP_NAME} mini", self.server.url + "&mini=1", **kw)
         self.mini = m
 

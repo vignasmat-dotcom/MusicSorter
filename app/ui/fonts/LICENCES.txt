@@ -1,9 +1,9 @@
-Polices utilisées par MusicSorter : Saira et Instrument Sans.
-Elles sont libres (SIL Open Font License 1.1). Saira est fournie allégée : seules les graisses et les
-largeurs utilisées à l'écran ont été gardées.
+Polices utilisées par MusicSorter : Anybody (les grands titres) et Hanken Grotesk (le reste).
+Elles sont libres (SIL Open Font License 1.1). Elles sont fournies allégées : seules les lettres, les
+graisses et les largeurs utilisées à l'écran ont été gardées.
 
-Copyright 2020 The Saira Project Authors (https://github.com/Omnibus-Type/Saira)
-Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
+Copyright 2020 The Anybody Project Authors (https://github.com/Etcetera-Type-Co/Anybody)
+Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

@@ -1,4 +1,71 @@
 {
+ "8.0.0": {
+  "titre": "Un nouveau style, et une page d’accueil.",
+  "points": [
+   [
+    "sun",
+    "Le style Couleur",
+    "Tout le logiciel prend la couleur de la pochette qui joue. Le bouton « Nuit », en haut, le passe en sombre pour la cabine."
+   ],
+   [
+    "spark",
+    "Une page d’accueil",
+    "Le morceau en cours en grand, ce qui t’attend, tes derniers arrivés et ton dernier mix, à un clic."
+   ],
+   [
+    "decks",
+    "Deux platines, deux couleurs",
+    "Chaque platine a la couleur de son morceau : tu sais d’un coup d’œil laquelle tu touches."
+   ],
+   [
+    "gear",
+    "À ton goût",
+    "Réglages › Apparence : garde une couleur pour de bon, ou reprends l’ambiance que tu avais avant."
+   ]
+  ],
+  "en": {
+   "titre": "A new style, and a home page.",
+   "points": [
+    [
+     "The Colour style",
+     "The whole app takes the colour of the cover that’s playing. The “Night” button at the top turns it dark for the booth."
+    ],
+    [
+     "A home page",
+     "The current track writ large, what’s waiting, your latest arrivals and your last mix, one click away."
+    ],
+    [
+     "Two decks, two colours",
+     "Each deck wears its track’s colour: one glance tells you which one you’re touching."
+    ],
+    [
+     "Your way",
+     "Settings › Appearance: keep one colour for good, or go back to the mood you had before."
+    ]
+   ]
+  },
+  "nl": {
+   "titre": "Een nieuwe stijl, en een startpagina.",
+   "points": [
+    [
+     "De stijl Kleur",
+     "Het hele programma neemt de kleur aan van de hoes die speelt. De knop “Nacht” bovenaan maakt het donker voor in de booth."
+    ],
+    [
+     "Een startpagina",
+     "Het huidige nummer in het groot, wat er wacht, je laatst toegevoegde nummers en je laatste mix, met één klik."
+    ],
+    [
+     "Twee draaitafels, twee kleuren",
+     "Elke draaitafel krijgt de kleur van zijn nummer: in één oogopslag weet je welke je aanraakt."
+    ],
+    [
+     "Zoals jij het wilt",
+     "Instellingen › Uiterlijk: houd één kleur voorgoed, of neem de sfeer van vroeger terug."
+    ]
+   ]
+  }
+ },
  "7.9.0": {
   "titre": "Trouve tes prochains morceaux.",
   "points": [

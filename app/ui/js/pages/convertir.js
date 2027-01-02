@@ -1,6 +1,6 @@
 /* « Convertir en MP3 » : des FLAC, WAV et AIFF en MP3, avec leurs infos, leur pochette et leurs repères. Les originaux sont gardés. */
 import { $, h, fill, icon, api, act, bus, num, plural, menu, segmented, base, toast, tr, DEC } from "../lib.js";
-import { S, memo, library, styleColor } from "../store.js";
+import { S, memo, styleColor } from "../store.js";
 import { pickFolder } from "../parts.js";
 
 let head = () => {}, body = null, O = null, plan = null, last = null, fresh = null, turn = 0;

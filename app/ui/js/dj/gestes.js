@@ -9,7 +9,6 @@ import { pad } from "./dehors.js";
 /* La liste et les ondes : ici, ou dans la fenêtre détachée. */
 const page = new Proxy(here, { get: (o, k) => (!away() ? o[k] : k === "chosen" ? chosenThere : ["browse", "zoom", "cycleFits", "focusSearch"].includes(k) ? (...a) => pageDo(k, ...a) : o[k]) });
 const { decks, desk } = T, down = { a: {}, b: {} }, shifted = { a: false, b: false }, adj = { a: "", b: "" };
-export const anyShift = () => shifted.a || shifted.b;
 const see = () => { if (S.page !== "platines" && !away()) bus.emit("goto", { page: "platines" }); };
 let tour = 720; export const setTour = (n) => { tour = n || 720; };
 /* Régler le début ou la fin de la boucle avec le plateau. */

@@ -1,8 +1,9 @@
 /* Page « Platines » : deux morceaux, deux ondes qui défilent ensemble, une console. Tout se commande aussi depuis un contrôleur (dj/gestes.js). */
-import { $, $$, h, fill, icon, api, act, bus, time, bpm, clamp, menu, popover, closePopover, confirm, plural, segmented, toggle, debounce, lively, animated, toast, choices, rem, tr, DEC } from "../lib.js";
-import { S, memo, track, library, all, matcher, keyColor, styleColor } from "../store.js";
+import { $, h, fill, icon, api, act, bus, time, bpm, clamp, menu, popover, closePopover, confirm, plural, segmented, toggle, debounce, lively, toast, tr, DEC } from "../lib.js";
+import { S, memo, track, library, all, matcher, keyColor } from "../store.js";
 import { cover, keyPill, usable, platter, trackMenu } from "../parts.js";
-import { Strip, drawWave, sharp } from "../wave.js";
+import { Strip, drawWave, sharp, using } from "../wave.js";
+import { colours, tint } from "../themes.js";
 import { TrackList } from "../list.js";
 import { knob, fader, press } from "../dj/boutons.js";
 import * as T from "../dj/table.js";
@@ -10,7 +11,7 @@ import { splitDialog, COLOR as PART } from "../pistes.js";
 import { done } from "./sets.js";
 
 const { decks, desk, IDS } = T, V = {}, PARTS = { voix: "Voix", instrumental: "Instru", batterie: "Batterie", basse: "Basse", melodie: "Mélodie" };
-const MODES = [["reperes", "Repères"], ["boucles", "Boucles"], ["sauts", "Sauts"], ["pistes", "Pistes"], ["effets", "Effets"], ["effets2", "Effets 2"], ["tons", "Tons"], ["sons", "Sons"]];
+const MODES = [["reperes", "Repères"], ["boucles", "Boucles"], ["sauts", "Sauts"], ["pistes", "Pistes"], ["effets", "FX 1"], ["effets2", "FX 2"], ["tons", "Tons"], ["sons", "Sons"]];
 const LOOPS = [0.25, 0.5, 1, 2, 4, 8, 16, 32], JUMPS = [-1, 1, -2, 2, -4, 4, -8, 8], TONES = [4, 5, 6, 7, 0, 1, 2, 3];
 let root, el = {}, list = null, id = 0, span = memo.get("djzoom", 8), active = "a", search = "", fits = "", good = null, until = 0, unplayed = false;
 export const focus = (d) => { active = d; for (const k of IDS) V[k]?.box.classList.toggle("on", k === d); };
@@ -25,9 +26,9 @@ export function mount(e) {
   el.waves.addEventListener("wheel", (ev) => { ev.preventDefault(); zoom(ev.deltaY > 0 ? 1.18 : 0.85); }, { passive: false });
   el.host = h("div.list-host.dj-list"); el.find = h("input", { type: "search", placeholder: "Chercher un morceau…", spellcheck: "false", oninput: debounce(() => { search = el.find.value; fillList(); }, 90), onkeydown: (ev) => { if (ev.key === "Enter") { const u = chosen(); if (u) into(u); } if (ev.key === "ArrowDown") { ev.preventDefault(); list.view.focus(); list.key({ key: "ArrowDown", preventDefault() {} }); } } }); el.fits = h("div.dj-fits");
   fill(root, (el.bar = h("header.dj-bar")), el.waves, h("div.dj-mid", V.a.box, (el.mixer = console_()), V.b.box), h("section.dj-bot", h("div.bar", h("label.field.search", icon("search"), el.find), el.fits, h("span.grow"), (el.count = h("small.dim"))), el.host)); bar();
-  list = new TrackList(el.host, { cols: ["title", "wave", "bpm", "cam", "energy", "rating", "genre"], store: "platines", sort: null, onplay: into, badge: (u) => (decks.a.uid === u ? "1" : "") + (decks.b.uid === u ? "2" : ""), been, drag: { on: () => true, roll() {}, drop: (ids, to) => T.load(to, ids[0]) }, menu: (ids) => [{ sep: 1 }, ...IDS.map((k) => ({ label: `Charger sur la platine ${T.no(k)}`, icon: "decks", onclick: () => T.load(k, ids[0]) }))], empty: () => (library().length || all().length ? h("p.dim", "Rien ne correspond.") : h("div.nothing", icon("crates"), h("p", "Range ou analyse de la musique : elle apparaîtra ici."))) });
+  list = new TrackList(el.host, { cols: ["title", "wave", "bpm", "cam", "energy", "rating", "genre"], store: "platines", sort: null, tight: true, onplay: into, badge: (u) => (decks.a.uid === u ? "1" : "") + (decks.b.uid === u ? "2" : ""), been, drag: { on: () => true, roll() {}, drop: (ids, to) => T.load(to, ids[0]) }, menu: (ids) => [{ sep: 1 }, ...IDS.map((k) => ({ label: `Charger sur la platine ${T.no(k)}`, icon: "decks", onclick: () => T.load(k, ids[0]) }))], empty: () => (library().length || all().length ? h("p.dim", "Rien ne correspond.") : h("div.nothing", icon("crates"), h("p", "Range ou analyse de la musique : elle apparaîtra ici."))) });
   bus.on("dj", ({ id: k, what }) => { V[k].changed(what); if (what === "load" || what === "names") { list.refresh(); if (fits === k && what === "load") askFits(); drawFits(); } wake(); }); bus.on("djknob", ({ id: k, k: n }) => { if (k) V[k].knobs[n]?.sync(); else master(n); wake(); }); bus.on("djmode", (k) => V[k].pads()); bus.on("djpower", bar); bus.on("midi", bar); bus.on("djsound", () => sound($(".dj-sound", root))); bus.on("djtape", tape); bus.on("djplayed", () => { drawFits(); unplayed ? fillList(true) : list.refresh(); });
-  bus.on("library", () => fillList()); bus.on("tracks", debounce(() => { if (S.page === "platines") fillList(true); }, 300)); bus.on("palette", () => { for (const k of IDS) { V[k].strip.sig = ""; V[k].size = 0; V[k].draw(); } wake(); }); bus.on("split", () => IDS.forEach((k) => decks[k].mode === "pistes" && V[k].pads()));
+  bus.on("library", () => fillList()); bus.on("tracks", debounce(() => { if (S.page === "platines") fillList(true); }, 300)); bus.on("palette", () => { for (const k of IDS) V[k].dye(); }); bus.on("split", () => IDS.forEach((k) => decks[k].mode === "pistes" && V[k].pads()));
   new ResizeObserver(() => { for (const k of IDS) V[k].size = 0; wake(); }).observe(root); root.addEventListener("pointerdown", () => { T.power().catch((x) => { console.error(x); toast("Le son n’a pas pu démarrer sur ce PC.", "error"); }); T.wake(); }, true); focus("a"); master();
 }
 export function show(arg) { fillList(); if (arg?.uid) T.load(arg.to || T.free() || "a", arg.uid, arg); for (const k of IDS) { V[k].size = 0; V[k].draw(); } wake(); requestAnimationFrame(() => list.measure()); }
@@ -38,6 +39,8 @@ export const zoom = (k) => { span = clamp(span * k, 2, 40); memo.set("djzoom", s
 export const cycleFits = () => { setFits(fits === "" ? (decks.a.uid ? "a" : decks.b.uid ? "b" : "") : fits === "a" && decks.b.uid ? "b" : ""); };
 
 /* ------------------------------------------------------------------ une platine */
+/* Les huit onglets tiennent toujours : les lettres se resserrent autant qu'il faut (dans toutes les langues). */
+function squeeze(e) { if (!e.clientWidth) return; for (const k of [76, 70, 64, 58, 54, 50]) { e.style.setProperty("--serre", `${k}%`); if (e.scrollWidth <= e.clientWidth) return; } }
 class Deck {
   constructor(k) {
     const d = (this.d = decks[k]); this.k = k; this.size = 0; this.said = ""; this.strip = new Strip(); this.flags = h("div.dk-flags"); this.strip.el.append(this.flags); this.wv = h("div.dj-wv", this.strip.el, h("i.dk-head")); this.lane = h("div.dj-lane", { "data-drop": k }, h("b.dj-n", String(T.no(k))), this.wv); this.scrub();
@@ -51,12 +54,14 @@ class Deck {
     this.half = b("", "", "Boucle deux fois plus courte", () => (d.loop ? T.loopX(k, 0.5) : this.sizeBy(-1)), "÷2"); this.loop = b("lp", "loop", "Boucle, à partir d’ici", () => T.auto(k, d.size || 4), "4"); this.twice = b("", "", "Boucle deux fois plus longue", () => (d.loop ? T.loopX(k, 2) : this.sizeBy(1)), "×2"); this.lin = b("", "", "Début de la boucle", () => T.loopIn(k), "IN"); this.lout = b("", "", "Fin de la boucle", () => T.loopOut(k), "OUT");
     this.tf = fader({ label: `Tempo, platine ${T.no(k)}`, axis: "x", reset: 0.5, step: 0.005, get: () => d.slider, set: (x) => T.tempo(k, x), say: () => pct(d.tempo - 1) }); this.rg = h("button.dj-rg", { "data-tip": "Course du tempo", onclick: () => T.range(k) });
     this.down = press(h("button.key", { "aria-label": "Ralentir un instant", "data-tip": "Ralentir tant qu’on appuie" }, icon("minus")), () => T.hold(k, -0.04), () => T.hold(k, 0)); this.up = press(h("button.key", { "aria-label": "Accélérer un instant", "data-tip": "Accélérer tant qu’on appuie" }, icon("plus")), () => T.hold(k, 0.04), () => T.hold(k, 0));
-    this.tabs = h("div.dj-tabs", { role: "tablist" }, MODES.map(([m, l]) => h("button", { role: "tab", "data-m": m, onclick: () => mode(k, m) }, l))); this.grid = h("div.dj-pads");
+    this.tabs = h("div.dj-tabs", { role: "tablist" }, MODES.map(([m, l]) => h("button", { role: "tab", "data-m": m, onclick: () => mode(k, m) }, l))); new ResizeObserver(() => squeeze(this.tabs)).observe(this.tabs); this.grid = h("div.dj-pads");
     this.box = h("section.dj-deck", { "data-drop": k, "aria-label": `Platine ${T.no(k)}` },
       h("div.dj-top", h("b.dj-n", String(T.no(k))), this.art, h("div.dj-names", this.title, this.artist), this.key, h("button.dg.dj-bpm", { "data-tip": "Taper un BPM", onclick: (e) => this.ask(e.currentTarget) }, this.bpm, this.pct), h("div.dg.dj-time", this.left, this.at), h("button.ico.small.dj-more", { "aria-label": "Plus", onclick: (e) => this.menu(e.currentTarget) }, icon("dots"))),
       this.ov, h("div.dj-body", this.jog, h("div.dj-right", this.tabs, this.grid)), h("div.dj-low", this.cue, this.play, h("div.dj-c", h("div.dj-row", this.sync, this.lock, this.q, h("span.grow"), h("div.dj-loop", this.lin, this.lout, this.half, this.loop, this.twice)), h("div.dj-row", this.down, this.tf, this.up, this.rg))));
     this.box.addEventListener("pointerdown", () => focus(k)); this.lane.addEventListener("pointerdown", () => focus(k)); this.knobs = {}; this.changed("load");
   }
+  /* La platine prend la couleur de son morceau. */
+  async dye() { const u = this.d.uid, T = u ? await colours(track(u)) : null; if (u !== this.d.uid) return; this.T = this.strip.T = T; for (const e of [this.box, this.lane]) tint(e, T); this.strip.sig = ""; this.size = 0; this.draw(); wake(); }
   sizeBy(n) { T.setSize(this.k, LOOPS[clamp(LOOPS.indexOf(this.d.size || 4) + n, 0, LOOPS.length - 1)]); }
   menu(a) { const d = this.d, k = this.k, t = track(d.uid); menu(a, [{ label: "Le même morceau que l’autre platine", icon: "layers", onclick: () => T.double(k), disabled: !decks[T.other(k)].uid }, t && { label: "Montrer ce qui va avec", icon: "wheel", onclick: () => setFits(k) }, t && { label: "Début du morceau", icon: "prev", onclick: () => T.seek(k, 0) }, t && d.grid && { label: "Le premier temps est ici", icon: "magnet", onclick: act(() => T.regrid(k)) }, t && { sep: 1 }, t && { label: "Plus d’actions…", icon: "dots", onclick: () => setTimeout(() => trackMenu(a, [d.uid]), 160) }, t && { label: "Enlever de la platine", icon: "x", disabled: d.playing, onclick: () => T.eject(k) }]); }
   ask(a) { const d = this.d; if (!d.grid) return; const i = h("input.txt.mono", { value: bpm(d.live), inputmode: "decimal", autofocus: true, onkeydown: (e) => { if (e.key === "Enter") { const v = parseFloat(i.value.replace(",", ".")); if (v > 30 && v < 300) { T.bpmTo(this.k, v); $(".pop")?.remove(); } } } }); popover(a, h("div.dj-ask", h("span", "BPM"), i, h("button.btn.small", { onclick: () => { T.tempo(this.k, 0.5); } }, "Tempo d’origine")), { align: "center" }); setTimeout(() => i.select(), 40); }
@@ -65,7 +70,7 @@ class Deck {
   changed(what) {
     const d = this.d, t = track(d.uid);
     if (what === "load" || what === "names") {
-      const sig = [d.uid, d.title, d.artist, t?.cv, d.cam].join("|"); if (sig !== this.who) { this.who = sig; fill(this.art, d.uid ? cover(t, 3) : icon("disc")); this.title.textContent = tr(d.title || "Glisse un morceau ici"); this.artist.textContent = tr(d.uid ? d.artist : "ou double-clique dans la liste"); this.title.dataset.tip = d.title ? `${d.artist} – ${d.title}` : ""; const p = platter("", d.uid ? cover(t, 9) : null); this.disc = p; fill(this.jog, p); this.box.style.setProperty("--c", d.color); this.lane.style.setProperty("--c", d.color); }
+      const sig = [d.uid, d.title, d.artist, t?.cv, d.cam].join("|"); if (sig !== this.who) { this.who = sig; fill(this.art, d.uid ? cover(t, 3) : icon("disc")); this.title.textContent = tr(d.title || "Glisse un morceau ici"); this.artist.textContent = tr(d.uid ? d.artist : "ou double-clique dans la liste"); this.title.dataset.tip = d.title ? `${d.artist} – ${d.title}` : ""; const p = platter("", d.uid ? cover(t, 9) : null); this.disc = p; fill(this.jog, p); this.box.style.setProperty("--c", d.color); this.lane.style.setProperty("--c", d.color); this.dye(); }
       this.box.classList.toggle("empty", !d.uid); this.box.classList.toggle("loading", d.loading === "son"); this.size = 0; this.sig = ""; this.draw(); this.pads();
     }
     if (what === "pads" || what === "parts") { this.sig = ""; this.draw(); this.pads(); } if (what === "tempo" || what === "load" || what === "state") this.tempo(); if (what === "take") this.tf.classList.add("take"); this.lights(); this.pads(true);
@@ -93,7 +98,7 @@ class Deck {
   }
   /* L'onde d'ensemble et ses repères. */
   draw() {
-    const d = this.d; if (!this.ov.clientWidth) return; const [x, W, H, r] = sharp(this.cv); if (d.wave) drawWave(x, d.wave, W, H, { bar: Math.max(1, Math.round(r)), b: d.dur / d.wave.hop }); const pc = (s) => `${(s / (d.dur || 1)) * 100}%`;
+    const d = this.d; if (!this.ov.clientWidth) return; const [x, W, H, r] = sharp(this.cv); if (d.wave) using(this.T, () => drawWave(x, d.wave, W, H, { bar: Math.max(1, Math.round(r)), b: d.dur / d.wave.hop })); const pc = (s) => `${(s / (d.dur || 1)) * 100}%`;
     fill(this.marks, d.wave && d.cues.map((c) => h("i", { style: { left: pc(c.pos), "--c": c.color } }))); this.ovW = this.ov.clientWidth;
   }
 

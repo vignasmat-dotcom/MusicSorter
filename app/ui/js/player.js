@@ -1,8 +1,8 @@
 /* Le lecteur : UNE platine pour tout, tes morceaux comme les résultats trouvés en ligne. Plateau qui tourne, CUE et PLAY lumineux, temps de la mesure, niveau de sortie ;
    agrandie, l'onde défile sous la tête de lecture et chaque repère a son pad. */
-import { $, h, add, fill, icon, api, act, bus, time, bpm, clamp, raf, menu, toast, animated, lively, tr } from "./lib.js";
+import { $, h, add, fill, icon, api, act, bus, time, bpm, clamp, raf, rem, menu, toast, lively, tr } from "./lib.js";
 import { S, memo, track, keyColor, styleColor } from "./store.js";
-import { loadWave, fetchWave, drawWave, sharp, palette, Strip } from "./wave.js";
+import { loadWave, fetchWave, drawBars, sharp, palette, Strip } from "./wave.js";
 import { cover, platter } from "./parts.js";
 import { passages } from "./sons.js";
 import * as hear from "./hear.js";
@@ -149,8 +149,8 @@ function make() {
   el.pick = h("button.btn.small.primary", { onclick: () => bus.emit("pick", { uid: P.item.uid, id: P.item.pick }) }, icon("check"), "C’est lui"); el.res = h("div.p-res", el.mode, el.link, el.pick);
   el.prev = h("button.key", { "aria-label": "Précédent", onclick: () => step(-1) }, icon("prev")); el.next = h("button.key", { "aria-label": "Suivant", onclick: () => step(1) }, icon("next"));
   fill(el.box, h("div.deck", h("div.dk-side", el.bigJog, el.jumps), h("div.dk-main", h("div.dk-wave", el.zoom, h("i.dk-head"), h("div.dk-zoom", h("button.key", { "aria-label": "Voir plus large", "data-tip": "Voir plus large (molette)", onclick: () => zoomBy(1.4) }, icon("minus")), h("button.key", { "aria-label": "Voir de plus près", "data-tip": "Voir de plus près (molette)", onclick: () => zoomBy(0.7) }, icon("plus")))), el.pads), el.stems),
-    h("div.p-row", el.jog, el.cue, el.play, h("div.p-skip", el.prev, el.next), h("div.p-names", el.title, el.artist, (el.site = h("small.p-site"))), el.wave, el.time, el.tempo, el.key, el.ab, el.res, h("div.p-out", el.vu, el.vol),
-      h("div.p-end", h("button.ico.small.p-party", { "data-tip": "Mode soirée (F11)", "aria-label": "Mode soirée", onclick: () => bus.emit("party") }, icon("party")), h("button.ico.small.p-mini", { "data-tip": "Mini-lecteur", "aria-label": "Mini-lecteur", onclick: () => bus.emit("mini") }, icon("mini")), h("button.ico.small", { "data-tip": "Fermer le lecteur", "aria-label": "Fermer le lecteur", onclick: close }, icon("x")))));
+    h("div.p-row", el.jog, el.cue, el.play, h("div.p-skip", el.prev, el.next), h("div.p-names", el.title, el.artist, (el.site = h("small.p-site"))), el.time, el.tempo, el.key, el.ab, el.res, h("div.p-out", el.vu, el.vol),
+      h("div.p-end", h("button.ico.small.p-party", { "data-tip": "Mode soirée (F11)", "aria-label": "Mode soirée", onclick: () => bus.emit("party") }, icon("party")), h("button.ico.small.p-mini", { "data-tip": "Mini-lecteur", "aria-label": "Mini-lecteur", onclick: () => bus.emit("mini") }, icon("mini")), h("button.ico.small", { "data-tip": "Fermer le lecteur", "aria-label": "Fermer le lecteur", onclick: close }, icon("x")))), el.wave);
   wavePointer(); deckPointer(); jogPointer();
   el.zoom.append(strip.el); strip.el.append(flags);
   new ResizeObserver(raf(() => { waveW = 0; paint(); })).observe(el.wave); new ResizeObserver(raf(() => { deckW = 0; deck(); })).observe(el.zoom);
@@ -202,7 +202,7 @@ function paint() {
   if (!el.box || !P.kind) return; if (!waveW) waveW = el.wave.clientWidth;
   const [x, W, H, d] = sharp(el.cv);
   if (P.paintWith) P.paintWith(x, W, H, d, false);
-  else if (P.wave) drawWave(x, P.wave, W, H, { bar: Math.max(1, Math.round(d)), b: P.dur / P.wave.hop });
+  else if (P.wave) drawBars(x, P.wave, W, H, d, { b: Math.min(P.wave.n, P.dur / P.wave.hop), step: (rem() * (H > 110 * d ? 9 : 7)) / 16 });
   else plainWave(x, W, H, d);
   const cues = shown(), D = P.dur || 1, pc = (s) => `${(s / D) * 100}%`;
   fill(el.marks, cues.map((c, i) => h("button.p-cue", { style: { left: pc(c.pos), "--c": c.color }, "aria-label": c.name, "data-tip": `${c.name} · ${time(c.pos)}${i < 8 ? ` · touche ${i + 1}` : ""}`, onclick: (e) => { e.stopPropagation(); seek(c.pos); resume(); }, onpointerdown: (e) => e.stopPropagation(), oncontextmenu: (e) => { e.preventDefault(); e.stopPropagation(); cueMenu(e, c); } })));
@@ -242,7 +242,7 @@ function pulse(D) {
 function ride() {
   for (const a of moves.splice(0)) a.cancel(); const D = P.dur; if (!(D > 0) || !el.box) return;
   const go = (e, from, to) => { const a = e.animate([{ transform: from }, { transform: to }], { duration: D * 1000, fill: "both" }); a.pause(); moves.push(a); };
-  go(el.head, "translateX(0)", `translateX(${waveW}px)`); go(el.done, "scaleX(0)", "scaleX(1)"); go(el.disc.mark, "rotate(0deg)", `rotate(${(D / TURN) * 360}deg)`);
+  go(el.head, "translateX(0)", `translateX(${waveW}px)`); go(el.done, "scaleX(1)", "scaleX(0)"); go(el.disc.mark, "rotate(0deg)", `rotate(${(D / TURN) * 360}deg)`);
   if (P.big) { go(el.disc2.mark, "rotate(0deg)", `rotate(${(D / TURN) * 360}deg)`); if (deckW) go(strip.el, "translateX(0)", `translateX(${(-D * deckW) / span()}px)`); }
   pulse(D);
   sync(true);
@@ -337,4 +337,3 @@ const reloadStems = async () => { const uid = P.uid, d = await api("detail", { u
 bus.on("library", () => { if (P.uid < 0 && !track(P.uid)) close(); });
 bus.on("palette", () => { waveW = deckW = 0; strip.sig = ""; paint(); });
 export const redraw = () => paint();
-export const reloadCues = async () => { if (P.kind !== "track") return; const d = await api("detail", { uid: P.uid }, { quiet: true }).catch(() => null); if (d) { P.cues = d.cues; paint(); } };

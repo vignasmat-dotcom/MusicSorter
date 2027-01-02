@@ -1,4 +1,4 @@
-# MusicSorter 7
+# MusicSorter 8
 
 Écoute ta musique, trouve son style, sa tonalité, son tempo et sa pochette, puis range tout :
 **un dossier par style ou un dossier par artiste**, au choix. Et une fois rangée, tu peux la mixer.
@@ -27,7 +27,7 @@ La version en dossier marche toujours : « Lancer MusicSorter (Windows) », ou `
 
 ## S'en servir
 
-La page **Trier** a trois écrans en haut : ce que tu tries, comment c'est rangé, et où ça va. Clique dessus pour les changer.
+La page **Trier** a trois grandes touches en haut : ce que tu tries, comment c'est rangé, et où ça va. Clique dessus pour les changer.
 Le gros bouton à droite fait le reste.
 
 1. **Analyser** : rien ne bouge. La liste s'affiche tout de suite et se remplit pendant l'écoute.
@@ -40,7 +40,8 @@ Un clic sur ✓ pour confirmer (ou un autre style), et il part à sa place. Ça 
 
 | Page | À quoi elle sert |
 | --- | --- |
-| **Bibliothèque** | Ta musique en bacs à disques : par style, par artiste, en liste, en playlists. Filtres BPM, clé, énergie, ambiance, voix, étoiles, étiquettes. Groupée « par version », elle met ensemble l'Original, l'Extended et les remixes d'un titre : le cœur choisit ta préférée. « Dossiers par… » change le rangement de tout ce qui est déjà rangé. |
+| **Accueil** | Le morceau en cours en grand, ce qui t'attend (à ranger, à vérifier, nouvelles sorties, ton dernier mix…) et tes derniers arrivés. |
+| **Musique** | Ta bibliothèque en bacs à disques : par style, par artiste, en liste, en playlists. Filtres BPM, clé, énergie, ambiance, voix, étoiles, étiquettes. Groupée « par version », elle met ensemble l'Original, l'Extended et les remixes d'un titre : le cœur choisit ta préférée. « Dossiers par… » change le rangement de tout ce qui est déjà rangé. |
 | **Platines** | Deux platines et une console pour mixer en direct, à la souris, au clavier ou avec un contrôleur (DDJ-FLX4, autres DDJ, Hercules…). |
 | **Mixer** | *Mix* : compose un set tout seul ou à la main, chaque transition calée sur les temps, réglable, à écouter et à enregistrer en MP3. *Tonalités* : la roue des clés. *Mashups* : deux morceaux joués ensemble. |
 | **Nouveautés** | Les sorties de tes artistes et des labels que tu suis, et les classements par style. Tout s'écoute (30 secondes). |
@@ -91,8 +92,11 @@ Double-clique un morceau : il joue en bas, avec sa forme d'onde en trois couleur
   16 temps, et un pad par repère (A à H). Un pad vide pose un repère à cet endroit.
 - À droite de l'onde, les **pistes séparées** : coupe la voix, la batterie, la basse ou la mélodie en direct (touches V, B, N
   et virgule), clic droit pour n'en écouter qu'une.
-- Réglages › Apparence : six ambiances sombres et une claire, la couleur des voyants, **ta photo en fond** (une copie est gardée avec les réglages, l'original
-  n'est pas touché), la taille, les animations et le **mode tactile**. Au doigt : un toucher choisit, deux écoutent, le doigt posé ouvre le menu.
+- **Couleur** : tout le logiciel prend la couleur de la pochette qui joue, et chaque platine celle de son morceau. Le bouton **Nuit**, en haut,
+  le passe en sombre, et **Plein jour** le ramène.
+- Réglages › Apparence : garder une couleur pour de bon, ou choisir une ambiance fixe (Cabine, Studio, Bleu nuit, Néon, Vinyle, Rouge club, Clair),
+  **ta photo en fond** (une copie est gardée avec les réglages, l'original n'est pas touché), la taille, les animations et le **mode tactile**.
+  Au doigt : un toucher choisit, deux écoutent, le doigt posé ouvre le menu.
 
 ### Les deux platines
 
@@ -179,7 +183,7 @@ festivals des prochains mois, tes artistes en premier. Eux, il les cherche jusqu
 
 ### C'est quoi ce morceau ?
 
-Le micro à côté de la recherche de la bibliothèque, ou Outils. Appuie sur le disque et laisse jouer : quatre secondes suffisent souvent,
+Le micro à côté de la recherche de la page Musique, ou Outils. Appuie sur le disque et laisse jouer : quatre secondes suffisent souvent,
 vingt-deux au plus. Choisis **le micro** ou **le son du PC** (Windows te demande quel écran partager : prends l'écran entier, et coche la
 case « audio »).
 
@@ -305,7 +309,7 @@ est ensuite cherché en arrière-plan sur **YouTube** et **Audius**, sans compte
 - **Réanalyser** (dans les résultats, ou clic droit sur une sélection) refait tout : son, nom, style, pochette. Il demande avant de toucher à tes corrections.
   Deezer et Apple Music ne donnent que 30 secondes : le morceau complet vient du lecteur officiel de YouTube, qui reste visible dans un
   coin. S'il n'y est pas, l'extrait prend le relais. Le bouton **Entier / Extrait** de la barre garde ton choix.
-- Déjà rangé ? Bibliothèque › À vérifier › **Chercher plus loin**, ou clic droit sur une sélection. Un style précis ne change pas :
+- Déjà rangé ? Musique › À vérifier › **Chercher plus loin**, ou clic droit sur une sélection. Un style précis ne change pas :
   seuls les styles inconnus ou trop vagues bougent, le reste est complété. C'est annulable dans l'historique.
 - **Fuvi Clan** et les autres pools de DJ demandent ton compte et interdisent la recherche automatique : « Ouvrir ailleurs » copie le nom et ouvre leur site.
   Le style et le BPM que Fuvi Clan écrit dans ses fichiers sont lus d'office.
@@ -423,7 +427,7 @@ corrections de style, playlists, règles et réglages voyagent. La musique et te
 | Ctrl + F | chercher |
 | Ctrl + S | enregistrer le travail tout de suite (il l'est déjà tout seul) |
 | Ctrl + Z | annuler la dernière action |
-| F1, F3 à F8 | changer de page |
+| F1, F3 à F9 | changer de page (F9 : l'accueil) |
 
 Clic droit sur un morceau : toutes les actions. Clic droit sur la forme d'onde : poser un repère.
 
@@ -448,7 +452,7 @@ python musicsorter.py trier ./entrants ./bibliotheque --par artiste
 python musicsorter.py --help
 ```
 
-Polices : Saira et Instrument Sans (licence libre OFL, voir `app/ui/fonts/LICENCES.txt`).
+Polices : Anybody et Hanken Grotesk (licence libre OFL, voir `app/ui/fonts/LICENCES.txt`).
 Reconnaissance au son : réseau Discogs-EffNet du Music Technology Group, Universitat Pompeu Fabra (usage non commercial,
 voir `core/oreille-LICENCE.txt`). Sans le fichier `core/oreille.npz`, tout le reste marche (sans style au son, voix ni ambiance précise).
 Tonalité : réseau S-KEY de Deezer Research ; premier temps : réseau Beat This! de l'université Johannes Kepler de Linz ; séparation :

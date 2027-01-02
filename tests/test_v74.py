@@ -161,7 +161,7 @@ class Fenetre(unittest.TestCase):
                            destroy=lambda: sent.append("fermée"), restore=lambda: None, show=lambda: sent.append("devant"), toggle_fullscreen=lambda: sent.append("plein")))
             return made[-1]
         wv = NS(create_window=create, screens=[S(0, 0, 1920, 1080), S(1920, 0, 2560, 1440)])
-        d = desktop.Desktop(NS(s=Settings(), emit=lambda ev, **k: sent.append((ev, k))), NS(url="http://127.0.0.1:9/?k=a"))
+        d = desktop.Desktop(NS(s=Settings(), robe=dict, emit=lambda ev, **k: sent.append((ev, k))), NS(url="http://127.0.0.1:9/?k=a"))
         self.assertFalse(d.decks_window("platines"))                           # pas de vraie fenêtre : la page s'en occupe
         d.window = NS(x=100, y=50)
         with mock.patch.dict(sys.modules, webview=wv):
@@ -185,32 +185,11 @@ class Fenetre(unittest.TestCase):
             self.assertNotIn("x", made[2].k)
 
     def test_couleur_de_la_fenetre(self):
-        d = desktop.Desktop(NS(s=Settings()), NS(url=""))
-        d.studio.s.skin = "vinyle"
-        self.assertEqual(d.ground(), "#0e0a07")
-        d.studio.s.theme_mode = "light"
-        self.assertEqual(d.ground(), "#e8ebee")
-        js = (UI / "js/themes.js").read_text(encoding="utf-8")
-        for k, v in d.GROUND.items():                                          # mêmes couleurs des deux côtés
-            self.assertRegex(js, rf'id: "{k}",[^}}]*b: "{v}"')
-
-
-class Ambiances(unittest.TestCase):
-    def test_chaque_ambiance_est_complete(self):
-        css = (UI / "css/themes.css").read_text(encoding="utf-8")
-        need = {"--bg", "--bg1", "--bg2", "--bg3", "--bg4", "--text", "--dim", "--faint", "--key", "--well", "--face", "--face2", "--screen", "--pit", "--cap0", "--cap1", "--cap2", "--cap3"}
-
-        def lum(c):
-            r = [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
-            r = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in r]
-            return 0.2126 * r[0] + 0.7152 * r[1] + 0.0722 * r[2]
-        for k in desktop.Desktop.GROUND:
-            m = re.search(rf'\[data-skin="{k}"\]:not\(\[data-theme="light"\]\) \{{(.*?)\n\}}', css, re.S)
-            v = dict(re.findall(r"(--[\w-]+): ([^;]+);", m.group(1)))
-            self.assertEqual(need - set(v), set(), k)
-            for a, b, mini in (("--text", "--bg2", 12), ("--dim", "--bg1", 5.5), ("--dim", "--bg3", 4.5)):      # lisible, même le petit texte gris
-                x, y = sorted((lum(v[a]), lum(v[b])), reverse=True)
-                self.assertGreater((x + 0.05) / (y + 0.05), mini, f"{k} {a} sur {b}")
+        robe = {}
+        d = desktop.Desktop(NS(s=Settings(), robe=lambda: robe), NS(url=""))
+        self.assertEqual(d.ground(), "#2132ff")                                # la couleur de la marque, la toute première fois
+        robe["--t-sol"] = "#0e0a07"
+        self.assertEqual(d.ground(), "#0e0a07")                                # puis celle du dernier morceau
 
 
 if __name__ == "__main__":

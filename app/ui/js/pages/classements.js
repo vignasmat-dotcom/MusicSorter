@@ -1,5 +1,5 @@
 /* « Classements » : ce qui tourne en ce moment dans un style, d'après les playlists publiques de Deezer. */
-import { $, $$, h, fill, icon, api, act, bus, num, plural, time, when, segmented, choices, tr } from "../lib.js";
+import { $, $$, h, fill, icon, api, act, bus, plural, time, when, segmented, choices } from "../lib.js";
 import { S, memo, track, styleColor } from "../store.js";
 import { cover, remote, shopMenu } from "../parts.js";
 import { play, preview, previewing } from "../player.js";

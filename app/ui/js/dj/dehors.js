@@ -1,11 +1,12 @@
 /* Les platines vues du reste de l'application : le clavier, la petite barre quand on est sur une autre page, et le lecteur ordinaire qui leur laisse la place. */
-import { $, h, fill, icon, bus, time, toast, tr } from "../lib.js";
+import { $, h, fill, icon, bus, time, toast, tr, calmly } from "../lib.js";
 import { S, track } from "../store.js";
 import { cover } from "../parts.js";
 import * as player from "../player.js";
 import * as T from "./table.js";
 import { fader } from "./boutons.js";
 import * as page from "../pages/platines.js";
+import { onDeck } from "../themes.js";
 
 const { decks, IDS } = T, html = document.documentElement;
 /* Une platine joue : le lecteur ordinaire se tait, et ne peut pas couvrir le mix par erreur. */
@@ -19,6 +20,8 @@ function dock() {
 let apart = false; bus.on("detached", (on) => { apart = on; live(); });
 function live() { const on = T.anyLive(), show = on && (S.page !== "platines" || apart); html.classList.toggle("dj-live", show); if (on && !was && player.P.kind) player.close(); if (on !== was) { was = on; bus.emit("djlive", on); } if (show) { dock(); clearTimeout(at); at = setTimeout(live, 500); } }
 bus.on("dj", ({ what }) => { if (what === "state" || what === "load" || what === "end") live(); }); bus.on("djknob", ({ k }) => { if (k === "cross" && html.classList.contains("dj-live")) dock(); }); bus.on("page", live);
+/* Toute l'application prend la couleur de la platine qu'on entend le plus : elle bascule avec le crossfader. */
+const air = calmly(() => { const k = T.onAir(); if (k && decks[k].uid) onDeck(decks[k].uid, document.querySelector(`.dj-lane[data-drop="${k}"]`)); }, 240); bus.on("dj", air); bus.on("djknob", air);
 
 /* ------------------------------------------------------------------ le clavier, sur la page des platines */
 /* Espace : lecture ; C : cue (tenu) ; S : synchro ; 1 à 8 : pads ; flèches gauche et droite : pousser ou retenir ; haut et bas : la liste ; Entrée : charger ; Tab : l'autre platine. */

@@ -9,8 +9,8 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 APP_NAME = "MusicSorter"
-VERSION = "7.9.0"
-SETTINGS_VERSION = 9
+VERSION = "8.0.0"
+SETTINGS_VERSION = 10
 ACCENT = "#1f93ff"                      # bleu des voyants, couleur de départ
 CUE_KINDS = ("intro", "break", "build", "drop", "outro")   # voir core/structure.py
 
@@ -230,8 +230,9 @@ class Settings:
 
     # Apparence
     lang: str = "fr"                    # langue de l'interface : fr | en | nl
-    theme_mode: str = "dark"            # dark | light
-    skin: str = "cabine"                # ambiance sombre : cabine | studio | nuit | neon | vinyle | rouge
+    theme_mode: str = "light"           # light : plein jour | dark : nuit
+    skin: str = "couleur"               # ambiance : couleur (celle de la pochette) | cabine | studio | nuit | neon | vinyle | rouge
+    tint: str = ""                      # « couleur » : toujours la même (#rrggbb) au lieu de suivre la pochette
     accent: str = ACCENT
     backdrop: str = ""                  # ta photo en fond : signature de l'image gardée dans les réglages ("" : aucune)
     backdrop_blur: int = 35             # flou de 0 à 100
@@ -397,6 +398,9 @@ class Settings:
             if data.get("animations") is False:
                 s.anim_mode = "off"
             s.theme_mode = "dark"                # le nouveau look est pensé en noir ; le fond clair reste à un clic
+        if int(data.get("settings_version", 1) or 1) < 10:
+            # v10 (MusicSorter 8) : le style « Couleur », en plein jour. Les ambiances d'avant restent dans Réglages › Apparence
+            s.skin, s.theme_mode, s.tint = "couleur", "light", ""
         if s.anim_mode not in ("auto", "full", "lite", "off"):
             s.anim_mode = "auto"
         if s.sort_by not in SORT_BY:

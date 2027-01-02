@@ -63,7 +63,7 @@ export class Timeline {
     if (!this.plan) return;
     const [x, W, H, d] = sharp(this.cv), r = (rem() / 16) * d, p = palette(), { clips, transitions } = this.plan, span = this.view.b - this.view.a, X = (t) => this.X(t, W), T = (q) => this.view.a + (q / W) * span, top = 22 * r, lane = (H - top) / 2, bar = Math.max(1, Math.round(1.500 * d)), gap = Math.max(1, Math.round(0.750 * d));
     /* règle : minutes, puis mesures quand on zoome */
-    const st = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800].find((s) => (s / span) * W > 74 * r) || 3600; x.font = `500 ${11.500 * r}px Saira, sans-serif`; x.fillStyle = p.dimText || p.text; x.textBaseline = "middle";
+    const st = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800].find((s) => (s / span) * W > 74 * r) || 3600; x.font = `500 ${11.500 * r}px Hanken, sans-serif`; x.fillStyle = p.dimText || p.text; x.textBaseline = "middle";
     for (let s = Math.ceil(this.view.a / st) * st; s < this.view.b; s += st) { const q = Math.round(X(s)); x.globalAlpha = 0.5; x.fillText(time(s), q + 5 * r, top * 0.45); x.globalAlpha = 0.16; x.fillRect(q, 0, Math.max(1, d), H); } x.globalAlpha = 1;
     clips.forEach((c, i) => {
       if (c.end < this.view.a || c.start > this.view.b) return; const y = top + (i % 2) * lane, x0 = X(c.start), x1 = X(c.end), w = this.waves.get(c.uid);

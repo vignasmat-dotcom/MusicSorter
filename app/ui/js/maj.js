@@ -1,4 +1,4 @@
-/* Les mises à jour : un bouton discret dans la barre de gauche quand il y a du neuf, et la page des réglages. */
+/* Les mises à jour : un bouton dans la barre du haut quand il y a du neuf, et la page des réglages. */
 import { h, fill, icon, api, act, bus, toast, dialog, confirm, toggle, when, tr, lang, hold } from "./lib.js";
 import { S, set, main } from "./store.js";
 
@@ -12,7 +12,7 @@ export const told = (n) => { const o = n?.[lang]; if (o) hold({ titre: o.titre, 
 const notes = (n) => (n?.points?.length ? list(n.points) : h("p.dim", "Corrections et améliorations."));
 
 /* ------------------------------------------------------------------ le bouton de la barre */
-export const mark = () => h("button.nav-b.maj", { hidden: true, onclick: open }, h("span.nav-i", icon("dl"), h("i.badge.on")), h("span", "Mise à jour"));
+export const mark = () => h("button.btn.maj", { hidden: true, onclick: open }, icon("dl"), h("span", "Mise à jour"));
 export function draw() {
   const u = U(), b = document.querySelector("#nav .maj"); if (!b) return;
   const on = ["prete", "dispo", "charge", "fichier"].includes(u.state) && (u.installed || u.state === "dispo");

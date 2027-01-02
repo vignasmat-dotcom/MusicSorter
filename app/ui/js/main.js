@@ -1,11 +1,12 @@
 /* Démarrage : navigation, thème, raccourcis, dépôt de fichiers. */
-import { $, $$, h, add, fill, icon, api, act, bus, toast, transition, animated, closePopover, confirm, dialog, plural, lang } from "./lib.js";
+import { $, $$, h, add, fill, icon, api, act, bus, toast, transition, animated, closePopover, confirm, dialog, plural, lang, debounce } from "./lib.js";
 import { S, memo, connect, refresh, set, all, track, main as mainJob } from "./store.js";
 import * as hear from "./hear.js";
 import { save, hello } from "./travaux.js";
 import * as maj from "./maj.js";
 import * as player from "./player.js";
 import * as side from "./inspector.js";
+import * as accueil from "./pages/accueil.js";
 import * as trier from "./pages/trier.js";
 import * as biblio from "./pages/biblio.js";
 import * as mixer from "./pages/mixer.js";
@@ -14,12 +15,13 @@ import * as dj from "./dj/dehors.js";
 import * as midi from "./dj/midi.js";
 import { detach, attach } from "./dj/lien.js";
 import "./dj/bande.js";
-import { applyTheme, flip } from "./themes.js";
+import { applyTheme, flip, outfit } from "./themes.js";
 import * as news from "./pages/nouveautes.js";
 import * as outils from "./pages/outils.js";
 import * as reglages from "./pages/reglages.js";
 import { mountMini } from "./mini.js";
 import * as party from "./soiree.js";
+import "./entete.js";
 import "./ecoutes.js";
 import "./annee.js";
 import "./remixes.js";
@@ -27,7 +29,7 @@ import "./voisins.js";
 
 const STEM_KEYS = ["KeyV", "KeyB", "KeyN", "KeyM"];                 // quatre touches voisines : V B N , sur un clavier AZERTY
 const PAGES = {
-  trier: { label: "Trier", icon: "sort", mod: trier }, biblio: { label: "Bibliothèque", icon: "crates", mod: biblio }, platines: { label: "Platines", icon: "decks", mod: platines }, mixer: { label: "Mixer", icon: "wheel", mod: mixer },
+  accueil: { label: "Accueil", icon: "home", mod: accueil }, trier: { label: "Trier", icon: "sort", mod: trier }, biblio: { label: "Musique", icon: "crates", mod: biblio }, platines: { label: "Platines", icon: "decks", mod: platines }, mixer: { label: "Mixer", icon: "wheel", mod: mixer },
   nouveautes: { label: "Nouveautés", icon: "spark", mod: news }, outils: { label: "Outils", icon: "tools", mod: outils }, reglages: { label: "Réglages", icon: "gear", mod: reglages, end: true },
 };
 const views = {}, kept = new Map();
@@ -36,7 +38,7 @@ const views = {}, kept = new Map();
 export function go(page, arg) {
   if (!PAGES[page]) return;
   if (S.page === page && views[page]) { PAGES[page].mod.show?.(arg); return; }
-  const order = Object.keys(PAGES), dir = order.indexOf(page) >= order.indexOf(S.page) ? "down" : "up";
+  const order = Object.keys(PAGES), dir = order.indexOf(page) >= order.indexOf(S.page) ? "swap" : "back";
   closePopover();
   const tops = views[S.page] ? $$(".scroll, .t-view, .tr-l", views[S.page]).map((e) => [e, e.scrollTop]) : [];      // chaque page garde sa hauteur de défilement
   if (S.page) kept.set(S.page, tops);
@@ -51,14 +53,16 @@ export function go(page, arg) {
   try { sessionStorage.setItem("page", page); } catch { /* rien */ }
 }
 
-/* Le trait bleu glisse jusqu'à la page choisie. */
+/* Le trait glisse sous la page choisie. */
 let navLine = null;
-function line() { const b = $(`#nav [data-page="${S.page}"]`); if (!b || !navLine) return; const H = b.offsetHeight; navLine.style.transform = `translateY(${b.offsetTop + H * 0.12}px) scaleY(${(H * 0.76) / 100})`; navLine.classList.add("on"); }
+function line() { const b = $(`#nav .nav-b[data-page="${S.page}"]`); if (!navLine) return; if (!b) return navLine.classList.remove("on"); navLine.style.transform = `translateX(${b.offsetLeft}px)`; navLine.style.width = `${b.querySelector("span").offsetWidth}px`; navLine.classList.add("on"); }
 function nav() {
-  const btn = ([k, p]) => h("button.nav-b", { "data-page": k, "data-tip": "", onclick: () => go(k) }, h("span.nav-i", icon(p.icon), h("i.badge")), h("span", p.label));
-  const E = Object.entries(PAGES);
-  fill($("#nav"), (navLine = h("i.nav-line", { "aria-hidden": "true" })), h("div.logo", { "aria-hidden": "true" }, h("i"), h("i"), h("i")), E.filter(([, p]) => !p.end).map(btn), h("span.grow"), maj.mark(),
-    h("button.nav-b.themer", { "aria-label": "Changer de thème", onclick: flip }, h("span.nav-i", icon("sun"), icon("moon"))), E.filter(([, p]) => p.end).map(btn));
+  const btn = ([k, p]) => h("button.nav-b", { "data-page": k, onclick: () => go(k) }, h("span", p.label), h("i.badge")), E = Object.entries(PAGES);
+  /* Chercher d'ici : la bibliothèque s'ouvre dès les premières lettres. */
+  const q = h("input", { type: "search", placeholder: "Chercher…", "aria-label": "Chercher dans ta musique", spellcheck: "false", oninput: debounce(() => { const v = q.value; if (v.trim().length < 2) return; q.value = ""; go("biblio"); biblio.search(v); }, 260) });
+  fill($("#nav"), (navLine = h("i.nav-line", { "aria-hidden": "true" })), h("div.logo", { "aria-hidden": "true" }, h("i"), h("i"), h("i")), E.filter(([, p]) => !p.end).map(btn), h("span.grow"), h("label.nav-q", icon("search"), q),
+    h("div.nav-r", maj.mark(), h("button.btn.themer", { "aria-label": "Jour ou nuit", onclick: flip }, icon("sun"), icon("moon"), h("span.day", "Plein jour"), h("span.night", "Nuit")), E.filter(([, p]) => p.end).map(([k, p]) => h("button.ico", { "data-page": k, "aria-label": p.label, "data-tip": p.label, onclick: () => go(k) }, icon(p.icon)))));
+  document.fonts?.ready.then(line);
 }
 function badges() {
   const n = (S.news || []).filter((x) => !x.vu && !x.avenir).length, b = $('[data-page="nouveautes"] .badge'), j = $('[data-page="trier"] .badge');
@@ -119,7 +123,7 @@ addEventListener("keydown", (e) => {
   const cut = STEM_KEYS.indexOf(e.code); if (cut >= 0 && player.P.stems?.live?.[cut]) { if (!e.repeat) player.stem(cut, e.shiftKey); return; }
   if (e.key.toLowerCase() === "c" && player.P.kind) { if (!e.repeat) player.cueDown(); return; }
   if (e.key === "Escape") { if (hearing()) return hear.stopPreview(); if (player.P.big) player.big(false); else bus.emit("unselect"); return; }
-  const n = { F1: "trier", F3: "mixer", F4: "nouveautes", F5: "outils", F6: "reglages", F7: "platines", F8: "biblio" }[e.key]; if (n) { e.preventDefault(); go(n); }
+  const n = { F1: "trier", F3: "mixer", F4: "nouveautes", F5: "outils", F6: "reglages", F7: "platines", F8: "biblio", F9: "accueil" }[e.key]; if (n) { e.preventDefault(); go(n); }
 });
 addEventListener("keyup", (e) => { dj.keyUp(e); if (e.key.toLowerCase() === "c") player.cueUp(); });
 const undo = act(async () => { const { items } = await api("history"), last = items.find((x) => x.undoable); if (!last) return toast("Rien à annuler."); if (await confirm("Annuler la dernière action ?", [last.text, last.effect], "Annuler l’action")) await api("undo", { id: last.id }); });
@@ -137,9 +141,9 @@ async function start() {
   bus.on("convert", act((uids) => api("videos", { uids }))); bus.on("mixwith", ({ uids }) => go("mixer", { uids, now: true })); bus.on("mixadd", ({ uids }) => { mixer.addTracks(uids); toast(`${plural(uids.length, "morceau ajouté", "morceaux ajoutés")} au mix`, "ok", { action: () => go("mixer", { tab: "set" }), label: "Voir" }); });
   bus.on("goto", ({ page, arg }) => go(page, arg)); bus.on("mini", mini); bus.on("detach", act(detach)); bus.on("attach", attach); bus.on("party", party.toggle); bus.on("release", (uids) => { if (uids.includes(player.P.uid)) player.release(); }); bus.on("relay", relay); for (const ev of ["playing", "playstate"]) bus.on(ev, tellMini);
   player.onEmptyPlay(() => { const l = S.page === "biblio" ? biblio.lister() : trier.lister(); if (l?.flat?.length) l.play(l.cursor || l.flat[0].u); });
-  let p = "trier"; try { p = sessionStorage.getItem("page") || p; } catch { /* rien */ }
+  let p = "accueil"; try { p = sessionStorage.getItem("page") || p; } catch { /* rien */ }
   document.documentElement.classList.add("boot"); setTimeout(() => document.documentElement.classList.remove("boot"), 1400);
-  S.page = ""; go(PAGES[p] ? p : "trier"); trier.back(); setTimeout(hello, 500); setTimeout(whatsNew, 900); maj.start(); if (S.info.native || memo.get("midi")) setTimeout(() => midi.connect(), 1500);
+  S.page = ""; go(PAGES[p] ? p : "accueil"); trier.back(); setTimeout(hello, 500); setTimeout(whatsNew, 900); maj.start(); if (S.info.native || memo.get("midi")) setTimeout(() => midi.connect(), 1500);
   api("news", {}, { quiet: true }).then((d) => { S.news = d.items; S.newsArtists = d.artists; S.newsLast = d.last; bus.emit("news"); }).catch(() => {});
 }
 
@@ -163,18 +167,17 @@ async function mini() {
   if (!window.documentPictureInPicture) return toast("Le mini-lecteur a besoin d’une version plus récente d’Edge ou de Chrome.", "error");
   try { pip = await documentPictureInPicture.requestWindow({ width: 460, height: 132 }); } catch { return; }      // (deux clics de suite)
   document.querySelectorAll('link[rel="stylesheet"]').forEach((l) => pip.document.head.append(l.cloneNode()));
-  for (const k of ["theme", "skin", "anim"]) pip.document.documentElement.dataset[k] = document.documentElement.dataset[k];
-  pip.document.documentElement.style.cssText = document.documentElement.style.cssText;
   mountMini(pip, relay); pip.addEventListener("pagehide", () => { pip = null; }); tellMini();
 }
 const cmds = { toggle: () => player.toggle(), next: () => player.step(1), prev: () => player.step(-1), seek: (v) => player.seek(v), hello: () => tellMini(), show: () => window.focus() };
 function relay(m) { if (m?.to === "main") cmds[m.cmd]?.(m.v); }
 let told = 0;
 function tellMini() {
-  const P = player.P, t = track(P.uid), msg = { to: "mini", uid: P.uid, cv: t?.cv || "", title: P.title, artist: P.artist, dur: P.dur, pos: P.pos, playing: P.playing, bpm: t?.bpm || 0, cam: t?.cam || "", kind: P.kind };
+  const P = player.P, t = track(P.uid), msg = { to: "mini", uid: P.uid, cv: t?.cv || "", title: P.title, artist: P.artist, dur: P.dur, pos: P.pos, playing: P.playing, bpm: t?.bpm || 0, cam: t?.cam || "", kind: P.kind, habit: outfit() };
   if (pip) pip.dispatchEvent(new CustomEvent("mini", { detail: msg }));
   if (S.info.native) api("relay", { msg }, { quiet: true }).catch(() => {});
 }
+bus.on("palette", () => setTimeout(() => { if (pip || S.info.native) tellMini(); }, 60));
 bus.on("time", () => { if ((pip || S.info.native) && Date.now() - told > 900) { told = Date.now(); if (pip) tellMini(); } });
 start().catch((e) => { console.error(e); add(document.body, [h("p.fatal", "MusicSorter n’a pas pu démarrer : " + e.message)]); });
 export { animated };

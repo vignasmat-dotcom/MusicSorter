@@ -4,7 +4,7 @@
 import { h, fill, icon, act, bus, toast, time, bpm, cmpText, clamp, rem, raf, plural, animated, lively, EASE, segmented, menu, fold, touchy } from "./lib.js";
 import { S, memo, track, styleColor, byStyle, styleBox, boxOrder, fam, prefer } from "./store.js";
 import { cover, keyPill, energy, stars, quality, rate, trackMenu, labelPicker, pickStyle, setStyle, confirmStyle, usable, editDialog } from "./parts.js";
-import { loadMini, drawWave, paintSoon, palette } from "./wave.js";
+import { loadMini, drawWave, paintSoon, palette, inverted } from "./wave.js";
 import { P, play, toggle } from "./player.js";
 import { moodTag, pickMood, moods, moodColor, passages } from "./sons.js";
 import { Letters, letterOf } from "./lettres.js";
@@ -32,8 +32,8 @@ const SIG = {
 };
 
 export class TrackList {
-  constructor(host, { cols, group = "", sort = null, onselect = () => {}, menu: extra, empty, store = "", drag = null, onplay = null, badge = null, been = null }) {
-    Object.assign(this, { onplay, badge, been, host, cols, want: cols, onselect, extra, empty, store, sel: new Set(), anchor: 0, collapsed: new Set(), items: [], rows: [], pool: new Map(), spare: new Map(), seen: new Set(), drag, top: 0, vh: 0, vw: 0 });
+  constructor(host, { cols, group = "", sort = null, onselect = () => {}, menu: extra, empty, store = "", drag = null, onplay = null, badge = null, been = null, tight = false }) {
+    Object.assign(this, { onplay, badge, been, tight, host, cols, want: cols, onselect, extra, empty, store, sel: new Set(), anchor: 0, collapsed: new Set(), items: [], rows: [], pool: new Map(), spare: new Map(), seen: new Set(), drag, top: 0, vh: 0, vw: 0 });
     const mem = store ? memo.get("list:" + store, {}) : {};
     this.group = mem.group ?? group; this.sort = mem.sort ?? sort;
     this.head = h("div.t-head", { role: "row" }); this.body = h("div.t-body"); this.view = h("div.t-view", { tabindex: "0", role: "grid", "aria-multiselectable": "true" }, this.body); this.none = h("div.t-empty");
@@ -52,8 +52,8 @@ export class TrackList {
   save() { if (this.store) memo.set("list:" + this.store, { group: this.group, sort: this.sort }); }
   measure() {
     const v = this.view, w0 = v.clientWidth; this.vh = v.clientHeight; if (!w0 || (w0 === this.vw && this.rem === rem())) return; this.vw = w0; this.rem = rem();
-    this.head.style.paddingRight = `calc(1.750rem + ${v.offsetWidth - w0}px)`;                       // place de la barre de défilement
-    const r = rem(); const big = touchy(); this.rh = Math.round((big ? 3.5 : 3.125) * r); this.gh = Math.round((big ? 2.875 : 2.500) * r); this.body.style.setProperty("--rh", `${this.rh}px`); this.body.style.setProperty("--gh", `${this.gh}px`);
+    this.head.style.paddingRight = `calc(.875rem + ${v.offsetWidth - w0}px)`;                       // place de la barre de défilement
+    const r = rem(); const big = touchy(); this.rh = Math.round((big ? 3.875 : this.tight ? 2.875 : 3.5) * r); this.gh = Math.round((big ? 3.5 : 3.25) * r); this.body.style.setProperty("--rh", `${this.rh}px`); this.body.style.setProperty("--gh", `${this.gh}px`);
     /* colonnes retirées une à une quand la place manque */
     const MIN = { title: 13, wave: 8.500, genre: 8.500, bpm: 3.750, cam: 3.500, energy: 5, mood: 6.500, rating: 5.500, q: 4.750, dur: 3.750, dest: 8, added: 6 }, w = w0 / r - 6;
     let cols = [...this.want]; const need = () => cols.reduce((a, c) => a + MIN[c] + 0.875, 0);
@@ -91,7 +91,7 @@ export class TrackList {
     return [...ts].sort((a, b) => k * f(a, b) || less(ka(a), ka(b)) || less(kt(a), kt(b)));
   }
   layout() {
-    if (!this.rh) this.measure(); if (!this.rh) { const r = rem(); this.rh = Math.round(3.125 * r); this.gh = Math.round(2.500 * r); }
+    if (!this.rh) this.measure(); if (!this.rh) { const r = rem(); this.rh = Math.round((this.tight ? 2.875 : 3.5) * r); this.gh = Math.round(3.25 * r); }
     const ts = this.sorted(this.items.map(track).filter(Boolean)), rows = [];
     const put = (g, o, xs, open) => { rows.push({ g, ...o, ts: xs, open }); if (open) for (const t of xs) rows.push({ u: t.uid }); };
     if (this.group === "version") {
@@ -213,16 +213,16 @@ export class TrackList {
   }
   mark(p) {
     const el = p.el, u = p.u, on = this.sel.has(u), tag = this.badge?.(u) || "", cur = this.badge ? !!tag : P.uid === u, live = cur && P.playing && !this.badge, past = !cur && !!this.been?.(u), m = `${+on}${+cur}${+live}${+past}${tag}`; if (p.m === m) return; p.m = m; if (this.badge) el.dataset.dk = tag; if (this.been) el.classList.toggle("been", past);
-    el.setAttribute("aria-selected", String(on)); el.classList.toggle("cur", cur); el.classList.toggle("live", live); const art = p.cells.title?.querySelector(".c-cover"), eq = art?.querySelector(".eq"); if (cur && art && !eq && !this.badge) art.append(h("span.eq", h("i"), h("i"), h("i"))); else if (!cur) eq?.remove();
+    el.setAttribute("aria-selected", String(on)); if (el.classList.toggle("cur", cur) !== !!p.was) { p.was = cur; const cv = p.cells.wave?.querySelector("canvas"); if (cv && p.ink) paintSoon(cv, p.ink); } el.classList.toggle("live", live); const art = p.cells.title?.querySelector(".c-cover"), eq = art?.querySelector(".eq"); if (cur && art && !eq && !this.badge) art.append(h("span.eq", h("i"), h("i"), h("i"))); else if (!cur) eq?.remove();
   }
   title(t, p) {
     p.m = ""; const u = t.uid, n = this.group !== "version" && fam.get(u)?.uids.length;
-    return h("div", h("button.c-cover", { "aria-label": "Écouter", tabindex: "-1", "data-a": "play" }, cover(t, 2.500)), h("div.names", h("b", t.title || t.file, t.edited && h("i.edited", { "data-tip": "Corrigé par toi" })), h("small", t.artist || (t.st === "error" ? t.err : "Artiste inconnu"), (t.labels || []).slice(0, 3).map((l) => h("span.lab", l)), n && h("button.lab.ver", { tabindex: "-1", "data-a": "ver", "data-tip": "Voir les autres versions de ce titre" }, `${n} versions`))), this.group === "version" && this.pin(u));
+    return h("div", h("button.c-cover", { "aria-label": "Écouter", tabindex: "-1", "data-a": "play" }, cover(t, 2.75)), h("div.names", h("b", t.title || t.file, t.edited && h("i.edited", { "data-tip": "Corrigé par toi" })), h("small", t.artist || (t.st === "error" ? t.err : "Artiste inconnu"), (t.labels || []).slice(0, 3).map((l) => h("span.lab", l)), n && h("button.lab.ver", { tabindex: "-1", "data-a": "ver", "data-tip": "Voir les autres versions de ce titre" }, `${n} versions`))), this.group === "version" && this.pin(u));
   }
   wave(t, p) {
-    p.redo = null; if (t.st === "work") return h("div", h("i.scan")); if (t.st === "wait") return h("div", h("i.scan.off")); if (t.video || t.st === "error") return h("div");
+    p.redo = p.ink = null; if (t.st === "work") return h("div", h("i.scan")); if (t.st === "wait") return h("div", h("i.scan.off")); if (t.video || t.st === "error") return h("div");
     const cv = h("canvas"), u = t.uid; let done = false, busy = false;
-    const draw = (w) => (x, W, H, d) => { done = true; drawWave(x, w, W, H, { bar: Math.max(1, Math.round(d * 1.3)), gap: Math.max(1, Math.round(d * 0.7)) }); x.fillStyle = palette().voice; for (const [a, b] of passages(t)) x.fillRect(Math.round((a / t.dur) * W), H - Math.round(2 * d), Math.max(d, Math.round(((b - a) / t.dur) * W)), Math.round(2 * d)); };
+    const draw = (w) => (p.ink = (x, W, H, d) => (p.el.classList.contains("cur") ? inverted : (f) => f())(() => { done = true; drawWave(x, w, W, H, { bar: Math.max(1, Math.round(d * 1.3)), gap: Math.max(1, Math.round(d * 0.7)) }); x.fillStyle = palette().voice; for (const [a, b] of passages(t)) x.fillRect(Math.round((a / t.dur) * W), H - Math.round(2 * d), Math.max(d, Math.round(((b - a) / t.dur) * W)), Math.round(2 * d)); }));
     (p.redo = () => { if (done || busy) return; busy = true; loadMini(u, () => cv.isConnected).then((w) => { busy = false; if (w) paintSoon(cv, draw(w)); }); })();
     return h("div", cv);
   }

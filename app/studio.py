@@ -36,6 +36,7 @@ from core.organizer import main_artist
 from core.pipeline import Pipeline, _inside, artist_keys, export_rekordbox, fresh_style, resolve_style, review, style_doubt, summary
 from core.textutil import accord, safe_component
 
+from .accueil import Accueil
 from .collection import Collection
 from .emporter import Emporter
 from .decouvrir import Decouvrir
@@ -69,7 +70,7 @@ class Job:
         self._last = 0.0
 
 
-class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection, Scene, Emporter, Entendre, Decouvrir):
+class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection, Scene, Emporter, Entendre, Decouvrir, Accueil):
     def __init__(self, emit=lambda ev: None):
         self._emit = emit
         # mémoire de l'interface (volume, vues, tri, mix en cours) : la page change d'adresse à chaque
@@ -252,7 +253,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection,
         if action in ("platines", "platines-fin", "platines-plein"):
             return {"native": bool(d and d.decks_window(action))}
         if action == "theme" and d:
-            d.theme(self.s.theme_mode != "light", bg)
+            d.theme(bg)
         if action in ("full", "normal"):
             return {"native": bool(d and d.fullscreen(action == "full"))}
         if action == "sound" and sys.platform.startswith("win"):              # le panneau « Son » de Windows, à l'onglet Lecture

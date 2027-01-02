@@ -35,7 +35,7 @@ export const fill = (el, ...kids) => { el.replaceChildren(); return add(el, kids
 
 /* ------------------------------------------------------------------ icônes (traits, 24 × 24) */
 const I = {
-  sort: "M4 6h16M4 12h10M4 18h6M17 14v7m0 0-3-3m3 3 3-3",
+  home: "M4 11.500 12 4.500l8 7M6 10v9.500h12V10M10 19.500V14h4v5.500", sort: "M4 6h16M4 12h10M4 18h6M17 14v7m0 0-3-3m3 3 3-3",
   crates: "M3 9h18v11H3zM6 9V5m4 4V3m4 6V4m4 5V6M3 14h18",
   mix: "M5 3v8m0 6v4M12 3v3m0 6v9M19 3v11m0 6v1M2.5 14h5M9.500 9h5M16.500 17h5",
   spark: "M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.500 2.500m7 7L18 18M18 6l-2.500 2.500m-7 7L6 18",
@@ -121,7 +121,6 @@ export const bus = {
 
 /* ------------------------------------------------------------------ formats */
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-export const lerp = (a, b, t) => a + (b - a) * t;
 export const time = (s) => { s = Math.max(0, Math.round(s || 0)); const m = Math.floor(s / 60); return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${m}:${String(s % 60).padStart(2, "0")}`; };
 export const hours = (s) => { const m = Math.round((s || 0) / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`; };
 const NF = new Intl.NumberFormat(LOC);
@@ -164,10 +163,16 @@ export function transition(fn, dir = "", el, at) {
   return e.animate([{ opacity: 0, transform: FROM[dir] || "none" }, { opacity: 1, transform: "none" }], { duration: dir === "zoom" ? 230 : 200, easing: EASE }).finished.catch(() => {}).finally(() => { e.style.transformOrigin = ""; });
 }
 export const EASE = "cubic-bezier(.2,.8,.2,1)";
-/* Changement de thème : l'ancien fond s'efface doucement par-dessus le nouveau. */
-export function fadeTheme(fn) {
-  const c = getComputedStyle(document.body).backgroundColor; fn(); if (!animated()) return;
-  const v = h("div.veil", { style: { background: c } }); document.body.append(v); v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-out" }).finished.finally(() => v.remove());
+/* La couleur se répand en rond depuis `from` (la pochette cliquée, un bouton). La nouvelle page est tout de suite là, vivante : c'est
+   une photo de l'ancienne, posée dessus, qui s'ouvre. Les ondes continuent et les clics passent au travers. Sur un PC lent, ou sous
+   une fenêtre ouverte, elle change d'un coup. */
+let wave = null;
+export function spread(fn, from) {
+  wave?.skipTransition(); if (!lively() || document.hidden || !document.startViewTransition || root.classList.contains("dragging") || root.classList.contains("in-party") || $("dialog[open]")) return fn();
+  const b = document.body.style, W = innerWidth, H = innerHeight, r = from?.getBoundingClientRect?.(), on = r?.width > 0 && r.bottom > 0 && r.top < H, x = on ? r.left + r.width / 2 : rem() * 4, y = on ? r.top + r.height / 2 : H - rem() * 5, R = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) + 4;
+  const hole = (q) => `path(evenodd, "M0 0H${W}V${H}H0ZM${x - q} ${y}a${q} ${q} 0 1 0 ${2 * q} 0a${q} ${q} 0 1 0 ${-2 * q} 0Z")`; b.background = getComputedStyle(root).backgroundColor; b.viewTransitionName = "avant"; let went = false;
+  const go = () => { if (went) return; went = true; b.viewTransitionName = b.background = ""; fn(); }, v = (wave = document.startViewTransition(go)); v.updateCallbackDone.catch((e) => { console.error(e); go(); }); v.finished.catch(() => {}).finally(() => { if (wave === v) wave = null; });
+  v.ready.then(() => root.animate({ clipPath: [hole(0.1), hole(R)] }, { duration: 760, easing: "cubic-bezier(.5,.1,.15,1)", fill: "forwards", pseudoElement: "::view-transition-old(avant)" })).catch(() => {});
 }
 
 /* ------------------------------------------------------------------ messages en bas de l'écran */
@@ -176,7 +181,7 @@ export function toast(msg, kind = "info", { action, label, ms } = {}) {
   if (!box || !msg) return;
   bus.emit("toasted", [msg, kind]);
   const twin = [...box.children].find((c) => c.dataset.msg === msg); if (twin) { if (!action) return; twin.remove(); }      // (le bouton a pu changer)
-  const el = h(`div.toast.${kind}`, { role: "status", "data-msg": msg }, icon(kind === "error" ? "warn" : kind === "ok" ? "check" : "info"), h("span", msg),
+  const el = h(`div.toast.inv.${kind}`, { role: "status", "data-msg": msg }, icon(kind === "error" ? "warn" : kind === "ok" ? "check" : "info"), h("span", msg),
     action && h("button.link", { onclick: () => { action(); close(); } }, label || "Voir"), h("button.ico.small", { "aria-label": "Fermer", onclick: () => close() }, icon("x")));
   const close = () => { el.classList.add("out"); setTimeout(() => el.remove(), 260); };
   box.append(el);
@@ -188,14 +193,14 @@ export function toast(msg, kind = "info", { action, label, ms } = {}) {
 let openPop = null;
 export function popover(anchor, content, { cls = "", align = "start", width, onclose } = {}) {
   closePopover();
-  const el = h("div.pop", { role: "dialog", class: cls });
+  const el = h("div.pop.inv", { role: "dialog", class: cls });
   if (width) el.style.width = width;
   add(el, [typeof content === "function" ? content(() => closePopover()) : content]);
   const host = anchor.closest?.("dialog[open]") || document.body;
   host.append(el);
   const place = () => {
     if (anchor.isConnected === false) return;            // bouton redessiné entre-temps : la bulle reste où elle est
-    const a = anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : anchor, p = el.getBoundingClientRect(), m = rem() * 0.5;
+    const a = anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : anchor, p = { width: el.offsetWidth, height: el.offsetHeight }, m = rem() * 0.5;          // (sa vraie taille : elle grandit en arrivant)
     let x = align === "end" ? a.right - p.width : align === "center" ? a.left + a.width / 2 - p.width / 2 : a.left;
     let y = a.bottom + m * 0.75, up = false;
     if (y + p.height > innerHeight - m && a.top - p.height - m > 0) { y = a.top - p.height - m * 0.75; up = true; }
@@ -241,7 +246,7 @@ export function menu(anchor, items, opt = {}) {
 /* ------------------------------------------------------------------ grande fenêtre */
 export function dialog({ title, body, actions = [], cls = "", onclose, sub }) {
   closePopover();
-  const d = h("dialog.dlg", { class: cls });
+  const d = h("dialog.dlg.inv", { class: cls });
   const close = () => { d.classList.add("out"); setTimeout(() => { d.close(); d.remove(); }, animated() ? 170 : 0); onclose?.(); };
   const foot = h("footer");
   const setActions = (list) => { fill(foot, list.map((a) => h("button.btn" + (a.primary ? ".primary" : "") + (a.danger ? ".danger" : ""), { disabled: !!a.disabled, onclick: async () => { if ((await a.onclick?.()) !== false && !a.stay) close(); } }, a.icon && icon(a.icon), a.label))); foot.hidden = !list.length; };
@@ -278,7 +283,7 @@ document.addEventListener("pointerover", (e) => {
   tipTimer = setTimeout(() => {
     tip?.remove();
     if (!t.isConnected || !t.dataset.tip) return;
-    tip = h("div.tip", t.dataset.tip); tip.for = t;
+    tip = h("div.tip.inv", t.dataset.tip); tip.for = t;
     (t.closest("dialog[open]") || document.body).append(tip);
     const a = t.getBoundingClientRect(), p = tip.getBoundingClientRect(), side = t.dataset.side;
     let x = side === "right" ? a.right + 10 : a.left + a.width / 2 - p.width / 2, y = side === "right" ? a.top + a.height / 2 - p.height / 2 : a.top - p.height - 8;

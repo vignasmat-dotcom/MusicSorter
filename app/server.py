@@ -13,6 +13,7 @@ import socket
 import struct
 import threading
 import time
+import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
@@ -324,7 +325,10 @@ class Handler(BaseHTTPRequestHandler):
         look, tongue, page = "", "", f.name == "index.html"
         if page:                                         # la bonne ambiance dès la première image : pas d'éclair noir ou blanc
             s = self.server.studio.s
-            look = "light" if s.theme_mode == "light" else re.sub(r"\W", "", s.skin) or "cabine"
+            look, robe = ("light" if s.theme_mode == "light" else "dark"), ";".join(f"{k}:{v}" for k, v in self.server.studio.robe().items())
+            skin = re.sub(r"\W", "", s.skin) or "couleur"
+            skin = "clair" if look == "light" and skin != "couleur" else skin
+            look = f"{look}{skin}{zlib.crc32(robe.encode()):x}"
             view = "platines" if view == "platines" else ""
             tongue = valid(s.lang)
         tag = f'"{int(st.st_mtime)}-{st.st_size}{look}{view if page else ''}{tongue}"'
@@ -333,7 +337,7 @@ class Handler(BaseHTTPRequestHandler):
         extra = {"ETag": tag}
         raw = f.read_bytes()
         if page:
-            raw = raw.replace(b'data-theme="dark" data-skin="cabine"', f'data-theme="{"light" if look == "light" else "dark"}" data-skin="{"clair" if look == "light" else look}"'.encode()).replace(b'<html lang="fr"', f'<html lang="{tongue}"'.encode())
+            raw = raw.replace(b'data-theme="light" data-skin="couleur"', f'data-theme="{"light" if s.theme_mode == "light" else "dark"}" data-skin="{skin}" style="{robe}"'.encode()).replace(b'<html lang="fr"', f'<html lang="{tongue}"'.encode())
             if view:
                 raw = raw.replace(b'src="/js/main.js"', b'src="/m/js/dj/fenetre.js"').replace(b"<title>MusicSorter</title>", f"<title>{say('Platines', tongue)} - MusicSorter</title>".encode()).replace(b'<html ', b'<html class="solo" ', 1)
             extra["Content_Security_Policy"] = ("default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; "

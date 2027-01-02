@@ -1,5 +1,5 @@
 /* Page « Outils » : le ménage, les exports, les automatismes et le suivi. */
-import { $, $$, h, fill, icon, api, act, bus, num, plural, hours, time, when, base, clamp, cmpText, transition, segmented, confirm, dialog, menu, toast, toggle, debounce, calmly, esc, animated, tr, lang, LOC } from "../lib.js";
+import { $, $$, h, fill, icon, api, act, bus, num, plural, hours, time, when, base, clamp, cmpText, transition, segmented, confirm, dialog, menu, toast, toggle, calmly, esc, animated, tr, lang, LOC } from "../lib.js";
 import { S, all, library, track, set, styleColor, byStyle, fam } from "../store.js";
 import { cover, remote, quality, pickFolder, sortLabel, styleTag, shopMenu } from "../parts.js";
 import { play, P, toggle as playPause, release, preview, previewing } from "../player.js";

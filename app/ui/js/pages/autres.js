@@ -1,5 +1,5 @@
 /* « Serato, Traktor, VirtualDJ » : la bibliothèque, ses repères et ses playlists dans les autres logiciels DJ. */
-import { $, h, fill, icon, api, act, bus, num, plural, base, toast, confirm, toggle, tr } from "../lib.js";
+import { $, h, fill, icon, api, act, bus, num, plural, toast, confirm, toggle, tr } from "../lib.js";
 import { S, set } from "../store.js";
 
 let head = () => {}, body = null, d = null; const done = {};                     // le dernier envoi de chacun, le temps de la séance
