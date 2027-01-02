@@ -31,7 +31,7 @@ export async function open() {
     h("div.pa-top", el.clock, h("span.grow"), segmented(LOOKS, look(), (v) => { memo.set("soiree", v); el.dataset.look = v; who = ""; dress(); }, "pa-look"), el.bulb, h("button.pa-b", { "aria-label": "Réglages", "data-tip": "Réglages", onclick: (e) => options(e.currentTarget) }, icon("gear")), h("button.pa-b", { "aria-label": "Quitter le mode soirée", "data-tip": "Quitter (Échap)", onclick: close }, icon("x"))),
     h("div.pa-main", h("div.pa-left", (fill(el.stage, el.spec, el.art), el.stage)), h("div.pa-info", el.name, el.artist, el.meta, el.count)),
     h("div.pa-low", el.wave, h("div.pa-line", el.at, h("div.pa-bar", { onpointerdown: seek }, el.done), el.left), h("div.pa-ctl", h("button.pa-b.hop", { "aria-label": "Précédent", onclick: () => player.step(-1) }, icon("prev")), el.play, h("button.pa-b.hop", { "aria-label": "Suivant", onclick: () => player.step(1) }, icon("next")), h("span.grow"), el.next)), el.year);
-  document.body.append(el); document.documentElement.classList.add("in-party"); if (animated()) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: "ease-out" });
+  document.body.append(el); document.documentElement.classList.add("in-party"); bus.emit("casque"); if (animated()) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: "ease-out" });
   fx = lively() ? new Lights(el.fx) : null; el.classList.toggle("plain", !fx?.ok); strip = new Strip(); el.wave.append(strip.el, h("i.pa-head"));
   who = shownNext = ""; was = {}; off = [bus.on("playing", dress), bus.on("playstate", state), bus.on("tracks", (ids) => { if (ids.has(P.uid)) { who = ""; dress(); } }), bus.on("palette", () => { strip.sig = ""; }), bus.on("lamps", lampsOn)];
   el.addEventListener("pointermove", awake); el.addEventListener("pointerdown", awake); el.addEventListener("dblclick", (e) => { if (!e.target.closest("button, .pa-bar, .seg")) close(); }); addEventListener("keydown", keys, true); document.addEventListener("fullscreenchange", left);
@@ -40,7 +40,7 @@ export async function open() {
   try { wake = await navigator.wakeLock?.request("screen"); } catch { /* l'écran se mettra en veille comme d'habitude */ }
 }
 export function close() {
-  if (!el) return; const e = el; el = null; cancelAnimationFrame(id); for (const f of off) f(); off = []; removeEventListener("keydown", keys, true); document.removeEventListener("fullscreenchange", left); clearTimeout(idle); document.documentElement.classList.remove("in-party"); wake?.release?.().catch(() => {}); wake = null; sparks = [];
+  if (!el) return; const e = el; el = null; cancelAnimationFrame(id); for (const f of off) f(); off = []; removeEventListener("keydown", keys, true); document.removeEventListener("fullscreenchange", left); clearTimeout(idle); document.documentElement.classList.remove("in-party"); bus.emit("casque"); wake?.release?.().catch(() => {}); wake = null; sparks = [];
   if (native) api("window", { action: "normal" }, { quiet: true }).catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   const end = () => { fx?.stop(); fx = null; e.remove(); }; animated() ? e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260 }).finished.finally(end) : end();
 }

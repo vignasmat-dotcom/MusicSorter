@@ -29,6 +29,7 @@ _POOL = re.compile(r"\s*\bby\s+(?:fuvi\s*clan|dropunited|crooklyn\s*clan|dj\s*ci
 _NOISE = re.compile(r"\b(?:exclusive|exclu|free\s*(?:download|dl|release)|out\s*now|premi[eè]re|preview|teaser|full\s*track|"
                     r"official|audio|video|videoclip|lyrics?|visuali[sz]er|hq|hd|4k|dj\s*tool)\b", re.I)
 _TAGS = re.compile(r"(?:^|\s)#\w[\w-]*")
+_HOME = re.compile(r"\b(?:extended\s+maison|(?:home|eigen)\s+extended)\b", re.I)                              # fabriquée ici (core/extended.py) : c'est toujours l'original
 _STOP = {"a", "an", "of", "de", "la", "le", "les", "in", "on", "for", "to", "with", "s"}
 _CHANNEL = re.compile(
     r"\b(?:records?|recordings?|recs|music|musics|musik|label|official|officiel|channel|tv|vevo|lyrics?|zone|nation|"
@@ -49,7 +50,7 @@ _COMMON = {"future", "gold", "images", "train", "kiss", "magic", "santa", "spice
 def version(title: str) -> dict:
     """« Paradise (Vidojean x Oliver Loenn Afro House Remix) » ->
     {"base": "Paradise", "credit": {"vidojean", "oliver", "loenn", …}, "remix": True, "text": "…"}."""
-    title = _TAGS.sub(" ", _POOL.sub("", title or ""))
+    title = _HOME.sub("Extended Mix", _TAGS.sub(" ", _POOL.sub("", title or "")))
     credit: set[str] = set()
     remix, texts = False, []
     base = title

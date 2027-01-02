@@ -38,7 +38,9 @@ COLUMNS = ["path", "title", "artist", "albumartist", "album", "genre", "genre_ra
            # v7.1 : dossier des pistes séparées
            "stems",
            # v8.1 : portrait de la grosse caisse
-           "thud"]
+           "thud",
+           # v8.2 : mesure « en club »
+           "club"]
 
 CSV_HEADERS = {
     "path": "Fichier", "title": "Titre", "artist": "Artiste", "main_artist": "Artiste principal",
@@ -184,7 +186,7 @@ class Library:
             "qinfo": json.dumps(t.quality_info, ensure_ascii=False) if t.quality_info else "",
             "loudness": t.loudness or None, "labels": "; ".join(t.labels), "cover": int(bool(t.has_cover)),
             "sound": t.sound, "ear": t.ear, "doubt": t.doubt, "folder": t.folder,
-            "voice": t.voice, "mood": t.mood, "key_heard": t.key_heard, "kick": t.kick or None, "stems": t.stems, "thud": t.thud,
+            "voice": t.voice, "mood": t.mood, "key_heard": t.key_heard, "kick": t.kick or None, "stems": t.stems, "thud": t.thud, "club": t.club,
         }
         if was:
             row.update({k: was[k] for k in ("added_at", "source_path") if was.get(k)})
@@ -443,6 +445,7 @@ def track_from_row(r: dict, root: Path, uid: int = 0, size: int = -1) -> Track:
     t.doubt, t.folder = r.get("doubt") or "", r.get("folder") or ""
     t.voice, t.mood = r.get("voice") or "", r.get("mood") or ""
     t.key_heard, t.kick, t.stems, t.thud = r.get("key_heard") or "", num("kick", int), r.get("stems") or "", r.get("thud") or ""
+    t.club = r.get("club") or ""
     t.has_cover = r.get("cover") != 0      # (inconnu dans les bibliothèques d'avant la v6 : oui)
     t.status = "Rangé"
     t.dest = p

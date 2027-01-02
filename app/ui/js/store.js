@@ -100,7 +100,7 @@ const H = {
   library({ items }) { S.lib = new Map(items.map((t) => [t.uid, t])); S.libOrder = items.map((t) => t.uid); bus.emit("library"); },
   playlists({ items }) { S.playlists = items; bus.emit("playlists"); },
   settings({ settings }) { S.settings = settings; cache.clear(); bus.emit("settings"); },
-  rules({ items }) { S.info.rules = items; bus.emit("rules"); }, packs({ items }) { bus.emit("packs", items); }, longs(e) { bus.emit("longs", e); }, edges(e) { bus.emit("edges", e); },
+  rules({ items }) { S.info.rules = items; bus.emit("rules"); }, packs({ items }) { bus.emit("packs", items); }, longs(e) { bus.emit("longs", e); }, edges(e) { bus.emit("edges", e); }, atelier(e) { bus.emit("atelier", e); }, clubs() { bus.emit("clubs"); },
   split({ now }) { S.split = now; bus.emit("split"); }, redist(d) { bus.emit("redist", d); },
   job(j) { if (j.state === "run") S.jobs.set(j.id, j); else S.jobs.delete(j.id); bus.emit("job", j); },
   log(e) { S.logs.push(e); if (S.logs.length > 1500) S.logs.splice(0, 300); bus.emit("log", e); },

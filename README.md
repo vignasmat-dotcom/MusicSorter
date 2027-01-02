@@ -206,7 +206,7 @@ ou enchaînés longtemps. Un set filmé au téléphone marche aussi, avec un peu
 
 ### La fiche d'un artiste
 
-Clique sur son nom dans le panneau d'un morceau ou sur l'accueil, ouvre-le dans Musique › Artistes, ou clic droit › « Voir l'artiste ».
+Clique sur son nom dans le panneau d'un morceau ou sur l'accueil, ouvre-le dans Musique › Artistes, ou clic droit › Dans le même esprit › « Voir l'artiste ».
 Tout est au même endroit : ce que tu as de lui (aussi quand il est invité ou qu'il remixe), **ce qui te manque** parmi ses titres les plus
 écoutés avec un extrait de chacun, ses sorties, ses concerts et les artistes dans le même esprit.
 
@@ -243,7 +243,7 @@ tu charges ce morceau, et s'allume si l'autre platine joue celui dont elle parle
 
 ### Même kick
 
-Clic droit › « Même kick… », ou « les mêmes » à côté du kick dans le panneau. MusicSorter compare la grosse caisse des drops (attaque, note,
+Clic droit › Dans le même esprit › « Même kick… », ou « les mêmes » à côté du kick dans le panneau. MusicSorter compare la grosse caisse des drops (attaque, note,
 longueur, grain) et montre ceux de ta musique qui tapent pareil, de une à cinq barres. Chacun part sur son drop, pour comparer à l'oreille.
 
 - La première fois, il écoute ceux qu'il ne connaît pas encore (quelques-uns par seconde) ; la liste se remplit pendant ce temps.
@@ -251,7 +251,7 @@ longueur, grain) et montre ceux de ta musique qui tapent pareil, de une à cinq 
 
 ### Dans le même genre
 
-Clic droit sur un morceau, ou le bouton dans « Se mixe avec ». Deux listes : ceux **que tu n'as pas**, et ceux de **ta musique** qui lui
+Clic droit › Dans le même esprit, ou le bouton dans « Se mixe avec ». Deux listes : ceux **que tu n'as pas**, et ceux de **ta musique** qui lui
 ressemblent.
 
 - Deezer donne les noms (artistes voisins, radio de l'artiste, playlists du style), mais c'est le son qui décide : MusicSorter écoute
@@ -285,7 +285,7 @@ tu ne connais pas, avec celles déjà annoncées. 30 labels au plus.
 - **Importer une playlist** (Outils) : un lien Deezer, une liste de titres collée, ou un fichier CSV, TXT, M3U ou export de rekordbox. Tu vois ce
   que tu as, ce que tu as dans une autre version et ce qui te manque, avec un extrait et où le trouver. La liste reste, et se remplit quand un
   morceau arrive. Spotify, Apple Music et les autres ne laissent pas lire une playlist sans compte : exporte-la en CSV d'abord.
-- **Tous les remixes** (clic droit sur un morceau) : les versions qui existent sur Deezer et Apple Music, et celles que tu n'as pas.
+- **Tous les remixes** (clic droit › Dans le même esprit) : les versions qui existent sur Deezer et Apple Music, et celles que tu n'as pas.
 - **Jamais écoutés** (Outils) : MusicSorter compte tes écoutes depuis la 7.2 (30 secondes suffisent), et reprend celles de rekordbox si tu as lié ta
   collection. « Écouter les drops à la suite » les passe en revue. **Archiver** met un morceau dans `_Archives`, sans l'effacer.
 - **De A à Z** : la barre de lettres à droite des artistes et des listes triées par artiste ou par titre.
@@ -300,9 +300,51 @@ tes étoiles, tes playlists et tes réglages, sans tes clés.
 - Un fichier remplacé ou effacé reste 30 jours dans « Anciens ». Si beaucoup de morceaux disparaissent d'un coup, il garde tout et te demande.
 - « Vérifier » relit toute la sauvegarde. « Remettre ce qui manque » rapporte ce qui n'est plus chez toi, sans jamais remplacer un fichier présent.
 
+### Extended maison
+
+Un radio edit démarre sur la voix et finit en fondu : impossible à caler. Clic droit › Atelier › « Extended maison… » lui fabrique une intro et
+une outro de 16, 32 ou 64 temps, **avec sa propre batterie**. Outils › Versions longues la propose aussi pour tes morceaux qui n'ont pas
+d'Extended en ligne.
+
+- MusicSorter cherche les mesures où la batterie est la plus seule, l'isole, puis construit : le kick, les charleys, toute la batterie, un vide
+  sur le dernier temps, et le morceau part pile sur le « 1 ». L'outro fait le chemin inverse.
+- Tu écoutes l'arrivée et la sortie, tu changes la longueur ou le passage, et tu l'ajoutes : c'est un nouveau fichier, l'original ne bouge pas.
+  Repères, grille, passages chantés, étoiles et étiquettes suivent.
+- Avec les pistes séparées (ou le module de séparation installé), c'est sa vraie batterie. Sinon elle est isolée au mieux : un peu de mélodie
+  peut rester, tends l'oreille. Un morceau au tempo qui bouge, ou sans kick régulier, est refusé, et il te dit pourquoi.
+
+### Réparer un morceau
+
+Clic droit › Atelier › « Réparer le son… » écoute tout le fichier et dit ce qui ne va pas : crêtes coupées (saturation), craquements, basses
+qui s'annulent en mono, un côté trop faible, onde décalée. Tu choisis, il répare une **copie**, et tu compares avant, après, et « ce qui a changé »,
+au même volume.
+
+- « Garder la version réparée » la met à la place du morceau, avec ses repères et ses infos ; l'original va dans `_Archives`, et ça s'annule.
+- Une saturation très forte ou un vieux MP3 très compressé ne redeviennent pas neufs : il redessine ce qui manque, il n'invente pas le reste.
+
+### Test club
+
+Est-ce que ça sonnera sur un gros système ? Clic droit › Atelier › « Écouter comme en club… », ou « En club » dans le panneau d'un morceau.
+Neuf points : basses (force, et ce qu'elles perdent en mono), volume, pointes, saturation, aigus, équilibre, le reste en mono, et la vraie
+qualité du fichier. Verdict : **prêt**, **à surveiller** ou **ça coince**, avec l'explication.
+
+- « Comme en club », « En mono », « Les basses seules » : tu entends ce que la salle entendra, au même volume.
+- Outils › **Test club** passe toute ta musique (une seconde par morceau environ, une seule fois) et sort ce qu'il faut réparer ou remplacer.
+- C'est une mesure et une simulation : la salle, son réglage et son limiteur comptent aussi.
+
+### L'égaliseur de ton casque
+
+Le bouton casque, à côté du volume, ou Réglages › Son. Choisis ton modèle parmi plus de 6 000, et le son est corrigé pour lui. Les plus connus
+(HD 25, HDJ, ATH-M50x…) sont livrés avec le logiciel ; les autres sont cherchés une fois en ligne.
+
+- « Avec / Sans » compare au même volume. Un curseur règle la force de la correction.
+- Ton modèle n'existe pas ? Règle-le à l'oreille avec cinq curseurs, ou ouvre un fichier de correction (Equalizer APO, AutoEq).
+- Sur les platines, la correction va **seulement dans la sortie casque** : les enceintes et l'enregistrement ne changent pas. En mode soirée,
+  elle se coupe. Une vidéo YouTube ne peut pas être corrigée.
+
 ### Séparer voix et instruments
 
-Clic droit sur un morceau › « Séparer voix et instruments… », ou le bouton de la platine agrandie. Tu obtiens cinq fichiers : voix,
+Clic droit › Atelier › « Séparer voix et instruments… », ou le bouton de la platine agrandie. Tu obtiens cinq fichiers : voix,
 instrumental, batterie, basse et mélodie, en FLAC ou en MP3 320, dans le dossier `_Séparés` de ta bibliothèque. Ton morceau ne change pas.
 
 - La première fois, un module de 332 Mo se télécharge (une seule fois, contrôlé avant d'être gardé). Ensuite, tout se passe sur ton PC.
@@ -410,7 +452,7 @@ durée en ligne. Outils › Ce qui te manque dit quelle tonalité et quel tempo 
 ### Versions longues
 
 Outils › Versions longues compare tes morceaux courts avec ce qui existe en ligne, et montre les Extended avec un extrait
-de 30 secondes et les liens des magasins. MusicSorter ne télécharge rien.
+de 30 secondes et les liens des magasins. MusicSorter ne télécharge rien. Pour ceux qui n'en ont pas, il peut t'en fabriquer une.
 
 ### Playlists intelligentes
 
@@ -502,6 +544,8 @@ Reconnaissance au son : réseau Discogs-EffNet du Music Technology Group, Univer
 voir `core/oreille-LICENCE.txt`). Sans le fichier `core/oreille.npz`, tout le reste marche (sans style au son, voix ni ambiance précise).
 Tonalité : réseau S-KEY de Deezer Research ; premier temps : réseau Beat This! de l'université Johannes Kepler de Linz ; séparation :
 HT Demucs de Meta AI et ONNX Runtime de Microsoft, téléchargés à la demande (tous sous licence MIT, voir `core/*-LICENCE.txt`).
+Corrections de casques : projet AutoEq de Jaakko Pasanen (licence MIT, voir `core/casques-LICENCE.txt`), d'après les mesures d'oratory1990, crinacle,
+Rtings et d'autres.
 Codes des contrôleurs DJ : relevés dans des sources publiques (listes MIDI des fabricants et correspondances du projet libre Mixxx) ; MusicSorter n'est lié à
 aucun fabricant.
 Empreintes AcoustID : `bin/fpcalc.exe` de Chromaprint 1.5.1, non modifié (LGPL, voir `bin/LICENCE-fpcalc.txt`).

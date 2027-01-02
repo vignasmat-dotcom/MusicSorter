@@ -1,4 +1,84 @@
 {
+ "8.2.0": {
+  "titre": "L’atelier : allonge, répare, et écoute comme en club.",
+  "points": [
+   [
+    "long",
+    "Extended maison",
+    "Un radio edit devient mixable : une intro et une outro de 32 temps, faites avec sa propre batterie. Clic droit › Atelier."
+   ],
+   [
+    "bolt",
+    "Réparer un morceau",
+    "Craquements, saturation, basses qui s’annulent : il répare une copie, tu compares avant et après, et tu gardes ou pas."
+   ],
+   [
+    "party",
+    "Test club",
+    "Basses, volume, saturation : écoute un morceau comme sur un gros système, ou passe toute ta musique au test dans Outils."
+   ],
+   [
+    "phones",
+    "L’égaliseur de ton casque",
+    "Choisis ton modèle parmi 6 000, et le son est corrigé pour lui. Sur les platines, seul ton casque change, jamais les enceintes."
+   ],
+   [
+    "spark",
+    "Un clic droit plus court",
+    "« Dans le même esprit » et « Atelier » rassemblent ce qui va ensemble."
+   ]
+  ],
+  "en": {
+   "titre": "The workshop: extend it, repair it, hear it like in a club.",
+   "points": [
+    [
+     "Home-made extended",
+     "A radio edit becomes mixable: a 32-beat intro and outro, made with its own drums. Right-click › Workshop."
+    ],
+    [
+     "Repair a track",
+     "Crackles, distortion, bass that cancels out: a copy is repaired, you compare before and after, and keep it or not."
+    ],
+    [
+     "Club test",
+     "Bass, loudness, distortion: hear a track like on a big system, or put all your music through the test in Tools."
+    ],
+    [
+     "Your headphones’ equaliser",
+     "Pick your model out of 6,000, and the sound is corrected for it. On the decks only your headphones change, never the speakers."
+    ],
+    [
+     "A shorter right-click menu",
+     "“In the same vein” and “Workshop” group what belongs together."
+    ]
+   ]
+  },
+  "nl": {
+   "titre": "De werkplaats: verleng, herstel en luister zoals in een club.",
+   "points": [
+    [
+     "Zelfgemaakte extended",
+     "Een radio edit wordt mixbaar: een intro en outro van 32 tellen, gemaakt met zijn eigen drums. Rechtsklik › Werkplaats."
+    ],
+    [
+     "Een nummer herstellen",
+     "Gekraak, vervorming, bassen die elkaar opheffen: een kopie wordt hersteld, je vergelijkt voor en na, en houdt ze of niet."
+    ],
+    [
+     "Clubtest",
+     "Bassen, volume, vervorming: hoor een nummer zoals op een grote installatie, of test al je muziek in Tools."
+    ],
+    [
+     "De equalizer van je koptelefoon",
+     "Kies je model uit 6.000, en het geluid wordt ervoor gecorrigeerd. Op de draaitafels verandert alleen je koptelefoon, nooit de luidsprekers."
+    ],
+    [
+     "Een korter rechtsklikmenu",
+     "‘In dezelfde sfeer’ en ‘Werkplaats’ brengen samen wat bij elkaar hoort."
+    ]
+   ]
+  }
+ },
  "8.1.0": {
   "titre": "Tes artistes, tes années, et une radio sans fin.",
   "points": [

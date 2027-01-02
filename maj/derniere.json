@@ -1,87 +1,87 @@
 {
  "app": "MusicSorter",
- "version": "8.1.0",
+ "version": "8.2.0",
  "date": "2027-01-02",
  "moteur": 1,
- "fichier": "MusicSorter-8.1.0.msmaj",
- "taille": 13057899,
- "sha256": "ee035e421ee3086ca89247d07699f7e4e8994f4a878ba3815e814beb4af75ac7",
+ "fichier": "MusicSorter-8.2.0.msmaj",
+ "taille": 13229241,
+ "sha256": "19bbbbe00a749ce580a865e09e23472c85adf2c9500cd7d79da0921a555b869d",
  "nouveautes": {
-  "titre": "Tes artistes, tes années, et une radio sans fin.",
+  "titre": "L’atelier : allonge, répare, et écoute comme en club.",
   "points": [
    [
-    "clock",
-    "Ta musique au fil du temps",
-    "Dans Musique, la vue « Années » : une frise de 1990 à aujourd’hui. Choisis une année, une décennie, ou voyage de la plus ancienne à la plus récente."
+    "long",
+    "Extended maison",
+    "Un radio edit devient mixable : une intro et une outro de 32 temps, faites avec sa propre batterie. Clic droit › Atelier."
    ],
    [
-    "heart",
-    "La fiche d’un artiste",
-    "Clique sur son nom : ce que tu as de lui, ce qui te manque avec un extrait, ses sorties et ses concerts."
+    "bolt",
+    "Réparer un morceau",
+    "Craquements, saturation, basses qui s’annulent : il répare une copie, tu compares avant et après, et tu gardes ou pas."
    ],
    [
-    "shuffle",
-    "La radio sans fin",
-    "Pars d’un morceau : ta musique s’enchaîne par ressemblance, calée sur les temps, et ne s’arrête plus."
+    "party",
+    "Test club",
+    "Basses, volume, saturation : écoute un morceau comme sur un gros système, ou passe toute ta musique au test dans Outils."
    ],
    [
-    "edit",
-    "Tes notes",
-    "« Marche bien après Tsunami » : tu l’écris une fois, elle revient sur la platine et s’allume quand Tsunami est en face."
+    "phones",
+    "L’égaliseur de ton casque",
+    "Choisis ton modèle parmi 6 000, et le son est corrigé pour lui. Sur les platines, seul ton casque change, jamais les enceintes."
    ],
    [
-    "kick",
-    "Même kick",
-    "Pars d’un kick que tu aimes : ceux de ta musique qui tapent pareil, chacun sur son drop."
+    "spark",
+    "Un clic droit plus court",
+    "« Dans le même esprit » et « Atelier » rassemblent ce qui va ensemble."
    ]
   ],
   "en": {
-   "titre": "Your artists, your years, and an endless radio.",
+   "titre": "The workshop: extend it, repair it, hear it like in a club.",
    "points": [
     [
-     "Your music through time",
-     "In Music, the “Years” view: a timeline from 1990 to today. Pick a year, a decade, or travel from the oldest to the newest."
+     "Home-made extended",
+     "A radio edit becomes mixable: a 32-beat intro and outro, made with its own drums. Right-click › Workshop."
     ],
     [
-     "The artist page",
-     "Click a name: what you have, what you’re missing with a preview, releases and concerts."
+     "Repair a track",
+     "Crackles, distortion, bass that cancels out: a copy is repaired, you compare before and after, and keep it or not."
     ],
     [
-     "The endless radio",
-     "Start from a track: your music keeps going, one similar track after another, on the beat, and never stops."
+     "Club test",
+     "Bass, loudness, distortion: hear a track like on a big system, or put all your music through the test in Tools."
     ],
     [
-     "Your notes",
-     "“Works well after Tsunami”: you write it once, it comes back on the deck and lights up when Tsunami is on the other one."
+     "Your headphones’ equaliser",
+     "Pick your model out of 6,000, and the sound is corrected for it. On the decks only your headphones change, never the speakers."
     ],
     [
-     "Same kick",
-     "Start from a kick you love: the ones in your music that hit the same, each on its drop."
+     "A shorter right-click menu",
+     "“In the same vein” and “Workshop” group what belongs together."
     ]
    ]
   },
   "nl": {
-   "titre": "Je artiesten, je jaren, en een eindeloze radio.",
+   "titre": "De werkplaats: verleng, herstel en luister zoals in een club.",
    "points": [
     [
-     "Je muziek door de tijd",
-     "In Muziek, de weergave “Jaren”: een tijdlijn van 1990 tot vandaag. Kies een jaar, een decennium, of reis van oud naar nieuw."
+     "Zelfgemaakte extended",
+     "Een radio edit wordt mixbaar: een intro en outro van 32 tellen, gemaakt met zijn eigen drums. Rechtsklik › Werkplaats."
     ],
     [
-     "De artiestenpagina",
-     "Klik op een naam: wat je hebt, wat je mist met een fragment, releases en concerten."
+     "Een nummer herstellen",
+     "Gekraak, vervorming, bassen die elkaar opheffen: een kopie wordt hersteld, je vergelijkt voor en na, en houdt ze of niet."
     ],
     [
-     "De eindeloze radio",
-     "Vertrek van een nummer: je muziek gaat verder met wat erop lijkt, op de tel, en stopt nooit."
+     "Clubtest",
+     "Bassen, volume, vervorming: hoor een nummer zoals op een grote installatie, of test al je muziek in Tools."
     ],
     [
-     "Je notities",
-     "“Werkt goed na Tsunami”: je schrijft het één keer, het komt terug op de draaitafel en licht op als Tsunami op de andere staat."
+     "De equalizer van je koptelefoon",
+     "Kies je model uit 6.000, en het geluid wordt ervoor gecorrigeerd. Op de draaitafels verandert alleen je koptelefoon, nooit de luidsprekers."
     ],
     [
-     "Zelfde kick",
-     "Vertrek van een kick die je goed vindt: die in je muziek die net zo slaan, elk op zijn drop."
+     "Een korter rechtsklikmenu",
+     "‘In dezelfde sfeer’ en ‘Werkplaats’ brengen samen wat bij elkaar hoort."
     ]
    ]
   }

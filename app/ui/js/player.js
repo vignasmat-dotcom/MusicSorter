@@ -8,6 +8,8 @@ import { passages } from "./sons.js";
 import * as hear from "./hear.js";
 import { announce } from "./encours.js";
 import * as pistes from "./pistes.js";
+import { Sortie } from "./sortie.js";
+import { heard as phones } from "./casque.js";
 export { preview, previewing, previewPart, stopPreview } from "./hear.js";
 
 let audio = new Audio(), spare = new Audio();            // le second n'entre en scène que pour s'enchaîner (enchaine.js)
@@ -18,7 +20,7 @@ export const P = { uid: 0, kind: "", queue: [], wave: null, cues: [], dur: 0, bi
 let ctx = null, ears = [], bins = null, el = {}, zoom = 6, pendingSeek = null;
 
 /* ------------------------------------------------------------------ niveau de sortie, à gauche et à droite */
-let hub = null, cut = null, desk = null;                 // là où tout le son arrive, la mesure, et la table quand les pistes sont séparées
+let hub = null, cut = null, desk = null, fx = null;      // là où tout le son arrive, la mesure, la table quand les pistes sont séparées, et la sortie (casque, club)
 const lines = new Map();
 /* Chaque son a son filtre de graves et son volume, puis rejoint les autres. */
 function line(a) {
@@ -29,7 +31,7 @@ function wire(need) {
   if (ctx) { ctx.state === "suspended" && ctx.resume(); return; }
   if (!lively() && !need) return;                        // PC lent : le son va droit aux enceintes, sans mesure
   try {
-    ctx = new AudioContext({ latencyHint: "playback" }); hub = ctx.createGain(); cut = ctx.createChannelSplitter(2); hub.connect(ctx.destination); hub.connect(cut); line(audio);
+    ctx = new AudioContext({ latencyHint: "playback" }); hub = ctx.createGain(); cut = ctx.createChannelSplitter(2); fx = new Sortie(ctx, ctx.destination); hub.connect(fx.in); hub.connect(cut); line(audio); tune();
     ears = [0, 1].map((k) => { const a = ctx.createAnalyser(); a.fftSize = 512; cut.connect(a, k); return a; }); bins = new Uint8Array(512);
   } catch (e) { console.warn(e); }
 }
@@ -37,6 +39,14 @@ function wire(need) {
 function route(kinds) {
   if (!ctx) return; const { vol } = line(audio); vol.disconnect(); desk?.drop(); desk = kinds ? new pistes.Desk(ctx, kinds) : null; if (desk) { vol.connect(desk.input); desk.out.connect(hub); } else vol.connect(hub);
 }
+/* Ton casque : la correction suit ce que tu règles, même en pleine lecture. */
+function tune() { const c = phones(); fx?.eq(c.bands, c.k, c.flat); el.ears?.setAttribute("aria-pressed", String(!!c.bands)); }
+bus.on("casque", () => { if (phones().bands && P.kind && media === audio) wire(true); tune(); });
+/* Écouter autrement : "mono", "basses", "club", ou "" pour revenir. */
+export function room(r) { if (r) wire(true); fx?.place(r); }
+/* Un son de l'atelier. À quatre canaux (avant, puis après), `hear` dit ce qu'on entend de chaque : [0, 1] l'après, [1, -1] ce qui a été enlevé. */
+export function trial(o, mix = null) { if (busy(0)) return; playUrl({ ...o, kind: "essai" }); if (mix) { wire(true); if (ctx) { if (!desk) route(["avant", "apres"]); desk.mix(mix); } } }
+export const listen = (mix) => desk?.mix(mix);
 /* De quoi dessiner le son (mode soirée) ; null quand il vient d'un site : on ne peut pas l'écouter. */
 let probe = null;
 export function tap() { if (media !== audio) return null; if (!probe) { wire(true); if (!ctx) return null; probe = ctx.createAnalyser(); probe.fftSize = 2048; probe.smoothingTimeConstant = 0.72; hub.connect(probe); } return probe; }
@@ -102,7 +112,7 @@ function outside() {
 }
 export function resume() {
   if (P.kind && busy(P.uid)) return;
-  if (P.kind === "result" && P.dead) return hear.retry(); if (media === audio) { if (!audio.getAttribute("src")) return; wire(); }
+  if (P.kind === "result" && P.dead) return hear.retry(); if (media === audio) { if (!audio.getAttribute("src")) return; wire(!!phones().bands); }
   if (blend?.in && !blend.over) spare.play().catch(() => {}); const m = media; m.play().catch((e) => { if (m !== media || e.name === "AbortError") return; if (P.kind === "result") { if (e.name === "NotAllowedError") { P.wait = false; lights(); } else hear.noSound(); } else if (!["NotAllowedError", "NotSupportedError"].includes(e.name)) toast("Ce fichier ne peut pas être lu.", "error"); });
 }
 export const pause = () => { media.pause(); if (blend?.in) spare.pause(); };
@@ -202,7 +212,7 @@ function make() {
   el.pick = h("button.btn.small.primary", { onclick: () => bus.emit("pick", { uid: P.item.uid, id: P.item.pick }) }, icon("check"), "C’est lui"); el.res = h("div.p-res", el.mode, el.link, el.pick);
   el.prev = h("button.key", { "aria-label": "Précédent", onclick: () => step(-1) }, icon("prev")); el.next = h("button.key", { "aria-label": "Suivant", onclick: () => step(1) }, icon("next"));
   fill(el.box, h("div.deck", h("div.dk-side", el.bigJog, el.jumps), h("div.dk-main", h("div.dk-wave", el.zoom, h("i.dk-head"), h("div.dk-zoom", h("button.key", { "aria-label": "Voir plus large", "data-tip": "Voir plus large (molette)", onclick: () => zoomBy(1.4) }, icon("minus")), h("button.key", { "aria-label": "Voir de plus près", "data-tip": "Voir de plus près (molette)", onclick: () => zoomBy(0.7) }, icon("plus")))), el.pads), el.stems),
-    h("div.p-row", el.jog, el.cue, el.play, h("div.p-skip", el.prev, el.next), h("div.p-names", el.title, el.artist, (el.site = h("small.p-site"))), (el.radio = h("button.p-radio", { onclick: (e) => bus.emit("radio-tap", e.currentTarget) }, icon("radio"), h("span"))), el.time, el.tempo, el.key, el.ab, el.res, h("div.p-out", el.vu, el.vol),
+    h("div.p-row", el.jog, el.cue, el.play, h("div.p-skip", el.prev, el.next), h("div.p-names", el.title, el.artist, (el.site = h("small.p-site"))), (el.radio = h("button.p-radio", { onclick: (e) => bus.emit("radio-tap", e.currentTarget) }, icon("radio"), h("span"))), el.time, el.tempo, el.key, el.ab, el.res, h("div.p-out", el.vu, (el.ears = h("button.ico.small.p-ears", { "data-tip": "L’égaliseur de ton casque", "aria-label": "L’égaliseur de ton casque", "aria-pressed": String(!!phones().bands), onclick: (e) => bus.emit("casque-tap", e.currentTarget) }, icon("phones"))), el.vol),
       h("div.p-end", h("button.ico.small.p-party", { "data-tip": "Mode soirée (F11)", "aria-label": "Mode soirée", onclick: () => bus.emit("party") }, icon("party")), h("button.ico.small.p-mini", { "data-tip": "Mini-lecteur", "aria-label": "Mini-lecteur", onclick: () => bus.emit("mini") }, icon("mini")), h("button.ico.small", { "data-tip": "Fermer le lecteur", "aria-label": "Fermer le lecteur", onclick: close }, icon("x")))), el.wave);
   wavePointer(); deckPointer(); jogPointer();
   el.zoom.append(strip.el); strip.el.append(flags);

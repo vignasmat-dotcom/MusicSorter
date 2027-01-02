@@ -120,19 +120,15 @@ def shift(times: list[dict], by: float, names=("Inizio", "Start", "End")) -> lis
     return [{k: f"{float(v) + by:.3f}" if k in names and v not in ("", None) else v for k, v in m.items()} for m in times or []]
 
 
-def in_place(t: Track, lib: Library, journal: Journal, bitrate: int, taken: set, lock, hands_off, stop=None) -> Track:
-    """Le MP3 prend la place de l'original, qui part dans « _Archives ». Rend le morceau tel qu'il est maintenant."""
+def swap(t: Track, lib: Library, journal: Journal, tmp: Path, dst: Path, lock, hands_off, dress) -> tuple[Track, dict, bytes | None]:
+    """Le fichier prêt `tmp` devient `dst` et prend la place du morceau ; l'original part dans « _Archives ». `dress(new)` : ce qui change
+    dans sa fiche. Rend (le morceau tel qu'il est maintenant, ce qu'on savait du son d'avant, son onde)."""
     src = Path(t.path)
-    with lock:
-        dst = free(src.with_suffix(".mp3"), taken)
-    tmp = files.temp_of(dst)
-    encode(src, tmp, t, bitrate, stop)
     with lock:
         was = lib.row(src)
         key = memo.audio_key(src)
         known, wave = memo.get(key), waves.load(key)
-        rel = lib.rel(src)
-        aside = free(lib.root / ARCHIVES_DIR / rel)
+        aside = free(lib.root / ARCHIVES_DIR / lib.rel(src))
         try:
             hands_off([t])
             aside.parent.mkdir(parents=True, exist_ok=True)
@@ -149,15 +145,29 @@ def in_place(t: Track, lib: Library, journal: Journal, bitrate: int, taken: set,
         journal.record("create", src, dst)
         new = copy.copy(t)
         st = dst.stat()
-        new.path, new.codec, new.bitrate, new.lossless, new.sample_rate = dst, "mp3", bitrate, False, 44100
-        new.size, new.mtime, new.quality_info = st.st_size, st.st_mtime, verdict(t.quality_info, bitrate)
+        new.path, new.size, new.mtime = dst, st.st_size, st.st_mtime
+        dress(new)
         late = mp3.to_rekordbox(dst) - mp3.to_rekordbox(aside)
         if late and t.rb and (t.rb.get("marks") or t.rb.get("tempo")):
             new.rb = {**t.rb, "marks": shift(t.rb.get("marks"), late), "tempo": shift(t.rb.get("tempo"), late)}
         lib.upsert(new, dst, was=was)
-        k = memo.audio_key(dst)
-        if known and k:                                    # le son est le même : rien à réécouter
-            memo.put(k, **{n: v for n, v in {**known, "quality": verdict(known.get("quality"), bitrate)}.items() if n != "v"})
-        if wave and k:
-            waves.save(k, wave)
-        return new
+        return new, known, wave
+
+
+def in_place(t: Track, lib: Library, journal: Journal, bitrate: int, taken: set, lock, hands_off, stop=None) -> Track:
+    """Le MP3 prend la place de l'original, qui part dans « _Archives ». Rend le morceau tel qu'il est maintenant."""
+    src = Path(t.path)
+    with lock:
+        dst = free(src.with_suffix(".mp3"), taken)
+    tmp = files.temp_of(dst)
+    encode(src, tmp, t, bitrate, stop)
+
+    def dress(new: Track) -> None:
+        new.codec, new.bitrate, new.lossless, new.sample_rate, new.quality_info = "mp3", bitrate, False, 44100, verdict(t.quality_info, bitrate)
+    new, known, wave = swap(t, lib, journal, tmp, dst, lock, hands_off, dress)
+    k = memo.audio_key(dst)
+    if known and k:                                        # le son est le même : rien à réécouter
+        memo.put(k, **{n: v for n, v in {**known, "quality": verdict(known.get("quality"), bitrate)}.items() if n != "v"})
+    if wave and k:
+        waves.save(k, wave)
+    return new

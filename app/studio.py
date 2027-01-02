@@ -37,7 +37,9 @@ from core.pipeline import Pipeline, _inside, artist_keys, export_rekordbox, fres
 from core.textutil import accord, safe_component
 
 from .accueil import Accueil
+from .atelier import Atelier
 from .autour import Autour
+from .casque import Casque
 from .collection import Collection
 from .emporter import Emporter
 from .decouvrir import Decouvrir
@@ -71,7 +73,7 @@ class Job:
         self._last = 0.0
 
 
-class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection, Scene, Emporter, Entendre, Decouvrir, Accueil, Autour):
+class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection, Scene, Emporter, Entendre, Decouvrir, Accueil, Autour, Atelier, Casque):
     def __init__(self, emit=lambda ev: None):
         self._emit = emit
         # mémoire de l'interface (volume, vues, tri, mix en cours) : la page change d'adresse à chaque
@@ -125,6 +127,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection,
         self._setup_scene()
         self._setup_hear()
         self._setup_find()
+        self._setup_bench()
         threading.Thread(target=self._flusher, daemon=True, name="envois").start()
 
     # ==================================================================================
@@ -393,6 +396,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection,
             r = regles.decide(t, style=not regles.chosen_by_hand(t))
         d["ruled"] = (r or {}).get("by") or {}
         d["stems"] = self.stems_json(t)
+        d["club"] = (self.club_json(t, brief=True) or {}).get("verdict", "") if t.club else ""
         d["moods"] = [[m, round(100 * p)] for m, p in getattr(t, "_moods", None) or []]
         return d
 
@@ -1488,8 +1492,10 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection,
         return self._longs
 
     def api_longs(self) -> dict:
-        items, left = self._finder().results(self.lib)
-        return {"items": items, "left": left, "total": len(self._finder().wanted(self.lib)), "running": "longues" in self.jobs}
+        f = self._finder()
+        todo = f.wanted(self.lib)
+        items, left = f.results(self.lib, todo)
+        return {"items": items, "left": left, "alone": f.alone(self.lib, todo), "total": len(todo), "running": "longues" in self.jobs}
 
     def api_longs_check(self) -> dict:
         self._need_library()
@@ -2446,6 +2452,8 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection,
         "convertir": "Les MP3 créés sont supprimés (les originaux restent).",
         "mp3": "Les MP3 sont retirés, et tes originaux reviennent à leur place.",
         "set": "Le fichier créé est supprimé.",
+        "reparer": "La version réparée est retirée, et ton fichier d'origine revient à sa place.",
+        "extended": "La version fabriquée est supprimée. Le morceau d'origine n'a jamais changé.",
     }
 
     def api_history(self) -> dict:

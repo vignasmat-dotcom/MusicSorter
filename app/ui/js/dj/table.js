@@ -4,6 +4,8 @@ import { api, act, bus, clamp, toast, num, debounce } from "../lib.js";
 import { memo, track, styleColor } from "../store.js";
 import { loadWave } from "../wave.js";
 import { SOUNDS, make } from "./sons.js";
+import { Sortie as Oreilles } from "../sortie.js";
+import { heard as correction } from "../casque.js";
 export { SOUNDS, num };
 
 export const IDS = ["a", "b"], other = (id) => (id === "a" ? "b" : "a"), no = (id) => (id === "a" ? 1 : 2);
@@ -37,7 +39,7 @@ async function start() {
   ctx = new AudioContext({ latencyHint: "interactive" }); await Promise.all([ctx.audioWorklet.addModule("/js/dj/moteur.js"), ctx.audioWorklet.addModule("/js/dj/effets.js")]);
   const G = (v = 1) => { const g = ctx.createGain(); g.gain.value = v; return g; }, node = (n, o) => new AudioWorkletNode(ctx, n, { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: "explicit", ...o });
   const pass = (type, f) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = type === "allpass" ? Math.SQRT1_2 : -3.0103; return b; }, line = (...x) => { x.reduce((p, q) => (p.connect(q), q)); return x; };
-  N = { bus: G(), cue: G(), master: G(desk.master), out: node("sortie"), wet: G(), dry: G(), phones: G(desk.phones), split: ctx.createChannelSplitter(2), four: null };
+  N = { ears: new Oreilles(ctx, null), bus: G(), cue: G(), master: G(desk.master), out: node("sortie"), wet: G(), dry: G(), phones: G(desk.phones), split: ctx.createChannelSplitter(2), four: null };
   for (const id of IDS) {
     const d = node("platine", { numberOfInputs: 0, processorOptions: { id } }), trim = G(), sum = G(), color = node("effet", { processorOptions: { id } }), beat = node("effet", { processorOptions: { id } }), fader = G(), cross = G(), pfl = G(0), ear = ctx.createAnalyser(); ear.fftSize = 1024; ear.smoothingTimeConstant = 0.7;
     /* Trois bandes qui se recollent parfaitement : fermées, elles coupent vraiment. */
@@ -47,7 +49,7 @@ async function start() {
     N[id] = { d, trim, low, mid, hi, color, beat, fader, cross, pfl, ear, w, bins: new Float32Array(1024) };
   }
   line(N.bus, N.master, N.out); N.out.port.onmessage = ({ data: [k, a, b, g] }) => { if (k === "vu") { desk.vu = [Math.max(a, desk.vu[0] * 0.8), Math.max(b, desk.vu[1] * 0.8)]; desk.limit = g; } };
-  N.cue.connect(N.dry); N.master.connect(N.wet); N.dry.connect(N.phones); N.wet.connect(N.phones); ctx.onstatechange = () => bus.emit("djpower"); ctx.onerror = () => { console.info("La sortie son s’est coupée : je la rouvre."); rescue(); }; await route(); for (const id of IDS) { for (const k of Object.keys(P0)) set(id, k); if (decks[id].pfl) glide(N[id].pfl.gain, 1); } volumes(); mix(desk.mix); fx(); if (desk.colors) colors(); for (const id of IDS) { order(id, "lock", decks[id].lock); order(id, "quant", decks[id].quant); }
+  N.cue.connect(N.dry); N.master.connect(N.wet); N.dry.connect(N.phones); N.wet.connect(N.phones); ctx.onstatechange = () => bus.emit("djpower"); ctx.onerror = () => { console.info("La sortie son s’est coupée : je la rouvre."); rescue(); }; tuneEars(); await route(); for (const id of IDS) { for (const k of Object.keys(P0)) set(id, k); if (decks[id].pfl) glide(N[id].pfl.gain, 1); } volumes(); mix(desk.mix); fx(); if (desk.colors) colors(); for (const id of IDS) { order(id, "lock", decks[id].lock); order(id, "quant", decks[id].quant); }
   desk.on = true; bus.emit("djpower"); settle(); setInterval(watch, 500); navigator.mediaDevices?.addEventListener?.("devicechange", debounce(plugged, 400));
 }
 /* Ce qui sort des deux platines, pour l'enregistrer : pris avant le volume général (baisser le son dans la pièce ne change pas le fichier), avec son propre limiteur (un décibel de marge : un MP3 dépasse toujours un peu).
@@ -85,14 +87,16 @@ export const route = (ch) => (turn = turn.catch(() => {}).then(() => wire(ch)));
 async function wire(ch) {
   if (ch) keep({ sortie: { ...memo.get("dj", {}).sortie, ...ch } }); if (!N.b) return; const was = gear, w = memo.get("dj", {}).sortie || {}, L = await outputs(), by = (n) => n && L.find((d) => d.label === n), auto = gear && L.find((d) => d.label.includes(gear)), main = by(w.main) || (!w.main && auto) || null;
   try { await ctx.setSinkId?.(main?.id || ""); } catch (e) { console.warn(e); } const max = ctx.destination.maxChannelCount || 2, four = max >= 4 && w.cue !== "split" && (!w.cue || w.cue === "4"), D = ctx.destination;
-  for (const n of [N.out, N.phones]) try { n.disconnect(); } catch { /* pas encore branché */ } N.merge?.disconnect(); if (phonesEl) { phonesEl.pause(); phonesEl.srcObject = null; phonesEl = null; }
+  for (const n of [N.out, N.phones, N.ears.out]) try { n.disconnect(); } catch { /* pas encore branché */ } N.merge?.disconnect(); if (phonesEl) { phonesEl.pause(); phonesEl.srcObject = null; phonesEl = null; }
   try { D.channelCount = four ? 4 : 2; D.channelCountMode = "explicit"; D.channelInterpretation = four ? "discrete" : "speakers"; } catch (e) { console.warn(e); }
   Object.assign(desk, { four, cueOut: "", main: main?.label || "", max, gear: auto?.label || "" }); const sp = () => { const s = ctx.createChannelSplitter(2); return s; };
-  if (four) { const m = (N.merge = ctx.createChannelMerger(4)), a = sp(), b = sp(); N.out.connect(a); N.phones.connect(b); a.connect(m, 0, 0); a.connect(m, 1, 1); b.connect(m, 0, 2); b.connect(m, 1, 3); m.connect(D); desk.cueOut = "4"; }
-  else if (w.cue === "split") { const m = (N.merge = ctx.createChannelMerger(2)), mono = (n) => { const g = ctx.createGain(); g.channelCount = 1; g.channelCountMode = "explicit"; g.channelInterpretation = "speakers"; n.connect(g); return g; }; mono(N.out).connect(m, 0, 0); mono(N.phones).connect(m, 0, 1); m.connect(D); desk.cueOut = "split"; }
-  else { N.out.connect(D); const c = by(w.cue); if (c && c.label !== main?.label) { stream ||= ctx.createMediaStreamDestination(); N.phones.connect(stream); phonesEl = new Audio(); phonesEl.srcObject = stream.stream; try { await phonesEl.setSinkId(c.id); await phonesEl.play(); desk.cueOut = c.label; } catch (e) { console.warn(e); toast("Cette sortie casque ne s’ouvre pas.", "error"); } } }
+  if (four) { const m = (N.merge = ctx.createChannelMerger(4)), a = sp(), b = sp(); N.out.connect(a); toEars(b); a.connect(m, 0, 0); a.connect(m, 1, 1); b.connect(m, 0, 2); b.connect(m, 1, 3); m.connect(D); desk.cueOut = "4"; }
+  else if (w.cue === "split") { const m = (N.merge = ctx.createChannelMerger(2)), mono = (n) => { const g = ctx.createGain(); g.channelCount = 1; g.channelCountMode = "explicit"; g.channelInterpretation = "speakers"; n.connect(g); return g; }; mono(N.out).connect(m, 0, 0); N.phones.connect(N.ears.in); mono(N.ears.out).connect(m, 0, 1); m.connect(D); desk.cueOut = "split"; }
+  else { N.out.connect(D); const c = by(w.cue); if (c && c.label !== main?.label) { stream ||= ctx.createMediaStreamDestination(); toEars(stream); phonesEl = new Audio(); phonesEl.srcObject = stream.stream; try { await phonesEl.setSinkId(c.id); await phonesEl.play(); desk.cueOut = c.label; } catch (e) { console.warn(e); toast("Cette sortie casque ne s’ouvre pas.", "error"); } } }
   routed = was; bus.emit("djpower");
 }
+/* La correction de ton casque (casque.js) : dans la sortie casque, et nulle part ailleurs. */
+const toEars = (to) => { N.phones.connect(N.ears.in); N.ears.out.connect(to); }, tuneEars = () => { const c = correction(); N.ears?.eq(c.bands, c.k, c.flat); }; bus.on("casque", tuneEars);
 /* Un son dans le casque seulement, pour vérifier. */
 export async function beep() { await power(); wake(); const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime; o.frequency.value = 660; g.gain.setValueAtTime(0, t); for (let i = 0; i < 3; i++) { g.gain.setTargetAtTime(0.25, t + i * 0.3, 0.004); g.gain.setTargetAtTime(0, t + i * 0.3 + 0.12, 0.01); } o.connect(g); g.connect(N.phones); o.start(t); o.stop(t + 1.1); o.onended = () => g.disconnect(); }
 

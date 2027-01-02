@@ -57,6 +57,8 @@ export class Desk {
   }
   set(i, on) { this.on[i] = on; this.lines[i].g.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, 0.012); }      // (12 ms : pas de clic)
   solo(i) { const only = this.on.every((x, k) => x === (k === i)); this.kinds.forEach((_, k) => this.set(k, only || k === i)); }
+  /* Une part de chaque piste ; négative, elle se retranche. */
+  mix(parts) { parts.forEach((v, i) => this.lines[i].g.gain.setTargetAtTime(v, this.ctx.currentTime, 0.008)); }
   /* Niveau de chaque piste, de 0 à 1. */
   levels(playing) { return this.lines.map(({ a }, i) => { let m = 0; if (playing) { a.getByteTimeDomainData(this.bins); for (const x of this.bins) { const y = Math.abs(x - 128); if (y > m) m = y; } } const v = m > 1 ? Math.max(0, 1 + (20 * Math.log10(m / 128)) / 33) : 0; return (this.lv[i] = Math.max(v, this.lv[i] - 0.09)); }); }
   drop() { try { this.out.disconnect(); } catch { /* déjà */ } }

@@ -142,14 +142,14 @@ class Finder:
         for t in tracks:
             if t.artist and t.title:
                 k = key_of(t)
-                longest[k] = max(longest.get(k, 0.0), t.duration or 0.0)
+                longest[k] = max(longest.get(k, 0.0), 1e9 if "extended" in t.title.lower() else t.duration or 0.0)
         skip = set(self.db["non"])
         return [t for t in tracks if is_short(t) and longest.get(key_of(t), 0) < (t.duration or 0) + GAIN and key_of(t) not in skip]
 
-    def results(self, tracks: list) -> tuple[list[dict], int]:
-        """(versions longues trouvées, morceaux courts pas encore vérifiés)"""
+    def results(self, tracks: list, todo: list | None = None) -> tuple[list[dict], int]:
+        """(versions longues trouvées, morceaux courts pas encore vérifiés). `todo` : self.wanted(tracks), s'il est déjà connu."""
         out, left, seen = [], 0, set()
-        for t in self.wanted(tracks):
+        for t in self.wanted(tracks) if todo is None else todo:
             k = key_of(t)
             e = self.db["morceaux"].get(k)
             if k in seen:
@@ -161,6 +161,17 @@ class Finder:
                 out.append({"key": k, "uid": t.uid, "have": int(t.duration), "mine": t.title, "by": t.artist, "rating": t.rating, "long": e["r"]})
         out.sort(key=lambda x: (-x["rating"], not x["long"].get("named"), x["by"].lower(), x["mine"].lower()))
         return out, left
+
+    def alone(self, tracks: list, todo: list | None = None, most: int = 200) -> list[int]:
+        """Les morceaux courts déjà cherchés, sans version longue en ligne : tes préférés d'abord."""
+        out, seen = [], set()
+        for t in self.wanted(tracks) if todo is None else todo:
+            k = key_of(t)
+            e = self.db["morceaux"].get(k)
+            if k not in seen and e and not e.get("r"):
+                seen.add(k)
+                out.append(t)
+        return [t.uid for t in sorted(out, key=lambda t: (-t.rating, t.artist.lower(), t.title.lower()))[:most]]
 
     def hide(self, key: str, back: bool = False) -> None:
         with _lock:

@@ -31,13 +31,15 @@ KINDS = {
     "set": "Set enregistré",
     "archiver": "Mis en archives",
     "mp3": "Remplacés par des MP3",
+    "reparer": "Morceau réparé",
+    "extended": "Extended maison",
     "analyse": "Analyse",
     "sauvegarder": "Sauvegarde",
     "export": "Export rekordbox",
 }
 ICONS = {"ranger": "⇲", "doublons": "⧉", "renommer": "✎", "reorganiser": "⇄", "convertir": "▣", "set": "✦",
          "analyse": "◎", "export": "⇪"}
-UNDOABLE = {"ranger", "doublons", "archiver", "mp3", "renommer", "reorganiser", "corriger", "convertir", "set"}
+UNDOABLE = {"ranger", "doublons", "archiver", "mp3", "renommer", "reorganiser", "corriger", "convertir", "set", "reparer", "extended"}
 MAX_ENTRIES = 400                  # au-delà, les plus anciennes notes sans fichier sont effacées
 
 _lock = threading.Lock()
@@ -297,7 +299,7 @@ def undo(entry: dict, log=print) -> dict:
         changes["count"] = undo_journal(Path(entry["root"]), Path(entry["journal"]), log=log)
         # (ce qui est resté en place, comme un seul exemplaire, n'a pas bougé)
         changes["moved"] = {d: s for d, s in changes["moved"].items() if not os.path.exists(d)}
-        if entry["kind"] == "mp3":
+        if entry["kind"] in ("mp3", "reparer"):
             changes["count"] = (changes["count"] + 1) // 2
     else:
         n = 0

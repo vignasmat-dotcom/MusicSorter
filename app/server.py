@@ -82,7 +82,7 @@ class MixSound:
 
 class ArraySound:
     def __init__(self, y, sr):
-        self.y, self.sr, self.frames = y, sr, len(y)
+        self.y, self.sr, self.frames, self.channels = y, sr, len(y), y.shape[1]
 
     def read(self, a: int, b: int) -> bytes:
         y = self.y[a:b]
@@ -280,6 +280,9 @@ class Handler(BaseHTTPRequestHandler):
             if parts[0] == "onde" and len(parts) == 3 and parts[1] == "lu":
                 b = self.server.studio.tl_wave(parts[2])
                 return self._send(200, b, "application/octet-stream", "private, max-age=86400") if b else self._send(404)
+            if parts[0] == "onde" and len(parts) == 3 and parts[1] == "essai":
+                b = self.server.studio.trial_wave(parts[2])
+                return self._send(200, b, "application/octet-stream", "no-store") if b else self._send(404)
             if parts[0] == "onde" and len(parts) == 3 and parts[1] == "set":
                 b = self.server.studio.mix_wave(parts[2])
                 return self._send(200, b, "application/octet-stream", "private, max-age=86400") if b else self._send(404)
@@ -292,6 +295,9 @@ class Handler(BaseHTTPRequestHandler):
             if parts[0] == "mix" and len(parts) == 2:
                 m = self.server.studio.heard("mixes", parts[1].split(".")[0])
                 return self._sound(MixSound(m), 88200) if m else self._send(404)
+            if parts[0] == "essai" and len(parts) == 2:      # l'atelier : un morceau réparé (avant et après côte à côte), un extended maison
+                r = self.server.studio.heard("trials", parts[1].split(".")[0])
+                return self._sound(ArraySound(*r), 88200) if r else self._send(404)
             if parts[0] == "render" and len(parts) == 2:
                 r = self.server.studio.heard("renders", parts[1].split(".")[0])
                 return self._sound(ArraySound(*r)) if r else self._send(404)

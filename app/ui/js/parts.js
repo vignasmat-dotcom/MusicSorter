@@ -80,7 +80,9 @@ export const usable = (t) => t && !["error", "work", "wait", "video"].includes(t
 export function trackMenu(anchor, uids, ctx = {}) {
   const ts = uids.map(track).filter(Boolean); if (!ts.length) return;
   const one = ts.length === 1 ? ts[0] : null, ok = ts.filter(usable), ids = ok.map((t) => t.uid), sess = ts.filter((t) => !t.lib);
-  const vids = ts.filter((t) => t.video);
+  const vids = ts.filter((t) => t.video), song = one && usable(one) && !(one.dur > 1200), split = { label: one ? "Séparer voix et instruments…" : `Séparer ces ${ok.length} morceaux…`, icon: "stems", onclick: () => bus.emit("split-ask", { uids: ids }) };
+  const like = [song && one.title && { label: "Dans le même genre…", icon: "spark", onclick: () => bus.emit("voisins-ask", { uid: one.uid }) }, song && { label: "Même kick…", icon: "kick", onclick: () => bus.emit("kicks-ask", { uid: one.uid }) }, one && usable(one) && one.title && { label: "Tous les remixes…", icon: "layers", onclick: () => bus.emit("remixes", { uid: one.uid }) },
+    one?.artist && { label: "Voir l’artiste", icon: "artist", onclick: () => setTimeout(() => bus.emit("artist-ask", { anchor, uid: one.uid }), 160) }].filter(Boolean);
   menu(anchor, [
     { title: one ? `${one.artist ? one.artist + " – " : ""}${one.title || one.file}` : plural(ts.length, "morceau", "morceaux") },
     one && usable(one) && { label: "Écouter", icon: "play", key: "Espace", onclick: () => bus.emit("play", { uid: one.uid }) },
@@ -98,12 +100,9 @@ export function trackMenu(anchor, uids, ctx = {}) {
     ok.length > 2 && { label: "Tri éclair de ces morceaux", icon: "bolt", onclick: () => bus.emit("goto", { page: "outils", arg: { view: "eclair", uids: ids } }) },
     one && usable(one) && { label: "Ajouter au mix", icon: "shuffle", onclick: () => bus.emit("mixadd", { uids: ids }) },
     one && usable(one) && !(one.dur > 1200) && { label: "Lancer la radio", icon: "radio", onclick: () => bus.emit("radio-ask", { uid: one.uid }) },
-    one && usable(one) && one.title && !(one.dur > 1200) && { label: "Dans le même genre…", icon: "spark", onclick: () => bus.emit("voisins-ask", { uid: one.uid }) },
-    one && usable(one) && !(one.dur > 1200) && { label: "Même kick…", icon: "kick", onclick: () => bus.emit("kicks-ask", { uid: one.uid }) },
-    one?.artist && { label: "Voir l’artiste", icon: "artist", onclick: () => setTimeout(() => bus.emit("artist-ask", { anchor, uid: one.uid }), 160) },
-    one && usable(one) && one.title && { label: "Tous les remixes…", icon: "layers", onclick: () => bus.emit("remixes", { uid: one.uid }) },
+    like.length > 1 ? { label: "Dans le même esprit", icon: "spark", sub: () => like } : like[0],
     one && one.dur > 900 && { label: "Retrouver la tracklist de ce mix", icon: "cues", onclick: () => bus.emit("goto", { page: "outils", arg: { view: "tracklist", uid: one.uid } }) },
-    ok.length > 0 && { label: one ? "Séparer voix et instruments…" : `Séparer ces ${ok.length} morceaux…`, icon: "stems", onclick: () => bus.emit("split-ask", { uids: ids }) },
+    song ? { label: "Atelier", icon: "tools", sub: () => [{ label: "Extended maison…", icon: "long", onclick: () => bus.emit("extended-ask", { uid: one.uid }) }, { label: "Réparer le son…", icon: "bolt", onclick: () => bus.emit("repair-ask", { uid: one.uid }) }, { label: "Écouter comme en club…", icon: "party", onclick: () => bus.emit("club-ask", { uid: one.uid }) }, split] } : ok.length > 0 && split,
     { sep: 1 },
     vids.length > 0 && { label: vids.length > 1 ? `Convertir ${vids.length} vidéos en MP3` : "Convertir en MP3", icon: "video", onclick: act(() => api("videos", { uids: vids.map((t) => t.uid) })) },
     ok.some((t) => t.lib && t.ll) && { label: one ? "Convertir en MP3…" : `Convertir en MP3 (${ok.filter((t) => t.lib && t.ll).length})…`, icon: "swap", onclick: () => bus.emit("goto", { page: "outils", arg: { view: "convertir", uids: ok.filter((t) => t.lib && t.ll).map((t) => t.uid) } }) },

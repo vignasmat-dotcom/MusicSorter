@@ -151,6 +151,9 @@ def convert_to_mp3(src: Path, dst: Path | None = None, bitrate: int = 320, progr
         proc.wait(timeout=3600)
     finally:
         th.join(timeout=2)
+        if not th.is_alive():                                 # (un gros lot : pas des centaines de tuyaux laissés ouverts)
+            proc.stdout.close()
+            proc.stderr.close()
     if cancel is not None and cancel.is_set():
         tmp.unlink(missing_ok=True)
         raise RuntimeError("conversion annulée")

@@ -1,6 +1,6 @@
 /* Page « Réglages » : peu de choses, bien rangées. Tout s'applique tout de suite. */
 import { $$, h, fill, icon, api, act, bus, num, plural, base, clamp, cmpText, debounce, segmented, toggle, confirm, dialog, toast, transition, choices, tr, lang } from "../lib.js";
-import { S, everyone, library, set, styleColor, styleRank } from "../store.js";
+import { S, memo, everyone, library, set, styleColor, styleRank } from "../store.js";
 import { sortEditor, select, chip, labelItems, pickFolder, dragRow, styleTag } from "../parts.js";
 import { arrange } from "./biblio.js";
 import { rekordbox } from "./outils.js";
@@ -10,11 +10,12 @@ import { panel as majPanel } from "../maj.js";
 import { gallery, photoRow } from "../themes.js";
 import { P as playing } from "../player.js";
 import { anyLive } from "../dj/table.js";
+import * as casque from "../casque.js";
 
 let root, tab = "rangement", body, side; try { tab = sessionStorage.getItem("reglages") || tab; sessionStorage.removeItem("reglages"); } catch { /* rien */ }
 /* La page se relit dans l'autre langue : ce qui joue s'arrête. */
 const speakIn = act(async (v) => { if (v === lang) return; if ((playing.playing || anyLive()) && !(await confirm("Changer de langue ?", "La page se recharge : la musique en cours s’arrête.", "Changer"))) return draw(); await set({ lang: v }); try { sessionStorage.setItem("reglages", tab); } catch { /* rien */ } location.reload(); });
-const TABS = { rangement: ["Rangement", "folder"], regles: ["Mes règles", "rule"], apparence: ["Apparence", "sun"], internet: ["Internet", "search"], reperes: ["Repères", "wave"], rekordbox: ["rekordbox", "disc"], styles: ["Styles et étiquettes", "tag"], avance: ["Avancé", "gear"], maj: ["Mises à jour", "dl"] };
+const TABS = { rangement: ["Rangement", "folder"], regles: ["Mes règles", "rule"], apparence: ["Apparence", "sun"], internet: ["Internet", "search"], son: ["Son", "phones"], reperes: ["Repères", "wave"], rekordbox: ["rekordbox", "disc"], styles: ["Styles et étiquettes", "tag"], avance: ["Avancé", "gear"], maj: ["Mises à jour", "dl"] };
 export function mount(el) {
   root = el; side = h("nav.set-nav", Object.entries(TABS).map(([k, [n, ic]]) => h("button", { "data-t": k, onclick: () => { tab = k; transition(draw, "swap", () => body); } }, icon(ic), h("span", n)))); body = h("div.scroll.set-body");
   fill(root, h("header.b-head", h("div.grow", h("div.b-title", h("div", h("h1", "Réglages"), h("p.dim", `MusicSorter ${S.info.version} · tout s’applique tout de suite`))))), h("div.set", side, body));
@@ -58,6 +59,12 @@ const P = {
         key("acoustid_key", "AcoustID", "Donne le nom d’un fichier « Piste 01 ». Gratuit : crée une « application », puis colle sa clé.", "https://acoustid.org/new-application"),
         key("audd_token", "AudD", "Pour ce qu’AcoustID ne connaît pas. Un essai de 300 recherches, payant ensuite. Reçoit 12 s du morceau.", "https://dashboard.audd.io")),
       group("Clés gratuites, facultatives", key("discogs_token", "Discogs", "La plus utile : styles très précis.", "https://www.discogs.com/settings/developers"), key("lastfm_key", "Last.fm", "Styles des morceaux rares.", "https://www.last.fm/api/account/create"), h("p.hint.set-pad", "Une clé enregistrée reste sur ce PC et ne s’affiche plus."))];
+  },
+  /* ---------------------------------------------------------------- */
+  son: () => {
+    const c = memo.get("casque", {}), has = c.bands?.length > 0 || c.mine; return [group("Ton casque", row(has ? casque.who() : "Égaliseur", has ? "Le son est corrigé pour lui, partout où tu écoutes. Sur les platines, seulement dans la sortie casque." : "Choisis ton modèle parmi 6 000 : le son est corrigé pour lui.", h("div.row", h("button.btn.small" + (has ? "" : ".primary"), { onclick: () => bus.emit("casque-ask") }, icon("phones"), has ? "Régler" : "Choisir mon casque"), has && toggle(c.on, (v) => { memo.set("casque", { ...memo.get("casque", {}), on: v }); bus.emit("casque"); }, "Corriger le son pour mon casque")))),
+      group("Platines", row("Enceintes et casque", "Où sort le son des platines, et où tu prépares le morceau suivant.", h("button.btn.small", { onclick: () => bus.emit("goto", { page: "platines", arg: { sound: true } }) }, "Choisir les sorties"))),
+      h("p.hint.set-pad", "Les corrections viennent d’AutoEq, le projet libre de Jaakko Pasanen, d’après des mesures d’oratory1990, crinacle, Rtings et d’autres.")];
   },
   /* ---------------------------------------------------------------- */
   reperes: () => {
