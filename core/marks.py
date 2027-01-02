@@ -1,4 +1,4 @@
-"""Tes étoiles et tes étiquettes (« ouverture », « peak time »…). Elles sont retenues pour le
+"""Tes étoiles, tes étiquettes (« ouverture », « peak time »…) et tes notes. Elles sont retenues pour le
 morceau lui-même (artiste + titre + version), pas pour un fichier : elles restent quand le fichier
 est renommé, déplacé, remplacé par une meilleure version, ou analysé sur un autre PC."""
 from __future__ import annotations
@@ -13,6 +13,7 @@ from pathlib import Path
 from .config import data_dir
 from .textutil import norm_keep_version
 
+NOTE = 400                                       # lettres au plus dans une note
 _lock = threading.RLock()
 _store: "Marks | None" = None
 
@@ -117,6 +118,34 @@ class Marks:
         self.save_soon()
         return True
 
+    def note(self, artist: str, title: str) -> str:
+        """Ce que tu as écrit sur ce morceau."""
+        return str((self.data.get(key_of(artist, title)) or {}).get("o") or "")
+
+    def set_note(self, artist: str, title: str, text: str) -> bool:
+        k, text = key_of(artist, title), " ".join(str(text or "").split())[:NOTE]
+        if not k:
+            return False
+        with _lock:
+            e = dict(self.data.get(k) or {})
+            if str(e.get("o") or "") == text:
+                return False
+            e["o"], e["t"] = text, round(time.time(), 1)
+            e.setdefault("n", f"{artist} - {title}".strip(" -"))
+            self.data[k] = e
+        self.save_soon()
+        return True
+
+    def follow(self, was: str, now: str) -> None:
+        """Le titre ou l'artiste vient d'être corrigé : ta note et ton ambiance suivent (l'ancien nom garde les siennes, pour un autre fichier)."""
+        with _lock:
+            old, new = self.data.get(was) or {}, self.data.get(now) or {}
+            keep = {x: old[x] for x in ("o", "m") if old.get(x) and not new.get(x)}
+            if not now or not keep:
+                return
+            self.data[now] = {**new, **keep, "t": round(time.time(), 1), "n": new.get("n") or old.get("n") or ""}
+        self.save_soon()
+
     def flash(self) -> dict[str, str]:
         """Tes décisions au tri éclair : clé -> « g » (gardé) ou « x » (mis de côté, à archiver)."""
         return {k: e["e"] for k, e in self.data.items() if e.get("e")}
@@ -136,12 +165,17 @@ class Marks:
         return True
 
     def merge(self, other: dict) -> int:
-        """Fusionne les marques d'un autre PC : la modification la plus récente gagne."""
+        """Fusionne les marques d'un autre PC : la modification la plus récente gagne. Ce qu'elle ne dit pas reste (une note écrite là-bas
+        survit à des étoiles mises ici plus tard)."""
         n = 0
         with _lock:
             for k, v in (other or {}).items():
-                if isinstance(v, dict) and float(v.get("t") or 0) > float((self.data.get(k) or {}).get("t") or 0):
-                    self.data[k] = v
+                if not isinstance(v, dict):
+                    continue
+                mine = self.data.get(k) or {}
+                new = {**mine, **v} if float(v.get("t") or 0) > float(mine.get("t") or 0) else {**v, **mine}
+                if new != mine:
+                    self.data[k] = new
                     n += 1
         if n:
             self.save()

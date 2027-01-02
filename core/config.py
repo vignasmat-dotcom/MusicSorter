@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 APP_NAME = "MusicSorter"
-VERSION = "8.0.0"
+VERSION = "8.1.0"
 SETTINGS_VERSION = 10
 ACCENT = "#1f93ff"                      # bleu des voyants, couleur de départ
 CUE_KINDS = ("intro", "break", "build", "drop", "outro")   # voir core/structure.py
@@ -257,6 +257,7 @@ class Settings:
     user_labels: list = field(default_factory=lambda: ["ouverture", "warm-up", "peak time", "after", "fin de set",
                                                        "vocal", "classique", "test"])
     labels_in_comment: bool = True      # étiquettes ajoutées au commentaire (visibles dans rekordbox)
+    notes_in_comment: bool = False      # tes notes aussi
 
     # Mix
     mix_bars: int = 16                  # longueur des transitions (mesures)

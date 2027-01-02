@@ -2,6 +2,7 @@
 import { h, fill, icon, api, act, bus, num, plural, when, segmented, debounce, toast, hold, LOC, tr } from "../lib.js";
 import { S, set, memo } from "../store.js";
 import { remote } from "../parts.js";
+import { openArtist } from "../artiste.js";
 
 let head = () => {}, body = null, d = null, only = "", setup = false, fresh = new Set();
 const place = (t) => [t[0], t[1] && t[1] !== t[0] && t[1]].filter(Boolean).join(", "), KEYS = "https://developer-acct.ticketmaster.com/user/register", DOCS = "https://developer.ticketmaster.com/products-and-docs/apis/getting-started/";
@@ -24,7 +25,7 @@ function draw(soft) {
 function card(x) {
   const t = new Date(x.day + "T12:00:00"), F = (o) => t.toLocaleDateString(LOC, o).replace(".", ""), others = x.who.filter((n) => !x.name.includes(n) && !x.mine.some((m) => m.name === n));
   return h("article.cc" + (x.mine.length ? ".mine" : ""), h("div.cc-d", h("small", F({ weekday: "short" })), h("b.mono", String(t.getDate())), h("small", F({ month: "short" }))), h("div.cc-i", x.img ? h("img", { src: remote(x.img), alt: "", loading: "lazy", decoding: "async", onload: (e) => e.target.classList.add("in"), onerror: (e) => e.target.remove() }) : null, icon("music")),
-    h("div.cc-t", h("b", x.name, fresh.has(x.id) && h("i.cc-n", "nouveau")), h("span", [x.place, x.city].filter(Boolean).join(", "), x.km != null && ` · ${x.km} km`, x.hour && ` · ${x.hour}`, x.moved && h("em.warnc", " · date déplacée")), others.length > 0 && h("small.ell", `Avec ${others.slice(0, 6).join(", ")}${others.length > 6 ? ` et ${others.length - 6} autres` : ""}`), x.mine.length > 0 && h("div.cc-m", x.mine.slice(0, 4).map((m) => h("button.chip", { "data-tip": "Voir ses morceaux", onclick: () => bus.emit("goto", { page: "biblio", arg: { view: "morceaux", q: m.name } }) }, icon("heart"), `${m.name} · ${plural(m.n, "morceau", "morceaux")}`)))),
+    h("div.cc-t", h("b", x.name, fresh.has(x.id) && h("i.cc-n", "nouveau")), h("span", [x.place, x.city].filter(Boolean).join(", "), x.km != null && ` · ${x.km} km`, x.hour && ` · ${x.hour}`, x.moved && h("em.warnc", " · date déplacée")), others.length > 0 && h("small.ell", `Avec ${others.slice(0, 6).join(", ")}${others.length > 6 ? ` et ${others.length - 6} autres` : ""}`), x.mine.length > 0 && h("div.cc-m", x.mine.slice(0, 4).map((m) => h("button.chip", { "data-tip": "Voir sa fiche", onclick: () => openArtist(m.name) }, icon("heart"), `${m.name} · ${plural(m.n, "morceau", "morceaux")}`)))),
     x.url && h("button.btn.small", { onclick: act(() => api("web", { url: x.url })) }, icon("link"), "Billets"));
 }
 

@@ -8,7 +8,9 @@ import { spotifyDialog } from "./spotify.js";
 import { sentence, ruleById, editRule } from "./regles.js";
 import { moodTag, voiceTag, kickBar } from "./sons.js";
 import * as pistes from "./pistes.js";
+import { noteCard, noteChip } from "./notes.js";
 import { keyName } from "./wheel.js";
+import { yearOf } from "./frise.js";
 
 let box, uids = [], tab = "infos", gen = 0, body, tabs;
 export function mount(el) { box = el; }
@@ -33,8 +35,8 @@ function render(fresh) {
   tabs = segmented([{ v: "infos", label: "Infos" }, { v: "resultats", label: "Résultats", tip: "Autres morceaux trouvés en ligne : choisis le bon" }, { v: "mixe", label: "Se mixe avec" }], tab, (v) => { tab = v; const go = () => { box.firstChild.classList.toggle("compact", tab !== "infos"); content(t, ++gen); }; transition(go, "swap", () => body); }, "wide");
   body = h("div.side-body");
   fill(box, h("div.side-in" + (animated() ? (fresh && !seenUid ? ".fresh" : fresh ? ".next" : "") : "") + (ok && tab !== "infos" ? ".compact" : ""), h("button.ico.side-x", { "aria-label": "Fermer le panneau", onclick: () => bus.emit("unselect") }, icon("x")), art,
-    h("div.side-head", h("h2", t.title || t.file), h("p", t.artist || "Artiste inconnu"), h("div.side-tags", h("button.c-style", { style: { "--c": styleColor(t.genre) }, onclick: (e) => ok && pickStyle(e.currentTarget, t.genre, (x) => setStyle([t.uid], x), t.heard) }, h("i"), h("span", t.genre || S.settings.unknown_genre), icon("chev")), t.bpm > 0 && h("b.mono", bpm(t.bpm) + " BPM"), keyPill(t.cam, t.key, t), t.energy > 0 && energy(t.energy), ok && moodTag(t), voiceTag(t)),
-      h("div.side-marks", stars(t.rating, (n) => rate([t.uid], n), "big"), h("div.chips", (t.labels || []).map((l) => chip(l, () => act(() => api("mark", { uids: [t.uid], remove: [l] }))())), h("button.chip.add", { onclick: (e) => labelPicker(e.currentTarget, [t.uid]) }, icon("plus"), (t.labels || []).length ? "" : "étiquette")))),
+    h("div.side-head", h("h2", t.title || t.file), t.artist ? h("button.side-who", { "data-tip": "Sa fiche : ce qui te manque, ses sorties, ses concerts", onclick: (e) => bus.emit("artist-ask", { anchor: e.currentTarget, uid: t.uid }) }, t.artist) : h("p", "Artiste inconnu"), h("div.side-tags", h("button.c-style", { style: { "--c": styleColor(t.genre) }, onclick: (e) => ok && pickStyle(e.currentTarget, t.genre, (x) => setStyle([t.uid], x), t.heard) }, h("i"), h("span", t.genre || S.settings.unknown_genre), icon("chev")), t.bpm > 0 && h("b.mono", bpm(t.bpm) + " BPM"), keyPill(t.cam, t.key, t), t.energy > 0 && energy(t.energy), ok && moodTag(t), voiceTag(t)),
+      h("div.side-marks", stars(t.rating, (n) => rate([t.uid], n), "big"), h("div.chips", (t.labels || []).map((l) => chip(l, () => act(() => api("mark", { uids: [t.uid], remove: [l] }))())), h("button.chip.add", { onclick: (e) => labelPicker(e.currentTarget, [t.uid]) }, icon("plus"), (t.labels || []).length ? "" : "étiquette"), ok && noteChip(t))), noteCard(t)),
     doubt(t), ear(t), ok && clash(t), notice(t), ok && tabs, body));
   seenUid = t.uid; if (ok) content(t, g); else fill(body, t.err && h("p.note.bad", icon("warn"), t.err));
 }
@@ -72,7 +74,7 @@ async function infos(t, g) {
   if (g !== gen || !d) return;
   const row = (k, v) => v && h("div.kv", h("span", k), h("b", v)), rules = [...new Set(Object.values(d.ruled || {}))].map(ruleById).filter(Boolean);
   const ads = d.ads && [d.ads.album && `album « ${d.ads.album} »`, "cover" in d.ads && "logo à la place de la pochette", d.ads.comment && "commentaire"].filter(Boolean).join(", ");
-  fill(body, h("div.kvs", row("Album", d.album), row("Année", d.year), labelRow(d.label), row("Durée", time(d.dur)), row("Écouté", d.pl ? `${d.pl} fois${d.lp ? `, ${when(d.lp)}` : ""}` : ""), row("Tonalité", d.key && `${(lang === "fr" ? d.keyFr : keyName(d.cam || t.cam, true)) || d.key}${t.kq ? " (pas sûr)" : ""}`), d.kick > 0 && h("div.kv", h("span", "Kick"), kickBar(d)), row("Remixeur", d.remixer), h("div.kv", h("span", "Qualité"), quality(d, true)), row("Fichier annoncé", d.br ? `${d.br} kbps · ${d.ext.toUpperCase()}` : d.ext.toUpperCase()), d.problems?.length > 0 && row("Remarque", d.problems.join(", ")), row("Commentaire", d.comment)),
+  fill(body, h("div.kvs", row("Album", d.album), t.lib && yearOf(d) ? h("div.kv", h("span", "Année"), h("button.link.small", { "data-tip": "Ta musique de cette année-là", onclick: () => bus.emit("goto", { page: "biblio", arg: { view: "annees", year: yearOf(d) } }) }, d.year)) : row("Année", d.year), labelRow(d.label), row("Durée", time(d.dur)), row("Écouté", d.pl ? `${d.pl} fois${d.lp ? `, ${when(d.lp)}` : ""}` : ""), row("Tonalité", d.key && `${(lang === "fr" ? d.keyFr : keyName(d.cam || t.cam, true)) || d.key}${t.kq ? " (pas sûr)" : ""}`), d.kick > 0 && h("div.kv", h("span", "Kick"), h("span.row", h("button.link.small", { "data-tip": "Ceux de ta musique qui tapent pareil", onclick: () => bus.emit("kicks-ask", { uid: t.uid }) }, "les mêmes"), kickBar(d))), row("Remixeur", d.remixer), h("div.kv", h("span", "Qualité"), quality(d, true)), row("Fichier annoncé", d.br ? `${d.br} kbps · ${d.ext.toUpperCase()}` : d.ext.toUpperCase()), d.problems?.length > 0 && row("Remarque", d.problems.join(", ")), row("Commentaire", d.comment)),
     d.dest && h("div.kv.col", h("span", d.lib ? "Rangé dans" : "Ira dans"), h("div.path-ex", d.dest.split("/").map((p, i, a) => [i > 0 && h("i", "›"), i === a.length - 1 ? h("b", p) : h("span", p)]))),
     pistes.panel(t, d, (k) => listenStem(t.uid, k)), others(t), rules.length > 0 && h("div.kv.col", h("span", rules.length > 1 ? "Tes règles" : "Ta règle"), rules.map((r) => h("button.link.left.rl-mini", { "data-tip": "Modifier cette règle", onclick: () => editRule(r) }, sentence(r)))),
     h("div.kv.col", h("span", "Fichier"), h("button.link.left", { "data-tip": d.path, onclick: act(() => api("open", { uid: t.uid })) }, icon("folder"), d.file)),

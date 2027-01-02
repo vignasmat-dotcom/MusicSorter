@@ -37,6 +37,7 @@ from core.pipeline import Pipeline, _inside, artist_keys, export_rekordbox, fres
 from core.textutil import accord, safe_component
 
 from .accueil import Accueil
+from .autour import Autour
 from .collection import Collection
 from .emporter import Emporter
 from .decouvrir import Decouvrir
@@ -70,7 +71,7 @@ class Job:
         self._last = 0.0
 
 
-class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection, Scene, Emporter, Entendre, Decouvrir, Accueil):
+class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection, Scene, Emporter, Entendre, Decouvrir, Accueil, Autour):
     def __init__(self, emit=lambda ev: None):
         self._emit = emit
         # mémoire de l'interface (volume, vues, tri, mix en cours) : la page change d'adresse à chaque
@@ -312,6 +313,13 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection,
         }
         if t.kick:
             d["kick"] = t.kick
+        k = marks.key_of(t.artist, t.title)
+        if getattr(t, "_mark_key", k) != k:
+            marks.get().follow(t._mark_key, k)
+        t._mark_key = k                                                       # type: ignore[attr-defined]
+        t._nt = marks.get().note(t.artist, t.title)                           # type: ignore[attr-defined]
+        if t._nt:
+            d["nt"] = t._nt
         if t.stems:
             d["stems"] = True
         plays, last = self.plays_of(t)
@@ -1659,7 +1667,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection,
                 lib = Library(Path(self.s.dest_dir)) if self.s.dest_dir else None
                 for t in done:
                     try:
-                        t._labels_in_comment = self.s.labels_in_comment          # type: ignore[attr-defined]
+                        t._labels_in_comment, t._note_in_comment = self.s.labels_in_comment, self.s.notes_in_comment          # type: ignore[attr-defined]
                         tags.write_marks(t.path, t)
                         t.size = t.path.stat().st_size
                     except Exception as e:
@@ -2050,7 +2058,7 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection,
                 try:
                     if own.relisten(t):
                         with self.lock:
-                            lib.update(t.path, cues=json.dumps(t.cues) if t.cues else "", key_heard=t.key_heard, kick=t.kick or None, ear=t.ear)
+                            lib.update(t.path, cues=json.dumps(t.cues) if t.cues else "", key_heard=t.key_heard, kick=t.kick or None, thud=t.thud, ear=t.ear)
                         self.touch(t)
                 except Exception as e:
                     if os.path.exists(t.path):
@@ -2395,29 +2403,32 @@ class Studio(Reprise, Resultats, MiseAJour, Pistes, Soiree, Sorties, Collection,
         return r
 
     def _apply_marks(self) -> None:
-        """Étoiles et étiquettes venues d'un autre PC : reportées sur les morceaux d'ici."""
-        store, changed = marks.get(), []
+        """Étoiles, étiquettes et notes venues d'un autre PC : reportées sur les morceaux d'ici."""
+        store, changed, noted = marks.get(), [], []
         rules = [r for r in regles.load_all() if r["then"] == "label"]
         for t in self.lib + self.tracks:
+            if store.note(t.artist, t.title) != getattr(t, "_nt", ""):
+                (changed if self.s.notes_in_comment else noted).append(t)
             if store.has(t.artist, t.title):
                 r, labels = store.get(t.artist, t.title)
                 if rules:
                     labels = marks.clean(labels + (regles.decide(t, rules).get("labels") or []))
                 if (r, labels) != (t.rating, t.labels):
                     t.rating, t.labels = r, labels
-                    changed.append(t)
+                    if not changed or changed[-1] is not t:
+                        changed.append(t)
         root = self.s.dest_dir
         if changed and root and (Path(root) / META_DIR / "library.db").exists():
             lib = Library(Path(root))
             for t in changed:
                 if getattr(t, "_from_library", False):
                     try:
-                        t._labels_in_comment = self.s.labels_in_comment      # type: ignore[attr-defined]
+                        t._labels_in_comment, t._note_in_comment = self.s.labels_in_comment, self.s.notes_in_comment      # type: ignore[attr-defined]
                         tags.write_marks(t.path, t)
                     except Exception as e:
                         log_error(f"Étoiles {t.path}", e)
                     lib.update(t.path, rating=t.rating or None, labels="; ".join(t.labels))
-        self.touch(*changed)
+        self.touch(*changed, *noted)
 
     def api_sync_places(self) -> dict:
         return {"places": sync.suggestions(), "last": sync.last(), "pc": sync.pc_name(self.s)}

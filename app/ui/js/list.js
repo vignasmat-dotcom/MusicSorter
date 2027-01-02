@@ -26,14 +26,14 @@ const less = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 /* Ce qui, dans un morceau, change l'apparence de chaque case. */
 const J = (...x) => x.join("\u0001");
 const SIG = {
-  title: (t, L) => { const g = fam.get(t.uid); return J(t.title, t.artist, t.file, !!t.edited, t.cv, t.genre, t.labels, t.st === "error" ? t.err : "", g ? g.uids.length : 0, L.group === "version" ? J(g?.uids[0] === t.uid, g?.chosen) : ""); },
+  title: (t, L) => { const g = fam.get(t.uid); return J(t.title, t.artist, t.file, !!t.edited, t.cv, t.genre, t.labels, t.nt, t.st === "error" ? t.err : "", g ? g.uids.length : 0, L.group === "version" ? J(g?.uids[0] === t.uid, g?.chosen) : ""); },
   wave: (t) => (t.st === "work" || t.st === "wait" ? t.st : t.video || t.st === "error" ? "-" : J(t.vs, t.dur)), genre: (t) => J(t.genre, t.heard?.[0], t.byear, t.doubt, t.video, t.st === "error" || t.st === "work" ? t.st : "", S.settings.unknown_genre), bpm: (t) => t.bpm, cam: (t) => J(t.cam, t.key, t.kh?.[0], t.kq), energy: (t) => t.energy, mood: (t) => J(t.mood, t.mm),
   rating: (t) => J(t.rating, t.video, t.st === "error"), q: (t) => J(t.q, t.qt, t.br, t.ll, t.ext), dur: (t) => t.dur, added: (t) => t.added, dest: (t) => J(t.st, t.dest, t.away, t.part, t.excl, t.review, t.err, t.dup, t.video),
 };
 
 export class TrackList {
-  constructor(host, { cols, group = "", sort = null, onselect = () => {}, menu: extra, empty, store = "", drag = null, onplay = null, badge = null, been = null, tight = false }) {
-    Object.assign(this, { onplay, badge, been, tight, host, cols, want: cols, onselect, extra, empty, store, sel: new Set(), anchor: 0, collapsed: new Set(), items: [], rows: [], pool: new Map(), spare: new Map(), seen: new Set(), drag, top: 0, vh: 0, vw: 0 });
+  constructor(host, { cols, group = "", sort = null, onselect = () => {}, menu: extra, empty, store = "", drag = null, onplay = null, badge = null, been = null, tight = false, noted = null }) {
+    Object.assign(this, { onplay, badge, been, tight, noted, host, cols, want: cols, onselect, extra, empty, store, sel: new Set(), anchor: 0, collapsed: new Set(), items: [], rows: [], pool: new Map(), spare: new Map(), seen: new Set(), drag, top: 0, vh: 0, vw: 0 });
     const mem = store ? memo.get("list:" + store, {}) : {};
     this.group = mem.group ?? group; this.sort = mem.sort ?? sort;
     this.head = h("div.t-head", { role: "row" }); this.body = h("div.t-body"); this.view = h("div.t-view", { tabindex: "0", role: "grid", "aria-multiselectable": "true" }, this.body); this.none = h("div.t-empty");
@@ -125,6 +125,8 @@ export class TrackList {
     let y = 0; for (const r of this.rows) { r.y = y; r.h = r.g != null ? this.gh : this.rh; y += r.h; }
     if (y !== this.height) { this.height = y; this.body.style.height = `${y}px`; const max = Math.max(0, y - this.vh); if (this.top > max) this.top = max; }
   }
+  /* Une petite liste prend juste sa hauteur. */
+  fit() { this.el.parentNode.style.height = `${this.height + this.head.offsetHeight + this.rh * 0.2}px`; this.short = true; }
   /* Mise à jour de quelques morceaux sans tout refaire. */
   update(ids) { for (const r of this.pool.values()) if (r.u && ids.has(r.u)) this.fillRow(r); for (const u of this.spare.keys()) if (ids.has(u)) this.spare.get(u).old = true; }
   refresh() { for (const r of this.pool.values()) if (r.u) this.mark(r); }
@@ -212,12 +214,12 @@ export class TrackList {
     this.mark(p);
   }
   mark(p) {
-    const el = p.el, u = p.u, on = this.sel.has(u), tag = this.badge?.(u) || "", cur = this.badge ? !!tag : P.uid === u, live = cur && P.playing && !this.badge, past = !cur && !!this.been?.(u), m = `${+on}${+cur}${+live}${+past}${tag}`; if (p.m === m) return; p.m = m; if (this.badge) el.dataset.dk = tag; if (this.been) el.classList.toggle("been", past);
+    const el = p.el, u = p.u, on = this.sel.has(u), tag = this.badge?.(u) || "", cur = this.badge ? !!tag : P.uid === u, live = cur && P.playing && !this.badge, past = !cur && !!this.been?.(u), hit = !cur && !!this.noted?.(u), m = `${+on}${+cur}${+live}${+past}${+hit}${tag}`; if (p.m === m) return; p.m = m; if (this.badge) el.dataset.dk = tag; if (this.been) el.classList.toggle("been", past); if (this.noted) el.classList.toggle("noted", hit);
     el.setAttribute("aria-selected", String(on)); if (el.classList.toggle("cur", cur) !== !!p.was) { p.was = cur; const cv = p.cells.wave?.querySelector("canvas"); if (cv && p.ink) paintSoon(cv, p.ink); } el.classList.toggle("live", live); const art = p.cells.title?.querySelector(".c-cover"), eq = art?.querySelector(".eq"); if (cur && art && !eq && !this.badge) art.append(h("span.eq", h("i"), h("i"), h("i"))); else if (!cur) eq?.remove();
   }
   title(t, p) {
     p.m = ""; const u = t.uid, n = this.group !== "version" && fam.get(u)?.uids.length;
-    return h("div", h("button.c-cover", { "aria-label": "Écouter", tabindex: "-1", "data-a": "play" }, cover(t, 2.75)), h("div.names", h("b", t.title || t.file, t.edited && h("i.edited", { "data-tip": "Corrigé par toi" })), h("small", t.artist || (t.st === "error" ? t.err : "Artiste inconnu"), (t.labels || []).slice(0, 3).map((l) => h("span.lab", l)), n && h("button.lab.ver", { tabindex: "-1", "data-a": "ver", "data-tip": "Voir les autres versions de ce titre" }, `${n} versions`))), this.group === "version" && this.pin(u));
+    return h("div", h("button.c-cover", { "aria-label": "Écouter", tabindex: "-1", "data-a": "play" }, cover(t, 2.75)), h("div.names", h("b", t.title || t.file, t.edited && h("i.edited", { "data-tip": "Corrigé par toi" }), t.nt && h("span.nt-i", { "data-tip": t.nt }, icon("note"))), h("small", t.artist || (t.st === "error" ? t.err : "Artiste inconnu"), (t.labels || []).slice(0, 3).map((l) => h("span.lab", l)), n && h("button.lab.ver", { tabindex: "-1", "data-a": "ver", "data-tip": "Voir les autres versions de ce titre" }, `${n} versions`))), this.group === "version" && this.pin(u));
   }
   wave(t, p) {
     p.redo = p.ink = null; if (t.st === "work") return h("div", h("i.scan")); if (t.st === "wait") return h("div", h("i.scan.off")); if (t.video || t.st === "error") return h("div");

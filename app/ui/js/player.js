@@ -10,34 +10,40 @@ import { announce } from "./encours.js";
 import * as pistes from "./pistes.js";
 export { preview, previewing, previewPart, stopPreview } from "./hear.js";
 
-const audio = new Audio();
-audio.preload = "auto";
+let audio = new Audio(), spare = new Audio();            // le second n'entre en scène que pour s'enchaîner (enchaine.js)
+for (const a of [audio, spare]) a.preload = "auto";
 let media = audio;                                       // ce qui joue : un son servi par l'appli, ou le lecteur d'un site (ailleurs.js)
 /* `item` : le résultat écouté ; `wait` : son en route ; `clip` : extrait de 30 s ; `twin` : ton morceau, si c'est le même son. */
 export const P = { uid: 0, kind: "", queue: [], wave: null, cues: [], dur: 0, big: false, title: "", artist: "", item: null, wait: false, clip: false, twin: 0, note: "", site: "", dead: false, stems: null, get pos() { return media.currentTime || 0; }, get playing() { return !media.paused && !media.ended; }, end: 0, cue: 0 };
 let ctx = null, ears = [], bins = null, el = {}, zoom = 6, pendingSeek = null;
 
 /* ------------------------------------------------------------------ niveau de sortie, à gauche et à droite */
-let src = null, cut = null, desk = null;                 // l'entrée du son, la mesure, et la table quand les pistes sont séparées
+let hub = null, cut = null, desk = null;                 // là où tout le son arrive, la mesure, et la table quand les pistes sont séparées
+const lines = new Map();
+/* Chaque son a son filtre de graves et son volume, puis rejoint les autres. */
+function line(a) {
+  let l = lines.get(a); if (l) return l; const src = ctx.createMediaElementSource(a), low = ctx.createBiquadFilter(), vol = ctx.createGain(); low.type = "lowshelf"; low.frequency.value = 180; src.connect(low); low.connect(vol); vol.connect(hub);
+  l = { low, vol }; lines.set(a, l); return l;
+}
 function wire(need) {
   if (ctx) { ctx.state === "suspended" && ctx.resume(); return; }
   if (!lively() && !need) return;                        // PC lent : le son va droit aux enceintes, sans mesure
   try {
-    ctx = new AudioContext({ latencyHint: "playback" }); src = ctx.createMediaElementSource(audio); cut = ctx.createChannelSplitter(2);
-    ears = [0, 1].map((k) => { const a = ctx.createAnalyser(); a.fftSize = 512; cut.connect(a, k); return a; }); bins = new Uint8Array(512); route(null);
+    ctx = new AudioContext({ latencyHint: "playback" }); hub = ctx.createGain(); cut = ctx.createChannelSplitter(2); hub.connect(ctx.destination); hub.connect(cut); line(audio);
+    ears = [0, 1].map((k) => { const a = ctx.createAnalyser(); a.fftSize = 512; cut.connect(a, k); return a; }); bins = new Uint8Array(512);
   } catch (e) { console.warn(e); }
 }
 /* Le chemin du son : droit aux enceintes, ou par la table quand les pistes sont côte à côte dans le même son. */
 function route(kinds) {
-  if (!src) return; src.disconnect(); desk?.drop(); desk = kinds ? new pistes.Desk(ctx, kinds) : null; const end = desk ? desk.out : src; if (desk) src.connect(desk.input); end.connect(ctx.destination); end.connect(cut); if (probe) end.connect(probe);
+  if (!ctx) return; const { vol } = line(audio); vol.disconnect(); desk?.drop(); desk = kinds ? new pistes.Desk(ctx, kinds) : null; if (desk) { vol.connect(desk.input); desk.out.connect(hub); } else vol.connect(hub);
 }
 /* De quoi dessiner le son (mode soirée) ; null quand il vient d'un site : on ne peut pas l'écouter. */
 let probe = null;
-export function tap() { if (media !== audio) return null; if (!probe) { wire(true); if (!ctx) return null; probe = ctx.createAnalyser(); probe.fftSize = 2048; probe.smoothingTimeConstant = 0.72; (desk ? desk.out : src).connect(probe); } return probe; }
+export function tap() { if (media !== audio) return null; if (!probe) { wire(true); if (!ctx) return null; probe = ctx.createAnalyser(); probe.fftSize = 2048; probe.smoothingTimeConstant = 0.72; hub.connect(probe); } return probe; }
 /* Couper, remettre ou écouter seule une piste. La première fois, le morceau est remplacé par ses pistes, au même endroit. */
 export function stem(i, solo = false) {
   const live = P.stems?.live; if (P.kind !== "track" || !live?.[i]) return;
-  if (!desk) { const at = P.pos, on = P.playing; wire(true); if (!src) return; route(live.map((x) => x.k)); audio.src = `/stems/${P.uid}.wav`; pendingSeek = at; if (on) resume(); }
+  if (!desk) { hush(); const at = P.pos, on = P.playing; wire(true); if (!ctx) return; route(live.map((x) => x.k)); audio.src = `/stems/${P.uid}.wav`; pendingSeek = at; if (on) resume(); }
   solo ? desk.solo(i) : desk.set(i, !desk.on[i]); stems();
 }
 const stems = () => el.stems && pistes.pads(el.stems, P, desk, stem);
@@ -69,14 +75,14 @@ export function playUrl({ kind, id, src, dur, title, artist, at = 0, stopAt = 0,
   open({ kind, uid: 0, id, src, dur, title, artist, at, cv, paintWith, parts });
   if (wave) fetchWave(wave).then((w) => { if (w && P.kind === kind && P.id === id) { P.wave = w; paint(); } });
 }
-function open({ kind, uid, id, src, dur, title, artist, at, cv, paintWith, parts = null, item = null, far = null, clip = false, note = "", site = "" }) {
-  const was = P.kind; if (media !== audio) media.destroy(); if (!far) media = audio;
+function open({ kind, uid, id, src, dur, title, artist, at, cv, paintWith, parts = null, item = null, far = null, clip = false, note = "", site = "", live = false }) {
+  if (!live) hush(); const was = P.kind; if (media !== audio) media.destroy(); if (!far) media = audio;
   if (far || !src) { audio.pause(); if (audio.getAttribute("src")) { audio.removeAttribute("src"); audio.load(); } }
   if (desk) route(null);
   Object.assign(P, { kind, uid, id: id ?? uid, dur, title, artist, wave: null, stems: null, coverSrc: cv, paintWith, parts, item, clip, note, site, twin: 0, dead: false, wait: !!item });
   if (kind === "result" ? was !== "result" : was === "result") bus.emit("preview", ""); if (kind !== "result" && !hear.comparing()) hear.forgetCompare();
-  if (far) { media = far; follow(far); } else if (src) audio.src = src; pendingSeek = far ? null : at || null;
-  media.volume = volume(); dock(); build(); if (src && !far) resume(); else { wake(); lights(); }
+  if (far) { media = far; follow(far); } else if (src && !live) audio.src = src; pendingSeek = far || live ? null : at || null;          // (`live` : il joue déjà)
+  media.volume = volume(); dock(); build(); if (src && !far && !live) resume(); else { wake(); lights(); }
   bus.emit("playing", P); outside();
 }
 /* Un résultat trouvé en ligne, sur la même platine. Sans `src` ni `far`, elle s'affiche déjà et attend le son. */
@@ -97,13 +103,13 @@ function outside() {
 export function resume() {
   if (P.kind && busy(P.uid)) return;
   if (P.kind === "result" && P.dead) return hear.retry(); if (media === audio) { if (!audio.getAttribute("src")) return; wire(); }
-  const m = media; m.play().catch((e) => { if (m !== media || e.name === "AbortError") return; if (P.kind === "result") { if (e.name === "NotAllowedError") { P.wait = false; lights(); } else hear.noSound(); } else if (!["NotAllowedError", "NotSupportedError"].includes(e.name)) toast("Ce fichier ne peut pas être lu.", "error"); });
+  if (blend?.in && !blend.over) spare.play().catch(() => {}); const m = media; m.play().catch((e) => { if (m !== media || e.name === "AbortError") return; if (P.kind === "result") { if (e.name === "NotAllowedError") { P.wait = false; lights(); } else hear.noSound(); } else if (!["NotAllowedError", "NotSupportedError"].includes(e.name)) toast("Ce fichier ne peut pas être lu.", "error"); });
 }
-export const pause = () => media.pause();
+export const pause = () => { media.pause(); if (blend?.in) spare.pause(); };
 export const toggle = () => { if (!P.kind) return playFirst(); P.playing ? pause() : resume(); };
 let playFirst = () => {};
 export const onEmptyPlay = (f) => { playFirst = f; };
-export function seek(s) { s = clamp(s, 0, Math.max(0, (P.dur || media.duration || 0) - 0.05)); if (media.readyState < 1) pendingSeek = s; else media.currentTime = s; tick(true); }
+export function seek(s) { hush(); s = clamp(s, 0, Math.max(0, (P.dur || media.duration || 0) - 0.05)); if (media.readyState < 1) pendingSeek = s; else media.currentTime = s; tick(true); }
 export function step(d) {
   if (P.kind === "result") return hear.step(d);
   const q = P.queue.filter((u) => track(u)); if (!q.length || P.kind !== "track") return;
@@ -115,11 +121,11 @@ export function step(d) {
 export const upNext = () => { const q = P.queue.filter((u) => track(u)); return P.kind === "track" ? q[q.indexOf(P.uid) + 1] || 0 : 0; };
 let last = () => {};
 export const onLast = (f) => { last = f; };
-export function close() { const res = P.kind === "result"; if (media !== audio) { media.destroy(); media = audio; } audio.pause(); audio.removeAttribute("src"); audio.load(); P.kind = ""; P.uid = 0; P.item = null; P.wait = P.big = false; dock(); if (res) hear.said(); document.documentElement.classList.remove("has-player", "deck-open"); bus.emit("playing", P); outside(); }
+export function close() { hush(); const res = P.kind === "result"; if (media !== audio) { media.destroy(); media = audio; } audio.pause(); audio.removeAttribute("src"); audio.load(); P.kind = ""; P.uid = 0; P.item = null; P.wait = P.big = false; dock(); if (res) hear.said(); document.documentElement.classList.remove("has-player", "deck-open"); bus.emit("playing", P); outside(); }
 /* Avant un rangement : on lâche les fichiers (Windows ne déplace pas un fichier ouvert). */
 export function release() { if (P.kind === "track") close(); }
 export const volume = () => clamp(+memo.get("vol", 0.85) || 0, 0, 1);
-export function setVolume(v) { if (v !== volume()) memo.set("vol", v); media.volume = v; el.vol?.style.setProperty("--v", v); }
+export function setVolume(v) { if (v !== volume()) memo.set("vol", v); media.volume = v; if (blend?.in && ctx) spare.volume = v; el.vol?.style.setProperty("--v", v); }
 
 /* CUE, comme sur une platine : en lecture, retour au point de départ ; en pause, le point est posé ici. Tenu
    appuyé sur ce point, on écoute tant qu'on appuie. */
@@ -127,6 +133,53 @@ let held = false;
 export function cueDown() { if (!P.kind || held) return; if (P.playing) { pause(); seek(P.cue); } else if (Math.abs(P.pos - P.cue) < 0.03) { held = true; resume(); } else { P.cue = P.pos; lights(); } }
 export function cueUp() { if (!held) return; held = false; pause(); seek(P.cue); }
 addEventListener("pointerup", cueUp); addEventListener("blur", cueUp);
+
+/* ------------------------------------------------------------------ s'enchaîner */
+/* Pour la radio : le morceau suivant entre pendant que celui-ci finit, sur ses temps si les tempos s'y prêtent, et ses graves n'arrivent
+   qu'au milieu. `after` donne le suivant ; `blend` : l'enchaînement en cours. */
+let after = null, blend = null, easing = 0;
+export const chainWith = (f) => { after = f; if (!f) hush(); };
+export const blending = () => blend;
+const beatOf = (cues) => { const g = (cues || []).find((c) => c.kind === "grid"); return g?.bpm > 0 ? { bpm: g.bpm, one: g.pos + ((((1 - g.beat) % 4) + 4) % 4) * (60 / g.bpm) } : null; };
+/* Où sortir : au début de l'outro, sinon seize temps avant la fin ; pile sur un début de mesure. */
+function leave() {
+  const g = beatOf(P.cues), D = P.dur - 0.25; if (!g) return { at: Math.max(0, D - 6), len: 6, g: null }; const b = 60 / g.bpm, out = P.cues.filter((c) => c.kind === "outro").pop(), bar = (s) => g.one + Math.floor((s - g.one) / (4 * b) + 0.02) * 4 * b;
+  const at = bar(out && D - out.pos > 8 * b && D - out.pos < 90 ? out.pos + 0.1 : D - 16 * b), len = Math.min(32, Math.floor((D - at) / b / 4) * 4) * b; return len >= 8 * b - 0.01 && at > 0 ? { at, len, g } : { at: Math.max(0, D - 6), len: 6, g: null };
+}
+/* Le suivant : son onde, ses repères, et la vitesse qui le met au tempo de celui qui joue. */
+async function ready(uid, go) {
+  const my = (blend = { uid, ...go, r: 1, p: 0 }), t = track(uid), [w, d] = await Promise.all([loadWave(uid, t.cv), api("detail", { uid }, { quiet: true }).catch(() => null)]); if (blend !== my) return;
+  const g = beatOf(d?.cues), r = go.g && g ? [1, 2, 0.5].map((k) => (go.g.bpm * k) / g.bpm).find((x) => Math.abs(x - 1) < 0.08) : 0; if (r) Object.assign(my, { r, p: g.one, held: true }); else Object.assign(my, { at: Math.max(go.at, P.dur - 6.25), len: 6 });
+  Object.assign(my, { w, d, set: true }); spare.src = `/audio/${uid}.wav`; spare.playbackRate = my.r; spare.volume = ctx ? volume() : 0;
+}
+const ramp = (param, v) => { const n = ctx.currentTime; param.cancelScheduledValues(n); param.setValueAtTime(param.value, n); param.linearRampToValueAtTime(v, n + Math.min(1.2, gap * 1.3)); };
+/* Le mélange, de 0 (on ne l'entend pas) à 1 (l'autre est parti). `a` entre, `z` sort. */
+function level(a, z, x, held) {
+  const inn = Math.sin(clamp(x * 2, 0, 1) * 1.5708), out = Math.cos(clamp(x * 2 - 1, 0, 1) * 1.5708); if (!ctx) { a.volume = volume() * inn; z.volume = volume() * out; return; }
+  const A = line(a), Z = line(z); ramp(A.vol.gain, inn); ramp(Z.vol.gain, out); if (held) { ramp(A.low.gain, x < 0.47 ? -26 : 0); ramp(Z.low.gain, x < 0.47 ? 0 : -26); }
+}
+/* Rester sur les temps : un souffle suffit ; un peu plus si le PC a hoqueté. */
+const nudge = (off) => { const far = Math.abs(off); if (far < 0.003) return 1; const k = far > 0.012 ? 0.012 : 0.004; return 1 - clamp(off * 0.8, -k, k); };
+let gap = 0.05, seen_ = 0;
+function watch(pos) {
+  const now = performance.now(); gap = clamp((now - seen_) / 1000, 0.04, 1); seen_ = now; if (easing) ease(); if (P.kind !== "track" || media !== audio || !P.playing) return; const b = blend;
+  if (!b) { if (!after || desk || !P.wave || P.dur < 30) return; const go = leave(); if (pos < go.at - 20) return; if (pos > go.at - 1.5) { if (P.dur - pos < 8) return; go.at = Math.max(pos + 2, P.dur - 6.25); go.len = Math.max(1, P.dur - go.at - 0.25); go.g = null; } const uid = after(); if (uid && track(uid) && uid !== P.uid) ready(uid, go).catch(() => { blend = { dead: true }; }); return; }
+  if (b.dead || !b.set) return;
+  if (b.over) { const x = (b.x = Math.min(1, b.x + gap / b.len)); if (b.held && !spare.seeking && !spare.ended) { const o = spare.currentTime - (b.at + (audio.currentTime - b.p) / b.r); if (Math.abs(o) < 0.3) spare.playbackRate = b.z * nudge(o); } level(audio, spare, x, b.held); if (x >= 1 || spare.ended) { rest(); if (Math.abs(audio.playbackRate - 1) > 0.001) easing = now; } return; }
+  const k = pos - b.at, want = b.p + k * b.r; if (!b.in) { if (k < -1.6 || want < 0 || spare.readyState < 2) return; b.in = now; b.z = audio.playbackRate; if (ctx) { line(spare).vol.gain.value = 0; line(spare).low.gain.value = b.held ? -26 : 0; } spare.currentTime = Math.max(0, want); spare.play().catch(() => { blend = { dead: true }; }); return; }
+  const off = spare.currentTime - want; if (b.held && now - b.in > 250 && now - b.in < 4500 && !spare.seeking) { if (Math.abs(off) > 0.3) spare.currentTime = want + 0.02; else spare.playbackRate = b.r * (Math.abs(off) < 0.006 ? 1 : 1 - clamp(off * 2.5, k < 0.2 ? -0.08 : -0.02, k < 0.2 ? 0.08 : 0.02)); } else if (b.held && !spare.seeking) spare.playbackRate = b.r * nudge(off);
+  b.off = off; b.x = clamp(k / b.len, 0, 1); level(spare, audio, b.x, b.held); if (b.x >= 0.5) take(b);
+}
+/* Au milieu, c'est lui qui a la main : la platine montre le nouveau morceau, l'ancien finit derrière. */
+function take(b) {
+  const t = track(b.uid); if (!t) return hush(); [audio, spare] = [spare, audio]; media = audio; b.over = true; Object.assign(P, { cues: b.d?.cues || [], cue: Math.max(0, b.p), end: 0 });
+  open({ kind: "track", uid: b.uid, src: `/audio/${b.uid}.wav`, dur: isFinite(audio.duration) ? audio.duration : t.dur, title: t.title || t.file, artist: t.artist, live: true }); P.wave = b.w; P.stems = b.d?.stems || null; paint(); bus.emit("playstate", P);
+}
+/* Le son d'à côté se tait, et chacun retrouve ses graves et son volume. */
+function rest() { const on = blend?.in; blend = null; if (!on) { if (spare.getAttribute("src")) { spare.removeAttribute("src"); spare.load(); } return; } spare.pause(); spare.removeAttribute("src"); spare.load(); spare.playbackRate = 1; if (ctx) for (const a of [audio, spare]) { const l = line(a); for (const [p, v] of [[l.vol.gain, 1], [l.low.gain, 0]]) { p.cancelScheduledValues(ctx.currentTime); p.setTargetAtTime(v, ctx.currentTime, 0.02); } } audio.volume = volume(); }
+function hush() { if (blend) rest(); if (easing || audio.playbackRate !== 1) { easing = 0; audio.playbackRate = 1; } }
+/* Puis il reprend son propre tempo, sans qu'on l'entende : un demi pour cent par seconde. */
+function ease() { const r = audio.playbackRate, d = 1 - r, s = 0.005 * gap; audio.playbackRate = Math.abs(d) <= s ? 1 : r + Math.sign(d) * s; if (audio.playbackRate === 1) easing = 0; }
 
 /* ------------------------------------------------------------------ construction */
 function make() {
@@ -149,7 +202,7 @@ function make() {
   el.pick = h("button.btn.small.primary", { onclick: () => bus.emit("pick", { uid: P.item.uid, id: P.item.pick }) }, icon("check"), "C’est lui"); el.res = h("div.p-res", el.mode, el.link, el.pick);
   el.prev = h("button.key", { "aria-label": "Précédent", onclick: () => step(-1) }, icon("prev")); el.next = h("button.key", { "aria-label": "Suivant", onclick: () => step(1) }, icon("next"));
   fill(el.box, h("div.deck", h("div.dk-side", el.bigJog, el.jumps), h("div.dk-main", h("div.dk-wave", el.zoom, h("i.dk-head"), h("div.dk-zoom", h("button.key", { "aria-label": "Voir plus large", "data-tip": "Voir plus large (molette)", onclick: () => zoomBy(1.4) }, icon("minus")), h("button.key", { "aria-label": "Voir de plus près", "data-tip": "Voir de plus près (molette)", onclick: () => zoomBy(0.7) }, icon("plus")))), el.pads), el.stems),
-    h("div.p-row", el.jog, el.cue, el.play, h("div.p-skip", el.prev, el.next), h("div.p-names", el.title, el.artist, (el.site = h("small.p-site"))), el.time, el.tempo, el.key, el.ab, el.res, h("div.p-out", el.vu, el.vol),
+    h("div.p-row", el.jog, el.cue, el.play, h("div.p-skip", el.prev, el.next), h("div.p-names", el.title, el.artist, (el.site = h("small.p-site"))), (el.radio = h("button.p-radio", { onclick: (e) => bus.emit("radio-tap", e.currentTarget) }, icon("radio"), h("span"))), el.time, el.tempo, el.key, el.ab, el.res, h("div.p-out", el.vu, el.vol),
       h("div.p-end", h("button.ico.small.p-party", { "data-tip": "Mode soirée (F11)", "aria-label": "Mode soirée", onclick: () => bus.emit("party") }, icon("party")), h("button.ico.small.p-mini", { "data-tip": "Mini-lecteur", "aria-label": "Mini-lecteur", onclick: () => bus.emit("mini") }, icon("mini")), h("button.ico.small", { "data-tip": "Fermer le lecteur", "aria-label": "Fermer le lecteur", onclick: close }, icon("x")))), el.wave);
   wavePointer(); deckPointer(); jogPointer();
   el.zoom.append(strip.el); strip.el.append(flags);
@@ -308,7 +361,7 @@ function tick(force) {
   if (!P.kind || !el.box) return; const pos = P.pos, D = P.dur || media.duration || 1, s = Math.floor(pos), t = lively() ? Math.floor(pos * 10) : s;
   if (force || t !== lastT) { lastT = t; el.tenth.textContent = lively() ? "." + (t % 10) : ""; if (force || s !== lastS) { lastS = s; el.now.textContent = time(s); el.left.textContent = "−" + time(Math.max(0, D - pos)); el.wave.setAttribute("aria-valuetext", time(s)); bus.emit("time", pos); } }
   const g = gridOf(); if (g?.bpm) { const n = Math.floor(((pos - g.pos) * g.bpm) / 60 + 0.05) + g.beat - 1, b = ((n % 4) + 4) % 4; if (b !== lastB) { lastB = b; el.beats.dataset.b = b; } }
-  sync(force); if (P.big) deck(); bus.emit("frame", force); if (force) lights(); if (P.end && pos >= P.end) { P.end = 0; pause(); }
+  watch(pos); sync(force); if (P.big) deck(); bus.emit("frame", force); if (force) lights(); if (P.end && pos >= P.end) { P.end = 0; pause(); }
 }
 /* Niveau : la crête du moment, en décibels, sur douze voyants. */
 function meter() {
@@ -316,7 +369,7 @@ function meter() {
   return live;
 }
 function loop() {
-  timer = 0; if (!P.kind || !el.box) return; const on = P.playing; if (on && !document.hidden) tick(); else if (on) { if (P.end && P.pos >= P.end) { P.end = 0; pause(); } }
+  timer = 0; if (!P.kind || !el.box) return; const on = P.playing; if (on && !document.hidden) tick(); else if (on) { watch(P.pos); if (P.end && P.pos >= P.end) { P.end = 0; pause(); } }
   let live = ears.length > 0 && lively() && meter(); if (desk && P.big && pistes.meter(el.stems, desk, on)) live = true; if (on || live) timer = setTimeout(loop, 50);
 }
 const wake = () => { if (!timer) timer = setTimeout(loop, 0); };
@@ -328,9 +381,10 @@ function follow(m) {
   on("timeupdate", () => { if (P.parts) outside(); });
   for (const ev of ["seeked", "playing", "waiting"]) on(ev, () => { if (P.kind === "result" && ev !== "seeked") { P.wait = ev === "waiting"; lights(); if (!P.wait) hear.said(); } sync(true); });
 }
-follow(audio);
-audio.addEventListener("ended", () => { if (P.kind === "track") step(1); });
-audio.addEventListener("error", () => { if (!audio.getAttribute("src") || media !== audio) return; if (P.kind === "result") return hear.noSound(); const w = S.work || {}; toast(w.away?.length || w.lib ? "Lecture impossible : son disque n’est pas branché." : "Lecture impossible : le fichier a peut-être été déplacé.", "error"); if (!w.away?.length && !w.lib) api("look", {}, { quiet: true }).catch(() => {}); });
+for (const a of [audio, spare]) {
+  follow(a); a.addEventListener("ended", () => { if (a === media && P.kind === "track") step(1); });
+  a.addEventListener("error", () => { if (a !== audio) return blend && !blend.over && (blend = { dead: true }); if (!a.getAttribute("src") || media !== a) return; if (P.kind === "result") return hear.noSound(); const w = S.work || {}; toast(w.away?.length || w.lib ? "Lecture impossible : son disque n’est pas branché." : "Lecture impossible : le fichier a peut-être été déplacé.", "error"); if (!w.away?.length && !w.lib) api("look", {}, { quiet: true }).catch(() => {}); });
+}
 bus.on("tracks", (ids) => { if (P.uid && ids.has(P.uid)) { const t = track(P.uid); if (!t) return close(); P.title = t.title || t.file; P.artist = t.artist; const v = t.vs; build(); outside(); if (v !== P.vs) { P.vs = v; paint(); } } });
 bus.on("split", stems); bus.on("tracks", (ids) => { if (P.kind === "track" && ids.has(P.uid) && !!track(P.uid)?.stems !== !!P.stems) reloadStems(); });
 const reloadStems = async () => { const uid = P.uid, d = await api("detail", { uid }, { quiet: true }).catch(() => null); if (!d || P.uid !== uid) return; if (desk && !d.stems) { const at = P.pos, on = P.playing; route(null); audio.src = `/audio/${uid}.wav`; pendingSeek = at; if (on) resume(); } P.stems = d.stems || null; stems(); };

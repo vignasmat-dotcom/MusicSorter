@@ -65,7 +65,7 @@ export const prefer = async (uid) => readFam((await api("prefer", { uid })).item
 export function matcher(q) {
   const words = fold(q).split(/\s+/).filter(Boolean);
   if (!words.length) return () => true;
-  return (t) => { const hay = t._h || (t._h = fold(`${t.artist} ${t.title} ${t.album} ${t.genre} ${t.label} ${t.cam} ${t.file} ${(t.labels || []).join(" ")} ${t.year}`)); return words.every((w) => hay.includes(w)); };
+  return (t) => { const hay = t._h || (t._h = fold(`${t.artist} ${t.title} ${t.album} ${t.genre} ${t.label} ${t.cam} ${t.file} ${(t.labels || []).join(" ")} ${t.year} ${t.nt || ""}`)); return words.every((w) => hay.includes(w)); };
 }
 
 /* ------------------------------------------------------------------ messages du moteur */
@@ -109,8 +109,9 @@ const H = {
   update({ update }) { S.info.update = update; bus.emit("update"); }, quit() { bus.emit("quit"); },
   toast(e) { bus.emit("toast", e); }, applied(e) { bus.emit("applied", e); }, dropped(e) { bus.emit("dropped", e); },
   mixprep(e) { bus.emit("mixprep", e); }, lamps({ lamps }) { S.lamps = lamps; bus.emit("lamps"); }, list({ list }) { bus.emit("list", list); }, backup() { bus.emit("backup"); }, sets() { bus.emit("sets"); }, hear(e) { bus.emit("annuaire", e); }, heard() { bus.emit("heard"); }, tl(e) { bus.emit("tl", e); }, voisins(e) { bus.emit("voisins", e); }, chart(e) { bus.emit("chart", e); }, follow() { bus.emit("follow"); }, converted(e) { bus.emit("converted", e); }, others(e) { bus.emit("others", e); }, concerts() { bus.emit("concerts"); }, relay({ msg }) { bus.emit("relay", msg); }, focus() { window.focus(); },
+  kicks() { bus.emit("kicks"); }, artist(e) { bus.emit("artist", e); },
 };
-let ws = null, tries = 0; const FOUND = new Set(["results", "news", "packs", "longs", "list", "redist", "voisins", "chart"]);        // (des titres trouvés en ligne)
+let ws = null, tries = 0; const FOUND = new Set(["results", "news", "packs", "longs", "list", "redist", "voisins", "chart", "artist"]);        // (des titres trouvés en ligne)
 export function connect() {
   ws = new WebSocket(`ws://${location.host}/ws`);
   ws.onmessage = (m) => { const e = JSON.parse(m.data); if (FOUND.has(e.ev)) hold(e); H[e.ev]?.(e); };

@@ -1,9 +1,10 @@
 /* Page « Nouveautés » : les sorties de tes artistes, celles des labels que tu suis, et les classements par style. Tout s'écoute tout de suite. */
-import { $, h, fill, icon, api, act, bus, num, plural, time, day, when, dialog, transition, segmented, animated, calmly, choices, toast } from "../lib.js";
+import { $, h, fill, icon, api, act, bus, num, plural, time, day, when, dialog, transition, segmented, animated, calmly, choices, menu, toast } from "../lib.js";
 import { S, set, styleColor } from "../store.js";
 import { remote, SHOPS } from "../parts.js";
 import { preview, previewing, previewPart, stopPreview, dock } from "../player.js";
 import * as charts from "./classements.js";
+import { openArtist } from "../artiste.js";
 
 let root, els = {}, view = "artistes", fresh = new Set(), known = new Set(), only = "all", tracksOf = new Map(), eye, lab = null;
 const labels = () => view === "labels", pool = () => (labels() ? lab?.items || [] : S.news || []), here = (v) => S.page === "nouveautes" && view === v;
@@ -45,7 +46,7 @@ function render() {
 const badge = () => { const n = S.news.filter((x) => !x.vu && !x.avenir).length, b = $('[data-page="nouveautes"] .badge'); if (b) { b.textContent = n || ""; b.classList.toggle("on", n > 0); } };
 function card(x, i) {
   return h("article.nw.enter", { onanimationend: (e) => e.currentTarget.classList.remove("enter"), "data-id": x.id, style: { "--i": Math.min(i, 24) } }, h("div.nw-art", h("button.nw-open", { "aria-label": `Voir ${x.titre}`, onclick: () => open(x) }, h("img", { src: remote(x.pochette), alt: "", loading: "lazy", decoding: "async", onload: (e) => e.target.classList.add("in"), onerror: (e) => e.target.remove() })), !x.avenir && h("button.nw-play", { "aria-label": "Écouter un extrait", "data-id": x.id, onclick: (e) => hear(x, e.currentTarget) }, ringSvg(), icon("play")), fresh.has(x.id) && h("i.nw-new", "nouveau")),
-    h("b", { "data-tip": x.titre }, x.titre), h("span", x.artistes.join(", ")), h("small", x.avenir ? `sort le ${day(x.date)}` : day(x.date), TYPE[x.type] && ` · ${TYPE[x.type]}`), x.label && lab?.follow.length > 1 && h("small.lb-n", x.label));
+    h("b", { "data-tip": x.titre }, x.titre), h("button.nw-who", { "data-tip": "Voir sa fiche", onclick: (e) => (x.artistes.length > 1 ? menu(e.currentTarget, x.artistes.slice(0, 8).map((n) => ({ label: n, icon: "artist", onclick: () => openArtist(n) }))) : openArtist(x.artistes[0])) }, x.artistes.join(", ")), h("small", x.avenir ? `sort le ${day(x.date)}` : day(x.date), TYPE[x.type] && ` · ${TYPE[x.type]}`), x.label && lab?.follow.length > 1 && h("small.lb-n", x.label));
 }
 const ringSvg = () => { const s = h("span.ring", { html: '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.500" pathLength="1"/></svg>' }); return s; };
 const load = async (x) => { if (!tracksOf.has(x.id)) tracksOf.set(x.id, (await api("news.tracks", { id: x.id })).items); return tracksOf.get(x.id); };
@@ -83,4 +84,4 @@ function labEmpty() {
   const own = lab.ideas.filter((x) => x.n).slice(0, 9), more = lab.ideas.filter((x) => !x.n).slice(0, 12), one = (x) => h("button.lb-i", { style: { "--c": x.style ? styleColor(x.style) : "var(--accent)" }, onclick: () => take(x.name) }, icon("plus"), h("div.names", h("b", x.name), h("small", x.n ? plural(x.n, "morceau chez toi", "morceaux chez toi") : x.style)));
   return h("div.lb-e", h("div.lb-t", h("h2", "Suis un label"), h("p.dim", "Ses nouvelles sorties arrivent ici, avec un extrait de chacune."), h("button.btn.primary", { onclick: pick }, icon("search"), "Chercher un label")), own.length > 0 && [h("h3.sect", "Déjà dans ta musique"), h("div.lb-g", own.map(one))], more.length > 0 && [h("h3.sect", "Connus dans tes styles"), h("div.lb-g", more.map(one))]);
 }
-export { only, transition, animated };
+export { only, transition, animated, open as openRelease };

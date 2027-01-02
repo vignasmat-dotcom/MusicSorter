@@ -5,6 +5,7 @@ import { cover, keyPill, usable, platter, trackMenu } from "../parts.js";
 import { Strip, drawWave, sharp, using } from "../wave.js";
 import { colours, tint } from "../themes.js";
 import { TrackList } from "../list.js";
+import { cites, editNote } from "../notes.js";
 import { knob, fader, press } from "../dj/boutons.js";
 import * as T from "../dj/table.js";
 import { splitDialog, COLOR as PART } from "../pistes.js";
@@ -26,9 +27,9 @@ export function mount(e) {
   el.waves.addEventListener("wheel", (ev) => { ev.preventDefault(); zoom(ev.deltaY > 0 ? 1.18 : 0.85); }, { passive: false });
   el.host = h("div.list-host.dj-list"); el.find = h("input", { type: "search", placeholder: "Chercher un morceau…", spellcheck: "false", oninput: debounce(() => { search = el.find.value; fillList(); }, 90), onkeydown: (ev) => { if (ev.key === "Enter") { const u = chosen(); if (u) into(u); } if (ev.key === "ArrowDown") { ev.preventDefault(); list.view.focus(); list.key({ key: "ArrowDown", preventDefault() {} }); } } }); el.fits = h("div.dj-fits");
   fill(root, (el.bar = h("header.dj-bar")), el.waves, h("div.dj-mid", V.a.box, (el.mixer = console_()), V.b.box), h("section.dj-bot", h("div.bar", h("label.field.search", icon("search"), el.find), el.fits, h("span.grow"), (el.count = h("small.dim"))), el.host)); bar();
-  list = new TrackList(el.host, { cols: ["title", "wave", "bpm", "cam", "energy", "rating", "genre"], store: "platines", sort: null, tight: true, onplay: into, badge: (u) => (decks.a.uid === u ? "1" : "") + (decks.b.uid === u ? "2" : ""), been, drag: { on: () => true, roll() {}, drop: (ids, to) => T.load(to, ids[0]) }, menu: (ids) => [{ sep: 1 }, ...IDS.map((k) => ({ label: `Charger sur la platine ${T.no(k)}`, icon: "decks", onclick: () => T.load(k, ids[0]) }))], empty: () => (library().length || all().length ? h("p.dim", "Rien ne correspond.") : h("div.nothing", icon("crates"), h("p", "Range ou analyse de la musique : elle apparaîtra ici."))) });
+  list = new TrackList(el.host, { cols: ["title", "wave", "bpm", "cam", "energy", "rating", "genre"], store: "platines", sort: null, tight: true, onplay: into, noted: (u) => { const n = track(u)?.nt; return !!n && IDS.some((k) => decks[k].uid && cites(n, decks[k].uid)); }, badge: (u) => (decks.a.uid === u ? "1" : "") + (decks.b.uid === u ? "2" : ""), been, drag: { on: () => true, roll() {}, drop: (ids, to) => T.load(to, ids[0]) }, menu: (ids) => [{ sep: 1 }, ...IDS.map((k) => ({ label: `Charger sur la platine ${T.no(k)}`, icon: "decks", onclick: () => T.load(k, ids[0]) }))], empty: () => (library().length || all().length ? h("p.dim", "Rien ne correspond.") : h("div.nothing", icon("crates"), h("p", "Range ou analyse de la musique : elle apparaîtra ici."))) });
   bus.on("dj", ({ id: k, what }) => { V[k].changed(what); if (what === "load" || what === "names") { list.refresh(); if (fits === k && what === "load") askFits(); drawFits(); } wake(); }); bus.on("djknob", ({ id: k, k: n }) => { if (k) V[k].knobs[n]?.sync(); else master(n); wake(); }); bus.on("djmode", (k) => V[k].pads()); bus.on("djpower", bar); bus.on("midi", bar); bus.on("djsound", () => sound($(".dj-sound", root))); bus.on("djtape", tape); bus.on("djplayed", () => { drawFits(); unplayed ? fillList(true) : list.refresh(); });
-  bus.on("library", () => fillList()); bus.on("tracks", debounce(() => { if (S.page === "platines") fillList(true); }, 300)); bus.on("palette", () => { for (const k of IDS) V[k].dye(); }); bus.on("split", () => IDS.forEach((k) => decks[k].mode === "pistes" && V[k].pads()));
+  bus.on("library", () => fillList()); bus.on("tracks", debounce(() => { if (S.page === "platines") fillList(true); for (const k of IDS) V[k].noted(); }, 300)); bus.on("palette", () => { for (const k of IDS) V[k].dye(); }); bus.on("split", () => IDS.forEach((k) => decks[k].mode === "pistes" && V[k].pads()));
   new ResizeObserver(() => { for (const k of IDS) V[k].size = 0; wake(); }).observe(root); root.addEventListener("pointerdown", () => { T.power().catch((x) => { console.error(x); toast("Le son n’a pas pu démarrer sur ce PC.", "error"); }); T.wake(); }, true); focus("a"); master();
 }
 export function show(arg) { fillList(); if (arg?.uid) T.load(arg.to || T.free() || "a", arg.uid, arg); for (const k of IDS) { V[k].size = 0; V[k].draw(); } wake(); requestAnimationFrame(() => list.measure()); }
@@ -43,7 +44,7 @@ export const cycleFits = () => { setFits(fits === "" ? (decks.a.uid ? "a" : deck
 function squeeze(e) { if (!e.clientWidth) return; for (const k of [76, 70, 64, 58, 54, 50]) { e.style.setProperty("--serre", `${k}%`); if (e.scrollWidth <= e.clientWidth) return; } }
 class Deck {
   constructor(k) {
-    const d = (this.d = decks[k]); this.k = k; this.size = 0; this.said = ""; this.strip = new Strip(); this.flags = h("div.dk-flags"); this.strip.el.append(this.flags); this.wv = h("div.dj-wv", this.strip.el, h("i.dk-head")); this.lane = h("div.dj-lane", { "data-drop": k }, h("b.dj-n", String(T.no(k))), this.wv); this.scrub();
+    const d = (this.d = decks[k]); this.k = k; this.size = 0; this.said = ""; this.strip = new Strip(); this.flags = h("div.dk-flags"); this.strip.el.append(this.flags); this.wv = h("div.dj-wv", this.strip.el, h("i.dk-head")); this.lane = h("div.dj-lane", { "data-drop": k }, h("b.dj-n", String(T.no(k))), this.wv, (this.note = h("button.dj-note", { hidden: true, "aria-label": "Ta note", onpointerdown: (e) => e.stopPropagation(), onclick: (e) => editNote(e.currentTarget, d.uid) }, icon("note"), h("span")))); this.scrub();
     const b = (cls, ic, tip, on, label = "") => h(`button.dj-b.${cls}`, { "data-tip": tip, "aria-label": label || tip, onclick: on }, ic && icon(ic), label);
     this.art = h("span.dj-art"); this.title = h("b.dj-title"); this.artist = h("span.dj-artist"); this.key = h("span.dj-key"); this.bpm = h("b"); this.pct = h("span"); this.left = h("b"); this.at = h("span"); this.cv = h("canvas"); this.marks = h("div.dj-marks"); this.done = h("i.dj-done"); this.head = h("i.dj-head"); this.lp = h("i.dj-lp"); this.ov = h("div.dj-ov", { "data-tip": "Clique pour aller à un endroit", role: "slider", "aria-label": "Position" }, this.cv, this.done, this.lp, this.marks, this.head);
     this.ov.addEventListener("pointerdown", (e) => { if (e.button || !d.uid) return; const r = this.ov.getBoundingClientRect(), go = (ev) => T.seek(k, clamp((ev.clientX - r.left) / r.width, 0, 1) * d.dur, true); go(e); this.ov.setPointerCapture(e.pointerId); this.ov.addEventListener("pointermove", go); this.ov.addEventListener("pointerup", () => this.ov.removeEventListener("pointermove", go), { once: true }); });
@@ -60,6 +61,8 @@ class Deck {
       this.ov, h("div.dj-body", this.jog, h("div.dj-right", this.tabs, this.grid)), h("div.dj-low", this.cue, this.play, h("div.dj-c", h("div.dj-row", this.sync, this.lock, this.q, h("span.grow"), h("div.dj-loop", this.lin, this.lout, this.half, this.loop, this.twice)), h("div.dj-row", this.down, this.tf, this.up, this.rg))));
     this.box.addEventListener("pointerdown", () => focus(k)); this.lane.addEventListener("pointerdown", () => focus(k)); this.knobs = {}; this.changed("load");
   }
+  /* Ta note sur ce morceau, posée sur son onde. Elle parle de l'autre platine ? Elle s'allume. */
+  noted() { const d = this.d, t = track(d.uid), o = decks[T.other(this.k)].uid, n = t?.nt || ""; this.note.hidden = !n; if (!n) return; this.note.lastChild.textContent = n; this.note.dataset.tip = n; this.note.classList.toggle("hit", !!o && cites(n, o)); }
   /* La platine prend la couleur de son morceau. */
   async dye() { const u = this.d.uid, T = u ? await colours(track(u)) : null; if (u !== this.d.uid) return; this.T = this.strip.T = T; for (const e of [this.box, this.lane]) tint(e, T); this.strip.sig = ""; this.size = 0; this.draw(); wake(); }
   sizeBy(n) { T.setSize(this.k, LOOPS[clamp(LOOPS.indexOf(this.d.size || 4) + n, 0, LOOPS.length - 1)]); }
@@ -71,7 +74,7 @@ class Deck {
     const d = this.d, t = track(d.uid);
     if (what === "load" || what === "names") {
       const sig = [d.uid, d.title, d.artist, t?.cv, d.cam].join("|"); if (sig !== this.who) { this.who = sig; fill(this.art, d.uid ? cover(t, 3) : icon("disc")); this.title.textContent = tr(d.title || "Glisse un morceau ici"); this.artist.textContent = tr(d.uid ? d.artist : "ou double-clique dans la liste"); this.title.dataset.tip = d.title ? `${d.artist} – ${d.title}` : ""; const p = platter("", d.uid ? cover(t, 9) : null); this.disc = p; fill(this.jog, p); this.box.style.setProperty("--c", d.color); this.lane.style.setProperty("--c", d.color); this.dye(); }
-      this.box.classList.toggle("empty", !d.uid); this.box.classList.toggle("loading", d.loading === "son"); this.size = 0; this.sig = ""; this.draw(); this.pads();
+      this.box.classList.toggle("empty", !d.uid); this.box.classList.toggle("loading", d.loading === "son"); this.size = 0; this.sig = ""; this.draw(); this.pads(); for (const x of IDS) V[x]?.noted();
     }
     if (what === "pads" || what === "parts") { this.sig = ""; this.draw(); this.pads(); } if (what === "tempo" || what === "load" || what === "state") this.tempo(); if (what === "take") this.tf.classList.add("take"); this.lights(); this.pads(true);
   }
@@ -191,7 +194,8 @@ function fillList(soft) {
 }
 function drawFits() { fill(el.fits, IDS.map((k) => h("button.filter", { "aria-pressed": String(fits === k), disabled: !decks[k].uid, "data-tip": "Même famille de tonalités, tempo proche", onclick: () => setFits(fits === k ? "" : k) }, icon("wheel"), `Va avec la ${T.no(k)}`)), desk.played.length > 0 && h("button.filter", { "aria-pressed": String(unplayed), "data-tip": "Cache ce que tu as déjà joué dans ce set", onclick: () => { unplayed = !unplayed; fillList(); } }, icon("clock"), "Pas encore joués")); }
 const setFits = act(async (k) => { fits = k; drawFits(); await askFits(); });
-async function askFits() { if (!fits || !decks[fits].uid) { fits = ""; good = null; return fillList(); } const k = fits, r = await api("compatible", { uid: decks[k].uid, limit: 200 }, { quiet: true }).catch((e) => { toast(e.message, "info"); return null; }); if (fits !== k) return; good = r ? r.items.map((x) => x.uid) : null; if (!r) fits = ""; list.sort = null; list.header(); fillList(); }
+async function askFits() { if (!fits || !decks[fits].uid) { fits = ""; good = null; return fillList(); } const k = fits, r = await api("compatible", { uid: decks[k].uid, limit: 200 }, { quiet: true }).catch((e) => { toast(e.message, "info"); return null; }); if (fits !== k) return; const said = library().filter((t) => t.nt && t.uid !== decks[k].uid && cites(t.nt, decks[k].uid)).map((t) => t.uid); good = r ? [...new Set([...said, ...r.items.map((x) => x.uid)])] : null;          // (ceux que tu as notés passent devant)
+  if (!r) fits = ""; list.sort = null; list.header(); fillList(); }
 
 /* ------------------------------------------------------------------ chaque image */
 function wake() { until = performance.now() + 900; if (!id && S.page === "platines") id = requestAnimationFrame(frame); }

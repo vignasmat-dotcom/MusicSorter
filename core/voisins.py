@@ -9,6 +9,7 @@ import os
 import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -49,6 +50,12 @@ def bars(s: float) -> int:
     return 1 + sum(s >= b for b in BARS)
 
 
+@lru_cache(maxsize=60000)
+def base_of(title: str) -> str:
+    """Le titre sans sa version : « Levels (Skrillex Remix) » et « Levels » sont le même."""
+    return norm(identity.version(title)["base"] or title)
+
+
 def at_home(t, lib: list, limit: int = 40) -> list[tuple[int, int]]:
     """Ceux de ta musique qui lui ressemblent : [(numéro, barres)]. Sans internet, tout de suite."""
     me = face(t.ear)
@@ -62,11 +69,11 @@ def at_home(t, lib: list, limit: int = 40) -> list[tuple[int, int]]:
     mid = M.mean(0) if len(M) >= 8 else np.zeros(M.shape[1], np.float32)
     Z, z = M - mid, me - mid
     s = Z @ z / (np.linalg.norm(Z, axis=1) * np.linalg.norm(z) + 1e-9)
-    same = norm(identity.version(t.title)["base"] or t.title)
+    same = base_of(t.title)
     out = []
     for i in np.argsort(-s):
         x = F[i][0]
-        if norm(identity.version(x.title)["base"] or x.title) == same or s[i] < BARS[0]:
+        if base_of(x.title) == same or s[i] < BARS[0]:
             continue
         out.append((x.uid, bars(float(s[i]))))
         if len(out) >= limit:

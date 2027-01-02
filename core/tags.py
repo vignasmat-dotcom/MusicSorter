@@ -139,6 +139,7 @@ def read_track(path: Path) -> Track:
     if v.get("perso"):                                   # étiquettes de MusicSorter
         t.labels = [x.strip() for x in v["perso"].split(";") if x.strip()]
         t.comment = strip_labels(t.comment)
+    t.comment = _NOTE_TAIL.sub("", t.comment)
 
     t.existing = {
         "title": t.title, "artist": t.artist, "albumartist": t.albumartist, "album": t.album,
@@ -153,15 +154,25 @@ def read_track(path: Path) -> Track:
 
 LABELS_TAG = "MUSICSORTER_LABELS"
 _HASH_TAIL = re.compile(r"\s*(?:\|\s*)?#[^|]*$")
+_NOTE_TAIL = re.compile(r"(?:^|\s*\|\s*)>> [^|]*$")                 # (« >> » : personne n'écrit ça à la main, on sait que c'est de nous)
 
 
 def strip_labels(comment: str) -> str:
-    """« 8A - Energy 7 | #peak time #vocal » -> « 8A - Energy 7 »."""
-    return _HASH_TAIL.sub("", comment or "").strip()
+    """« 8A - Energy 7 | >> après Tsunami | #peak time #vocal » -> « 8A - Energy 7 »."""
+    return _NOTE_TAIL.sub("", _HASH_TAIL.sub("", comment or "").strip()).strip()
+
+
+def add_note(comment: str, artist: str, title: str) -> str:
+    """Ta note sur ce morceau, au bout du commentaire (elle peut citer un #titre ou une barre : ils sont adoucis)."""
+    from . import marks
+    n = " ".join(marks.get().note(artist, title).replace("|", "/").replace("#", "").split())
+    return " | ".join(x for x in (comment, f">> {n}" if n else "") if x)
 
 
 def comment_with_labels(t: Track) -> str:
     base = strip_labels(t.comment)
+    if getattr(t, "_note_in_comment", False):
+        base = add_note(base, t.artist, t.title)
     if not t.labels or not getattr(t, "_labels_in_comment", False):
         return base
     tail = " ".join(f"#{x}" for x in t.labels)

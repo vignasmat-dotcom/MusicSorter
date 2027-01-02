@@ -71,6 +71,7 @@ class Track:
     ear: str = ""                  # portrait du son, pour reconnaître le style (voir core/oreille.py)
     key_heard: str = ""            # tonalité entendue et certitude, « Am:0.93 » (voir core/tonalite.py)
     kick: int = 0                  # grosse caisse, de 1 (ronde) à 100 (saturée) ; 0 : pas mesurée (voir core/kick.py)
+    thud: str = ""                 # portrait de sa grosse caisse, pour trouver les mêmes (« - » : rien à décrire ; voir core/kick.py)
     stems: str = ""                # dossier de ses pistes séparées (voir core/separation.py)
     voice: str = ""                # passages chantés, compacts ("" : pas encore écouté ; voir core/voix.py)
     mood: str = ""                 # ambiance : Joyeux, Sombre, Agressif ou Planant (voir core/ambiance.py)

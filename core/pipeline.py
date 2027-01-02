@@ -281,11 +281,11 @@ class Pipeline:
             except Exception as e:
                 log_error(f"Oreille {t.path}", e)
         try:
-            t.kick = kick.measure(low, t.cues)
+            t.kick, t.thud = kick.measure(low, t.cues), kick.portrait(low, t.cues)
         except Exception as e:
             log_error(f"Kick {t.path}", e)
         if res:
-            memo.put(akey, key=res.get("key"), key_confidence=res.get("key_confidence"), kv=res.get("kv"), kick=t.kick or None,
+            memo.put(akey, key=res.get("key"), key_confidence=res.get("key_confidence"), kv=res.get("kv"), kick=t.kick or None, thud=t.thud or None,
                      no_cues=structure.CUE_VERSION if will_cue and t.bpm and not t.cues else None,
                      bpm=res.get("bpm_measured"), bpm_bad=res.get("bpm_was"), energy=res.get("energy"),
                      quality=t.quality_info, loudness=t.loudness, sound=t.sound or None, ear=t.ear or None,
@@ -331,7 +331,7 @@ class Pipeline:
         t.sound = known.get("sound") or samesound.sign(waves.load(akey) or b"\0" * 16)
         t.ear = known.get("ear") or ""
         t.voice = known.get("voice") or ""
-        t.kick = int(known.get("kick") or 0)
+        t.kick, t.thud = int(known.get("kick") or 0), known.get("thud") or ""
         if will_cue:
             t.cues = [] if none else [dict(c) for c in known["cues"]]
             if t.cues:
@@ -786,10 +786,10 @@ class Pipeline:
             elif new:
                 t.cues = new
                 kept.update(cues=new, cues_bpm=t.bpm)
-        t.kick = kick.measure(low, t.cues)
+        t.kick, t.thud = kick.measure(low, t.cues), kick.portrait(low, t.cues)
         if self.s.style_by_ear:
             t.ear = oreille.portrait(y, sr, cues=t.cues) or t.ear or "-"
-        memo.put(k, kick=t.kick or None, ear=t.ear or None, **kept)
+        memo.put(k, kick=t.kick or None, thud=t.thud or None, ear=t.ear or None, **kept)
         return True
 
     def ear_examples(self, tracks: list[Track]) -> list[tuple[str, str, float]]:
@@ -1666,7 +1666,7 @@ def export_rekordbox(root: Path, s: Settings, log: LogFn = print,
     out = root / "rekordbox.xml"
     stats = rekordbox.export_xml(lib.all(), root, out, notation,
                                  coll.classic_names if coll else None, log, style_order=s.style_order,
-                                 cue_opts=cue_options(s), label_comments=s.labels_in_comment)
+                                 cue_opts=cue_options(s), label_comments=s.labels_in_comment, note_comments=s.notes_in_comment)
     return out, stats
 
 

@@ -1,4 +1,5 @@
 /* Petits outils : DOM, icônes, appels au moteur, formats, fenêtres et bulles. */
+import { fold } from "./noms.js";
 import { tr, lang, LOC, DEC, AT, hold } from "./langue.js";
 export { tr, lang, LOC, DEC, hold };
 export const $ = (s, r = document) => r.querySelector(s);
@@ -38,6 +39,7 @@ const I = {
   home: "M4 11.500 12 4.500l8 7M6 10v9.500h12V10M10 19.500V14h4v5.500", sort: "M4 6h16M4 12h10M4 18h6M17 14v7m0 0-3-3m3 3 3-3",
   crates: "M3 9h18v11H3zM6 9V5m4 4V3m4 6V4m4 5V6M3 14h18",
   mix: "M5 3v8m0 6v4M12 3v3m0 6v9M19 3v11m0 6v1M2.5 14h5M9.500 9h5M16.500 17h5",
+  radio: "M12 12.500a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1zM8.500 15.500a5 5 0 0 1 0-7M15.500 8.500a5 5 0 0 1 0 7M5.750 18.250a8.840 8.840 0 0 1 0-12.500M18.250 5.750a8.840 8.840 0 0 1 0 12.500", note: "M5 4h14v10.500L13.500 20H5zM13.500 20v-5.500H19M8.500 8.500h7M8.500 12h4", artist: "M12 12.500a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20.500c.5-3.700 3.500-5.500 7.500-5.500s7 1.800 7.500 5.500",
   spark: "M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.500 2.500m7 7L18 18M18 6l-2.500 2.500m-7 7L6 18",
   tools: "M14.500 6.500a4 4 0 0 0-5.300 5L3 17.700 6.300 21l6.200-6.200a4 4 0 0 0 5-5.300l-2.700 2.700-2.500-.7-.7-2.500z",
   gear: "M12 15.200a3.200 3.200 0 1 0 0-6.400 3.200 3.200 0 0 0 0 6.400zM19.400 13.500l1.600 1.300-1.900 3.300-2-.7a7.500 7.500 0 0 1-2.500 1.500L14.200 21h-4.400l-.4-2.100a7.500 7.500 0 0 1-2.500-1.500l-2 .7L3 14.800l1.600-1.300a7.600 7.600 0 0 1 0-3L3 9.200l1.900-3.300 2 .7a7.500 7.500 0 0 1 2.500-1.500L9.800 3h4.400l.4 2.100a7.500 7.500 0 0 1 2.500 1.500l2-.7L21 9.200l-1.600 1.300a7.600 7.600 0 0 1 0 3z",
@@ -127,8 +129,8 @@ const NF = new Intl.NumberFormat(LOC);
 export const num = (n) => NF.format(n || 0);
 export const bpm = (b) => (b ? (Math.abs(b - Math.round(b)) < 0.05 ? String(Math.round(b)) : b.toFixed(1).replace(".", DEC)) : "");
 export const plural = (n, one, many = one + "s") => `${num(n)}\u00a0${tr(n > 1 || (lang !== "fr" && n !== 1) ? many : one)}`;
-export const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 export const cmpText = new Intl.Collator(lang, { sensitivity: "base", numeric: true }).compare;
+export { fold };
 export const day = (iso) => { const d = new Date(iso + (iso.length === 10 ? "T12:00:00" : "")); return isNaN(d) ? "" : d.toLocaleDateString(LOC, { day: "numeric", month: "long", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" }); };
 export const when = (ts) => { const d = new Date(ts * 1000), n = new Date(); const hm = d.toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" }); return d.toDateString() === n.toDateString() ? tr(`aujourd’hui à ${hm}`) : `${d.toLocaleDateString(LOC, { day: "numeric", month: "short" })} ${AT} ${hm}`; };
 export const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

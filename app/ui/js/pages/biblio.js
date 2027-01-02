@@ -1,45 +1,50 @@
-/* Page « Musique » : la bibliothèque rangée, comme dans des bacs à disques. */
+/* Page « Musique » : la bibliothèque rangée, comme dans des bacs à disques ; la fiche d'un artiste, et la frise des années. */
 import { $, h, fill, add, icon, api, act, bus, num, plural, hours, fold, cmpText, segmented, transition, debounce, calmly, choices, dialog, confirm, menu, toast, toggle, clamp, bpm, tr } from "../lib.js";
-import { S, memo, library, track, set, matcher, styleColor, keyColor, styleBox, boxOrder } from "../store.js";
+import { S, memo, library, all, track, set, matcher, styleColor, keyColor, styleBox, boxOrder } from "../store.js";
 import { cover, styleItems, labelItems, sortEditor, sortLabel, chip, usable, select, confirmStyle } from "../parts.js";
 import { conditions } from "../regles.js";
 import { moods, moodColor, voices, kicks, kickOf, kickColor } from "../sons.js";
 import { TrackList, groupMenu } from "../list.js";
 import { Shelf } from "../shelf.js";
 import { Letters } from "../lettres.js";
-import { play } from "../player.js";
+import { play, P } from "../player.js";
 import * as side from "../inspector.js";
 import { notice } from "../travaux.js";
 import { found } from "../attend.js";
+import { Fiche, shown } from "../artiste.js";
+import { par } from "../noms.js";
+import { Frise, Rouleau, label, styles, trip, yearOf } from "../frise.js";
 
-let root, view = "styles", open = null, list = null, q = "", filters = {}, els = {}, seg;
+let root, view = "styles", open = null, list = null, q = "", filters = {}, els = {}, seg, web = null;          // (web : la fiche de l'artiste ouvert)
 const saved = () => { view = memo.get("biblio", view); };
 export function mount(el) {
   saved(); root = el;
   els.search = h("input", { type: "search", placeholder: "Chercher…", spellcheck: "false" });
-  els.search.addEventListener("input", debounce(() => { q = els.search.value; if (q && !open && view !== "morceaux") { view = "morceaux"; seg.set(view); render(); } else render(true); }, 100));
-  seg = segmented([{ v: "styles", label: "Styles" }, { v: "artistes", label: "Artistes" }, { v: "morceaux", label: "Morceaux" }, { v: "playlists", label: "Playlists" }], view, (v) => { view = v; open = null; back = 0; memo.set("biblio", v); transition(() => render(), "swap", () => els.body); });
+  els.search.addEventListener("input", debounce(() => { q = els.search.value; if (q && !open && !["morceaux", "annees"].includes(view)) { view = "morceaux"; seg.set(view); render(); } else render(true); }, 100));
+  seg = segmented([{ v: "styles", label: "Styles" }, { v: "artistes", label: "Artistes" }, { v: "annees", label: "Années" }, { v: "morceaux", label: "Morceaux" }, { v: "playlists", label: "Playlists" }], view, (v) => { view = v; open = null; back = 0; memo.set("biblio", v); transition(() => render(), "swap", () => els.body); });
   els.title = h("div.grow"); els.body = h("div.biblio-body");
   fill(root, h("header.b-head", els.title, h("label.field.search", icon("search"), els.search, h("button.s-mic", { "aria-label": "C’est quoi ce morceau ?", "data-tip": "C’est quoi ce morceau ? Fais-le écouter au micro", onclick: (e) => { e.preventDefault(); bus.emit("goto", { page: "outils", arg: { view: "quoi" } }); } }, icon("mic"))), seg), (els.note = h("div.notice")), els.body);
   const tell = () => notice(els.note, "biblio"); bus.on("work", tell); tell();
   const again = calmly(() => { if (S.page === "biblio") render(true); }, 80), slow = calmly(() => { if (S.page === "biblio") render(true); }, 600);
   for (const ev of ["library", "playlists", "settings"]) bus.on(ev, again);
-  bus.on("tracks", (ids) => { if ([...ids].some((i) => i < 0)) { if (S.page === "biblio") { list?.update(ids); (S.jobs.size ? slow : again)(); } } });
+  bus.on("tracks", (ids) => { if ([...ids].some((i) => i < 0)) { if (S.page === "biblio") { list?.update(ids); (S.jobs.size ? slow : again)(); } } }); bus.on("playing", follow);
 }
-export const show = (arg) => { if (arg?.view) { view = arg.view; open = arg.open || null; if (arg.group) memo.set("list:biblio", { ...memo.get("list:biblio", {}), group: arg.group }); filters = arg.filters || {}; q = els.search.value = arg.q || ""; seg.set(view); } render(!arg && !!els.body.firstChild); };
-export const lister = () => (open || view === "morceaux" ? list : null);
-export const focusSearch = () => els.search?.focus();
+export const show = (arg) => { if (arg?.artist) return toArtist(arg.artist, arg.from); if (arg?.year) { year = [arg.year, arg.to || arg.year]; frise?.pick(...year); } if (arg?.view) { view = arg.view; open = arg.open || null; if (arg.group) memo.set("list:biblio", { ...memo.get("list:biblio", {}), group: arg.group }); filters = arg.filters || {}; q = els.search.value = arg.q || ""; seg.set(view); } render(!arg && !!els.body.firstChild); };
+export const lister = () => (open || view === "morceaux" || view === "annees" ? list : null);
+export const focusSearch = () => (him() ? search("") : els.search?.focus());
 /* Une recherche commencée depuis la barre du haut. */
 export function search(v) { open = null; view = "morceaux"; seg.set(view); q = els.search.value = v; render(); els.search.focus(); }
 
 let now = { ids: [], ts: [] };                          // ce que la liste montre
-function head(title, sub, ...right) { els.hs = ""; fill(els.title, h("div.b-title", open && h("button.ico", { "aria-label": "Retour", onclick: () => { open = null; side.hide(); transition(() => render(), "out", () => els.body); } }, icon("left")), h("div", h("h1", title), h("p.dim", sub)), h("span.grow"), ...right)); }
+function head(title, sub, ...right) { els.hs = ""; fill(els.title, h("div.b-title", open && h("button.ico", { "aria-label": "Retour", onclick: leave }, icon("left")), web?.pic, h("div", title.nodeType ? title : h("h1", title), h("p.dim", sub)), h("span.grow"), web?.tabs, ...right)); }
+/* Retour : au bac d'où l'on vient, à l'artiste d'avant, ou à la page qui nous a envoyés ici. */
+function leave() { const o = open; open = o.prev || null; side.hide(); if (o.from) return bus.emit("goto", { page: o.from }); transition(() => render(), "out", () => els.body); if (o.y && list) list.view.scrollTop = o.y; }
 function render(soft) {
-  const ts = library();
-  root.classList.toggle("empty", !ts.length);
-  if (!ts.length) { head("Musique", "Ta musique rangée apparaîtra ici."); return fill(els.body, h("div.nothing.tall", icon("crates"), h("p", "Rien ici pour l’instant. Va dans « Trier », analyse un dossier, puis clique sur Ranger."), h("button.btn.primary", { onclick: () => bus.emit("goto", { page: "trier" }) }, "Aller trier"))); }
-  if (open || view === "morceaux" || view === "playlists") { shelf?.destroy(); shelf = null; }
-  if (open || view === "morceaux") return tracks(soft);
+  const ts = library(), fa = him(); if (web && web.name !== (fa && open.name)) { web.close(); web = null; }
+  root.classList.toggle("empty", !ts.length && !fa); root.classList.toggle("fiche", fa);
+  if (!ts.length && !fa) { head("Musique", "Ta musique rangée apparaîtra ici."); return fill(els.body, h("div.nothing.tall", icon("crates"), h("p", "Rien ici pour l’instant. Va dans « Trier », analyse un dossier, puis clique sur Ranger."), h("button.btn.primary", { onclick: () => bus.emit("goto", { page: "trier" }) }, "Aller trier"))); }
+  if (open || !["styles", "artistes"].includes(view)) { shelf?.destroy(); shelf = null; }
+  if (open || view === "morceaux") return tracks(soft); if (view === "annees") return years(ts, soft);
   list?.destroy(); list = null;
   if (view === "playlists") return playlists();
   crates(ts, soft);
@@ -75,22 +80,64 @@ function openCrate(o, at) { back = open ? back : els.body.firstElementChild?.scr
 /* ------------------------------------------------------------------ morceaux et filtres */
 function tracks(soft) {
   let ts = library(), title = "Morceaux", color = "";
-  if (open?.kind === "playlist") { const p = S.playlists.find((x) => x.id === open.id); if (!p) { open = null; return render(); } ts = p.uids.map((u) => S.lib.get(u)).filter(Boolean); title = p.name; } else if (open) { ts = ts.filter((t) => (open.kind === "genre" ? styleBox(t) : t.main || "Artiste inconnu") === open.name); title = open.name; color = open.kind === "genre" ? styleColor(open.name) : ""; }
+  if (open?.kind === "playlist") { const p = S.playlists.find((x) => x.id === open.id); if (!p) { open = null; return render(); } ts = p.uids.map((u) => S.lib.get(u)).filter(Boolean); title = p.name; } else if (him()) { ts = own().filter(par(open.name)); title = open.name; web ||= new Fiche(open.name, ts.length, arts(ts)[0]); } else if (open) { ts = ts.filter((t) => (open.kind === "genre" ? styleBox(t) : t.main || "Artiste inconnu") === open.name); title = open.name; color = open.kind === "genre" ? styleColor(open.name) : ""; }
   const m = matcher(q), hits = ts.filter((t) => m(t) && passes(t));
-  const ids = hits.map((t) => t.uid), sub = `${plural(hits.length, "morceau", "morceaux")} · ${hours(hits.reduce((a, t) => a + t.dur, 0))}`, hs = JSON.stringify([title, sub, open, hits.length]); now = { ids, ts };
+  const ids = hits.map((t) => t.uid), sub = web ? facts(hits) : count(hits), hs = JSON.stringify([title, sub, open, hits.length]); now = { ids, ts };
   if (!soft || els.hs !== hs || open?.name === S.info.doubtsDir) head(title, sub,
     open?.kind === "playlist" && h("button.btn.small", { onclick: () => editPlaylist(S.playlists.find((x) => x.id === open.id)) }, icon("edit"), "Conditions"),
-    hits.length > 1 && open?.name !== S.info.doubtsDir && h("button.btn.small", { onclick: () => bus.emit("goto", { page: "mixer", arg: { uids: now.ids.slice(0, 40), order: open?.kind !== "playlist", name: open ? title : "" } }) }, icon("shuffle"), "Mixer"), hits.length > 0 && h("button.btn.small.primary", { onclick: () => play(now.ids[0], { queue: now.ids }) }, icon("play"), "Écouter")); els.hs = hs;
+    web && hits.some(usable) && h("button.btn.small", { "data-tip": "Pars de lui : ta musique s’enchaîne sans s’arrêter", onclick: () => bus.emit("radio-ask", { uid: (arts(hits.filter(usable))[0] || hits[0]).uid }) }, icon("radio"), "Radio"), hits.length > 1 && open?.name !== S.info.doubtsDir && h("button.btn.small", { onclick: () => bus.emit("goto", { page: "mixer", arg: { uids: now.ids.slice(0, 40), order: open?.kind !== "playlist", name: open ? title : "" } }) }, icon("shuffle"), "Mixer"), hits.length > 0 && h("button.btn.small.primary", { onclick: () => play(now.ids[0], { queue: now.ids }) }, icon("play"), "Écouter")); els.hs = hs;
   root.style.setProperty("--c", color || "var(--accent)"); if (open?.kind === "genre" && open.name === S.info.doubtsDir) toCheck(hits); if (open?.kind === "genre" && [S.info.doubtsDir, S.settings.unknown_genre].includes(open.name) && hits.length) wider(hits);
-  if (!soft || !list || !els.body.contains(list.el)) {
+  const few = !!web && ts.length < 7;                    // (peu de morceaux : ce qui te manque vient juste dessous)
+  if (!soft || !list || !els.body.contains(list.el) || (web && els.fa.classList.contains("peu") !== few)) {
     const host = h("div.list-host"), bar = h("div.bar.b-filters");
-    fill(els.body, bar, host); list?.destroy();
+    if (web) fill(els.body, (els.fa = h("div.fa" + (few ? ".peu" : ""), { "data-tab": shown() }, h("div.fa-l", bar, host, few && ts.length > 0 && web.parts.top), web.el))); else fill(els.body, bar, host); list?.destroy();
     list = new TrackList(host, { cols: ["title", "wave", "genre", "bpm", "cam", "energy", "mood", "rating", "q", "dur", "added"], store: "biblio", onselect: (x) => side.show(x), empty: () => h("div.nothing", icon("search"), h("p", "Aucun morceau ne correspond à ces filtres."), h("button.btn.small", { onclick: () => { filters = {}; q = els.search.value = ""; render(); } }, "Effacer les filtres")) });
     if (open?.kind === "genre" && list.group === "style") list.group = ""; if (open?.kind === "main" && list.group === "artist") list.group = "";
   }
-  filterBar($(".b-filters", els.body), ts);
-  list.setItems(ids);
+  filterBar($(".b-filters", els.body), ts); if (web) { els.fa.classList.toggle("rien", !ts.length); $(".b-filters", els.body).hidden = ts.length < 15; }
+  list.setItems(ids); if (few) list.fit();
 }
+const count = (ts) => `${plural(ts.length, "morceau", "morceaux")} · ${hours(ts.reduce((a, t) => a + t.dur, 0))}`;
+
+/* ------------------------------------------------------------------ un artiste */
+const him = () => open?.kind === "main" && open.name !== "Artiste inconnu";
+/* Chez toi : ta musique rangée, et ce qui attend d'être trié. */
+const own = () => { const L = library(), seen = new Set(L.map((t) => t.path)); return [...L, ...all().filter((t) => usable(t) && !seen.has(t.path))]; };
+function toArtist(name, from) {
+  if (him() && fold(open.name) === fold(name)) return; const o = { kind: "main", name, from, prev: from ? null : open, y: !open && view === "morceaux" && list ? list.top : 0 };
+  if (!from) return openCrate(o); open = o; back = 0; q = els.search.value = ""; filters = {}; render();
+}
+function facts(ts) {
+  if (!ts.length) return "Tu n’as encore rien de lui."; const bs = ts.map((t) => Math.round(t.bpm)).filter(Boolean).sort((a, b) => a - b), lo = bs[Math.floor(bs.length * 0.06)], hi = bs[Math.ceil(bs.length * 0.94) - 1], ys = ts.map(yearOf).filter(Boolean).sort();
+  return [count(ts), styles(ts).join(", "), bs.length && `${lo === hi ? lo : `${lo}–${hi}`} BPM`, ys.length && (ys[0] === ys.at(-1) ? ys[0] : `${ys[0]}–${ys.at(-1)}`)].filter(Boolean).join(" · ");
+}
+
+/* ------------------------------------------------------------------ au fil du temps */
+let frise = null, roll = null, year = null, trek = null;
+function years(all_, soft) {
+  const m = matcher(q), ts = q ? all_.filter((t) => m(t)) : all_; roll ||= new Rouleau(); frise ||= new Frise((a, b, dir) => { memo.set("annee", (year = [a, b])); yearHead(dir); yearList(); }, () => { filters = { only: els.none, onlyLabel: "Sans année" }; view = "morceaux"; seg.set(view); q = els.search.value = ""; transition(() => render(), "swap", () => els.body); }); frise.set(ts);
+  els.none = ts.filter((t) => !yearOf(t)).map((t) => t.uid);
+  if (!frise.by.size) { list?.destroy(); list = null; head("Années", q ? "Rien dans cette recherche." : "Ta musique, année par année."); return fill(els.body, h("div.nothing.tall", icon("clock"), h("p", q ? "Aucun morceau avec une année ne correspond." : "Tes morceaux n’ont pas encore d’année. « Chercher plus loin en ligne » peut la trouver : clic droit sur un morceau."))); }
+  year ||= memo.get("annee", null); const [a, b] = year || []; if (!a || !frise.list().length) { const y = frise.near(a || 9999); a && a !== b && frise.by.size && [...frise.by.keys()].some((x) => x >= a && x <= b) ? frise.pick(a, b) : frise.pick(y); }
+  if (!soft || !list || !els.body.contains(frise.box)) {
+    const host = h("div.list-host"); fill(els.body, frise.box, host); list?.destroy();
+    list = new TrackList(host, { cols: ["title", "wave", "genre", "bpm", "cam", "energy", "mood", "rating", "q", "dur", "added"], store: "annees", onselect: (x) => side.show(x), empty: () => h("div.nothing", h("p", "Rien cette année-là.")) });
+  }
+  yearHead(); list.setItems(frise.list().map((t) => t.uid)); follow();
+}
+const yearList = debounce(() => { if (view === "annees" && !open && list) list.setItems(frise.list().map((t) => t.uid)); }, 60);
+function yearHead(dir) {
+  const ts = frise.list(), ids = ts.map((t) => t.uid), top = styles(ts), hs = JSON.stringify([frise.a, frise.b, ids.length, top]); if (els.hs === hs && els.title.contains(roll.el)) return; now = { ids, ts };
+  head(roll.el, [count(ts), top.length > 0 && `${tr("surtout")} ${top.join(", ")}`].filter(Boolean).join(" · "),
+    h("button.btn.small", { "data-tip": "Du plus ancien au plus récent, à partir d’ici", onclick: travel }, icon("clock"), "Voyager dans le temps"), ids.length > 0 && h("button.btn.small.primary", { onclick: () => { const L = list.flat.map((r) => r.u).filter((u) => usable(track(u))); if (L.length) play(L[0], { queue: L }); } }, icon("play"), "Écouter")); els.hs = hs; roll.set(label(frise.a, frise.b), dir);
+}
+/* Le voyage part de l'année choisie ; de la dernière, il repart du début. */
+function travel() {
+  const last = [...frise.by.keys()].at(-1), ok = new Map([...frise.by].map(([y, ts]) => [y, ts.filter((t) => usable(t) && !(t.dur > 1200))]).filter(([, ts]) => ts.length)), T = trip(ok, frise.a >= last ? 0 : frise.a); if (!T.length) return toast("Rien à écouter par ici.", "info");
+  trek = T.map((t) => t.uid); play(trek[0], { queue: trek }); toast(`Départ en ${yearOf(T[0])} : ${plural(T.length, "morceau", "morceaux")}, du plus ancien au plus récent.`, "ok");
+}
+/* La frise suit ce qui joue ; pendant un voyage, elle avance toute seule. */
+function follow() { if (!frise) return; const t = P.kind === "track" ? track(P.uid) : null, y = t ? yearOf(t) : 0; frise.mark(y); if (y && trek && P.queue === trek && S.page === "biblio" && view === "annees" && !open) frise.pick(y); }
 /* Le bac « À vérifier » : l'oreille propose, tu confirmes, le morceau part dans son dossier. */
 let listened = new Set();
 function toCheck(ts) {
@@ -104,19 +151,19 @@ function wider(ts) {
   if ($(".wider", els.title)) return; const go = act(async () => { await api("deep", { uids: ts.map((t) => t.uid) }); });
   $(".b-title", els.title).append(h("button.btn.small.wider", { title: "Cherche ces morceaux sur Deezer, YouTube, Apple Music, Audius…", onclick: go }, icon("spark"), "Chercher plus loin"));
 }
-const passes = (t) => { const f = filters; return (!f.only || f.only.includes(t.uid)) && (!f.genre?.length || f.genre.includes(t.genre)) && (!f.labels?.length || f.labels.some((l) => (t.labels || []).includes(l))) && (!f.cam?.length || f.cam.includes(t.cam)) && (!f.rating || t.rating >= f.rating) && (!f.bpm || (t.bpm >= f.bpm[0] && t.bpm <= f.bpm[1])) && (!f.energy || (t.energy >= f.energy[0] && t.energy <= f.energy[1])) && (!f.q || ["gonflée", "abîmée", "faible"].includes(t.q)) && (!f.mood?.length || f.mood.includes(t.mood)) && (!f.voice?.length || f.voice.includes(t.vk)) && (!f.kick?.length || f.kick.includes(kickOf(t))) && (!f.kh || t.kh); };
+const passes = (t) => { const f = filters; return (!f.only || f.only.includes(t.uid)) && (!f.genre?.length || f.genre.includes(t.genre)) && (!f.labels?.length || f.labels.some((l) => (t.labels || []).includes(l))) && (!f.cam?.length || f.cam.includes(t.cam)) && (!f.rating || t.rating >= f.rating) && (!f.bpm || (t.bpm >= f.bpm[0] && t.bpm <= f.bpm[1])) && (!f.energy || (t.energy >= f.energy[0] && t.energy <= f.energy[1])) && (!f.q || ["gonflée", "abîmée", "faible"].includes(t.q)) && (!f.mood?.length || f.mood.includes(t.mood)) && (!f.voice?.length || f.voice.includes(t.vk)) && (!f.kick?.length || f.kick.includes(kickOf(t))) && (!f.kh || t.kh) && (!f.note || t.nt); };
 export function compat(cam) { const m = /^(\d+)([AB])$/.exec(cam || ""); if (!m) return []; const n = +m[1]; return [cam, `${((n + 10) % 12) + 1}${m[2]}`, `${(n % 12) + 1}${m[2]}`, `${n}${m[2] === "A" ? "B" : "A"}`]; }
 function filterBar(bar, ts) {
   const f = filters, up = (k) => { Object.assign(filters, k); render(true); }, any = Object.values(f).some((v) => (Array.isArray(v) ? v.length : v));
   const b = (label, on, onclick) => h("button.filter", { "aria-pressed": String(!!on), onclick: (e) => onclick(e.currentTarget) }, label);
   const range = (k, label, lo, hi, step, unit = "") => b(f[k] ? `${f[k][0]}–${f[k][1]}${unit}` : label, f[k], (a) => rangePop(a, { lo, hi, step, value: f[k], label, onchange: (v) => up({ [k]: v }) }));
   const bs = ts.map((t) => t.bpm).filter(Boolean), lo = bs.length ? Math.floor(Math.min(...bs)) : 80, hi = bs.length ? Math.ceil(Math.max(...bs)) : 180;
-  const sig = JSON.stringify([f, open, lo, hi, list.group, ts.some((t) => ["gonflée", "abîmée", "faible"].includes(t.q)), ts.some((t) => t.kick)]); if (bar.dataset.sig === sig) return; bar.dataset.sig = sig;
+  const sig = JSON.stringify([f, open, lo, hi, list.group, ts.some((t) => ["gonflée", "abîmée", "faible"].includes(t.q)), ts.some((t) => t.kick), ts.some((t) => t.nt)]); if (bar.dataset.sig === sig) return; bar.dataset.sig = sig;
   fill(bar, h("div.chips-row", f.only && b(f.onlyLabel || "Sélection", true, () => up({ only: null, onlyLabel: "" })), open?.kind !== "genre" && b(f.genre?.length ? f.genre.join(", ") : "Style", f.genre?.length, (a) => choices(a, styleItems().filter((x) => x.hint), (v) => up({ genre: v }), { multi: true, value: f.genre || [] })), range("bpm", "BPM", lo, Math.max(lo + 1, hi), 1, " BPM"),
     b(f.cam?.length ? (f.camOf ? `Se mixe avec ${f.camOf}` : f.cam.join(", ")) : "Tonalité", f.cam?.length, (a) => { const ks = Array.from({ length: 24 }, (_, i) => `${(i >> 1) + 1}${i % 2 ? "B" : "A"}`); choices(a, ks.map((k) => ({ v: k, label: k, hint: "et ce qui se mixe avec", swatch: keyColor(k) })), (k) => up({ cam: compat(k), camOf: k }), { width: "17rem" }); }), range("energy", "Énergie", 1, 10, 1),
     b(f.mood?.length ? f.mood.join(", ") : "Ambiance", f.mood?.length, (a) => choices(a, moods().map((m) => ({ v: m, label: m, swatch: moodColor(m), hint: num(now.ts.reduce((n, t) => n + (t.mood === m), 0)) })), (v) => up({ mood: v }), { multi: true, value: f.mood || [], width: "14rem" })), S.info.voice && b(f.voice?.length ? f.voice.join(", ") : "Voix", f.voice?.length, voiceMenu), (f.kick?.length || ts.some((t) => t.kick)) && b(f.kick?.length ? "Kick " + f.kick.join(", ").toLowerCase() : "Kick", f.kick?.length, (a) => choices(a, kicks().map((k) => ({ v: k, label: k, swatch: kickColor(k), hint: num(now.ts.reduce((n, t) => n + (kickOf(t) === k), 0)) })), (v) => up({ kick: v }), { multi: true, value: f.kick || [], width: "13rem" })),
     b(f.rating ? "★".repeat(f.rating) + " et plus" : "Étoiles", f.rating, (a) => menu(a, [5, 4, 3, 2, 1].map((n) => ({ label: "★".repeat(n) + (n < 5 ? " et plus" : ""), checked: f.rating === n, onclick: () => up({ rating: f.rating === n ? 0 : n }) })))),
-    b(f.labels?.length ? f.labels.join(", ") : "Étiquette", f.labels?.length, (a) => choices(a, labelItems(), (v) => up({ labels: v }), { multi: true, value: f.labels || [], width: "16rem" })), ts.some((t) => ["gonflée", "abîmée", "faible"].includes(t.q)) && b("Fausse qualité", f.q, () => up({ q: !f.q })),
+    b(f.labels?.length ? f.labels.join(", ") : "Étiquette", f.labels?.length, (a) => choices(a, labelItems(), (v) => up({ labels: v }), { multi: true, value: f.labels || [], width: "16rem" })), ts.some((t) => ["gonflée", "abîmée", "faible"].includes(t.q)) && b("Fausse qualité", f.q, () => up({ q: !f.q })), (f.note || ts.some((t) => t.nt)) && b("Avec une note", f.note, () => up({ note: !f.note })),
     any && h("button.link.small", { onclick: () => { filters = {}; render(true); } }, icon("x"), "Effacer")), h("span.grow"), any && open?.kind !== "playlist" && h("button.btn.small", { onclick: () => editPlaylist({ name: "", rules: toRules() }) }, icon("save"), "En faire une playlist"), groupMenu(list, [{ v: "none", label: "Simple liste", icon: "list" }, { v: "style", label: "Par style", icon: "tag" }, { v: "artist", label: "Par artiste", icon: "disc" }, { v: "key", label: "Par tonalité", icon: "wheel" }, { v: "mood", label: "Par ambiance", icon: "cloud" }, { v: "version", label: "Par version", icon: "layers" }]));
 }
 /* « Voix » : et, si des morceaux n'ont pas encore été écoutés, de quoi le faire. */

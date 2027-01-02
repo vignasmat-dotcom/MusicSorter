@@ -181,6 +181,7 @@ def dj_attributes(t: Track, s, genre_colours: dict) -> None:
     if s.comment_mode != "none" and not t.comment_locked:
         t.comment = make_comment(t, s.comment_mode)
     t._labels_in_comment = bool(getattr(s, "labels_in_comment", False))   # type: ignore[attr-defined]
+    t._note_in_comment = bool(getattr(s, "notes_in_comment", False))      # type: ignore[attr-defined]
 
 
 # ======================================================================================
@@ -323,18 +324,20 @@ def _fix_counts(node: ET.Element) -> None:
         node.set("Count", str(len(node.findall("NODE"))))
 
 
-def _comment(r: dict, labels: bool) -> str:
-    """Commentaire + étiquettes (« 8A - Energy 7 | #peak time ») : cherchables dans rekordbox."""
+def _comment(r: dict, labels: bool, notes: bool = False) -> str:
+    """Commentaire, note et étiquettes (« 8A - Energy 7 | >> après Tsunami | #peak time ») : cherchables dans rekordbox."""
     from .smart import value_of
-    from .tags import strip_labels
+    from .tags import add_note, strip_labels
     base = strip_labels(r.get("comment") or "")
+    if notes:
+        base = add_note(base, r.get("artist") or "", r.get("title") or "")
     tail = " ".join(f"#{x}" for x in value_of(r, "labels")) if labels else ""
     return f"{base} | {tail}" if base and tail else base or tail
 
 
 def export_xml(rows: list[dict], root: Path, out: Path, notation: str = "classic",
                classic_names: dict | None = None, log=print, style_order: list | None = None,
-               cue_opts: dict | None = None, label_comments: bool = True) -> dict:
+               cue_opts: dict | None = None, label_comments: bool = True, note_comments: bool = False) -> dict:
     """Crée le rekordbox.xml de la bibliothèque `root` à partir des lignes de la base."""
     root = Path(root)
     dj = ET.Element("DJ_PLAYLISTS", Version="1.0.0")
@@ -381,7 +384,7 @@ def export_xml(rows: list[dict], root: Path, out: Path, notation: str = "classic
             "DateAdded": extra.get("DateAdded") or (r.get("added_at") or today)[:10],
             "BitRate": str(int(r.get("bitrate") or 0)),
             "SampleRate": str(int(r.get("samplerate") or 0)),
-            "Comments": _comment(r, label_comments),
+            "Comments": _comment(r, label_comments, note_comments),
             "PlayCount": str(extra.get("PlayCount") or 0),
             "Rating": str(rating_from_stars(r.get("rating") or 0)),
             "Location": path_to_location(p),

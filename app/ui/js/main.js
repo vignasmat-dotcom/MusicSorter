@@ -23,9 +23,11 @@ import { mountMini } from "./mini.js";
 import * as party from "./soiree.js";
 import "./entete.js";
 import "./ecoutes.js";
+import "./radio.js";
 import "./annee.js";
 import "./remixes.js";
 import "./voisins.js";
+import "./kicks.js";
 
 const STEM_KEYS = ["KeyV", "KeyB", "KeyN", "KeyM"];                 // quatre touches voisines : V B N , sur un clavier AZERTY
 const PAGES = {

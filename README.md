@@ -41,7 +41,7 @@ Un clic sur ✓ pour confirmer (ou un autre style), et il part à sa place. Ça 
 | Page | À quoi elle sert |
 | --- | --- |
 | **Accueil** | Le morceau en cours en grand, ce qui t'attend (à ranger, à vérifier, nouvelles sorties, ton dernier mix…) et tes derniers arrivés. |
-| **Musique** | Ta bibliothèque en bacs à disques : par style, par artiste, en liste, en playlists. Filtres BPM, clé, énergie, ambiance, voix, étoiles, étiquettes. Groupée « par version », elle met ensemble l'Original, l'Extended et les remixes d'un titre : le cœur choisit ta préférée. « Dossiers par… » change le rangement de tout ce qui est déjà rangé. |
+| **Musique** | Ta bibliothèque en bacs à disques : par style, par artiste (avec sa fiche), année par année, en liste, en playlists. Filtres BPM, clé, énergie, ambiance, voix, étoiles, étiquettes, notes. Groupée « par version », elle met ensemble l'Original, l'Extended et les remixes d'un titre : le cœur choisit ta préférée. « Dossiers par… » change le rangement de tout ce qui est déjà rangé. |
 | **Platines** | Deux platines et une console pour mixer en direct, à la souris, au clavier ou avec un contrôleur (DDJ-FLX4, autres DDJ, Hercules…). |
 | **Mixer** | *Mix* : compose un set tout seul ou à la main, chaque transition calée sur les temps, réglable, à écouter et à enregistrer en MP3. *Tonalités* : la roue des clés. *Mashups* : deux morceaux joués ensemble. |
 | **Nouveautés** | Les sorties de tes artistes et des labels que tu suis, et les classements par style. Tout s'écoute (30 secondes). |
@@ -203,6 +203,51 @@ ou enchaînés longtemps. Un set filmé au téléphone marche aussi, avec un peu
   d'essais est annoncé avant.
 - Une erreur ? « Ce n'est pas ce morceau » l'enlève. « Le faire commencer ici » déplace son début pendant que tu écoutes.
 - Copie la tracklist (prête pour YouTube ou SoundCloud), enregistre-la en texte ou en feuille CUE, ou fais-en une playlist.
+
+### La fiche d'un artiste
+
+Clique sur son nom dans le panneau d'un morceau ou sur l'accueil, ouvre-le dans Musique › Artistes, ou clic droit › « Voir l'artiste ».
+Tout est au même endroit : ce que tu as de lui (aussi quand il est invité ou qu'il remixe), **ce qui te manque** parmi ses titres les plus
+écoutés avec un extrait de chacun, ses sorties, ses concerts et les artistes dans le même esprit.
+
+- Les titres, les photos et les sorties viennent de Deezer. Les dates viennent de Ticketmaster, avec la même clé gratuite que « Qui joue
+  près de chez toi » ; sans clé, un lien ouvre sa page Songkick dans ton navigateur.
+- La radio part de lui d'un clic. Sans internet, tu vois ce que tu as de lui.
+
+### Ta musique au fil du temps
+
+Musique › **Années**. Une frise de 1990 (ou plus tôt, si tu as plus ancien) à aujourd'hui : chaque année est une colonne de pochettes,
+d'autant plus haute que tu en as. Clique une année, glisse de l'une à l'autre, tourne la molette ou prends les flèches. Une décennie se
+choisit aussi, en dessous. La recherche marche sur la frise : tape un nom pour voir ses années.
+
+- **Voyager dans le temps** joue du plus ancien au plus récent à partir de là, tes mieux notés d'abord. La frise avance avec la musique.
+- L'année est celle du fichier ou celle trouvée en ligne : une réédition peut porter la date de sa réédition.
+
+### La radio sans fin
+
+Le bouton **Radio** du lecteur, de l'accueil ou de la fiche d'un artiste, ou clic droit › « Lancer la radio ». Ta musique s'enchaîne par
+ressemblance et ne s'arrête plus.
+
+- Chaque morceau ressemble à celui du départ et à celui qui joue, et se mixe avec lui (tempo, tonalité). Elle évite deux remixes du même
+  titre et le même artiste trois fois de suite.
+- L'enchaînement est calé sur les temps : 16 ou 32 temps, les basses échangées, puis le tempo revient doucement à celui du morceau.
+- Clique sur la pastille pour voir la suite, en enlever un, ou arrêter. Lancer autre chose à la main l'arrête aussi.
+
+### Tes notes sur un morceau
+
+« Marche bien après Tsunami. » Panneau du morceau › **+ note** (ou clic droit). Tu l'écris une fois : elle revient sur l'onde de la platine quand
+tu charges ce morceau, et s'allume si l'autre platine joue celui dont elle parle. « Va avec la 1 / la 2 » le met alors en premier.
+
+- Les titres de ta musique qu'elle cite deviennent des boutons. La recherche la lit, et le filtre « Avec une note » les réunit.
+- Elle suit le morceau s'il change de nom, et tes autres PC avec la synchro. Réglages › rekordbox : l'ajouter aussi au commentaire du fichier.
+
+### Même kick
+
+Clic droit › « Même kick… », ou « les mêmes » à côté du kick dans le panneau. MusicSorter compare la grosse caisse des drops (attaque, note,
+longueur, grain) et montre ceux de ta musique qui tapent pareil, de une à cinq barres. Chacun part sur son drop, pour comparer à l'oreille.
+
+- La première fois, il écoute ceux qu'il ne connaît pas encore (quelques-uns par seconde) ; la liste se remplit pendant ce temps.
+- Essayé sur 43 vrais morceaux, le kick d'un drop retrouve celui de l'autre drop du même morceau huit fois sur dix. C'est une aide : ton oreille décide.
 
 ### Dans le même genre
 
@@ -440,7 +485,7 @@ Clic droit sur un morceau : toutes les actions. Clic droit sur la forme d'onde :
 - Pendant une analyse, MusicSorter laisse la priorité aux autres logiciels et garde un ou deux cœurs du processeur libres.
 - Sur un PC un peu juste, les animations s'allègent toutes seules. Tu peux aussi le décider : Réglages › Apparence › Animations.
 - MusicSorter marche sur ton PC : seuls le titre et l'artiste sont envoyés à Deezer, Apple, MusicBrainz, YouTube et Audius (et Spotify,
-  Discogs ou Last.fm si tu ajoutes une clé) pour trouver les infos, et le nom du style ou du label pour un classement ou un label suivi. AcoustID reçoit une empreinte, AudD 12 secondes de son, et seulement avec ta clé. Le micro
+  Discogs ou Last.fm si tu ajoutes une clé) pour trouver les infos, et le nom du style, du label ou de l'artiste pour un classement, un label suivi ou une fiche. AcoustID reçoit une empreinte, AudD 12 secondes de son, et seulement avec ta clé. Le micro
   ne s'ouvre que dans « C'est quoi ce morceau ? », le temps que tu appuies.
 - Un souci ? Outils › Journal, ou le fichier `erreurs.log` dans le dossier des réglages.
 - Tes réglages sont dans `%APPDATA%\MusicSorter` (Réglages › Avancé › Dossier des réglages).

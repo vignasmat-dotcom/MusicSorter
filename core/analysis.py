@@ -97,10 +97,11 @@ LOW_SR = 11025              # le morceau à cette fréquence sert à la tonalit�
 LONG_TRACK = 20 * 60        # au-delà (mix de DJ…) : pas de décodage complet
 
 
-def decode(path: Path, probe=None) -> tuple[np.ndarray, int]:
+def decode(path: Path, probe=None, stop: float = 0.0) -> tuple[np.ndarray, int]:
     """Morceau ENTIER en mono ~22 kHz, décodé une seule fois pour toutes les analyses (tonalité,
     BPM, énergie, repères, forme d'onde). `probe` (quality.Probe) reçoit au passage le son
-    d'origine, à pleine résolution, pour juger la vraie qualité sans relire le fichier."""
+    d'origine, à pleine résolution, pour juger la vraie qualité sans relire le fichier.
+    `stop` : ne lire que jusque-là (en secondes)."""
     errors = []
     try:
         import soundfile as sf
@@ -119,7 +120,7 @@ def decode(path: Path, probe=None) -> tuple[np.ndarray, int]:
                 if probe is not None:
                     probe.feed(b)
                 parts.append(_half(b, q))
-                if len(b) < size:
+                if len(b) < size or stop and len(parts) * size >= stop * sr:
                     break
         if parts:
             return np.concatenate(parts), sr // q
@@ -127,7 +128,7 @@ def decode(path: Path, probe=None) -> tuple[np.ndarray, int]:
         errors.append(str(e))
     ff = _ffmpeg()
     if ff:
-        cmd = [ff, "-v", "error", "-nostdin", "-i", str(path), "-vn", "-f", "f32le", "-ac", "2",
+        cmd = [ff, "-v", "error", "-nostdin", "-i", str(path), "-vn", *(["-t", f"{stop:.1f}"] if stop else []), "-f", "f32le", "-ac", "2",
                "-ar", "44100", "pipe:1"]
         kwargs = {"creationflags": 0x08000000} if sys.platform.startswith("win") else {}
         try:

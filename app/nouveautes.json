@@ -1,4 +1,84 @@
 {
+ "8.1.0": {
+  "titre": "Tes artistes, tes années, et une radio sans fin.",
+  "points": [
+   [
+    "clock",
+    "Ta musique au fil du temps",
+    "Dans Musique, la vue « Années » : une frise de 1990 à aujourd’hui. Choisis une année, une décennie, ou voyage de la plus ancienne à la plus récente."
+   ],
+   [
+    "heart",
+    "La fiche d’un artiste",
+    "Clique sur son nom : ce que tu as de lui, ce qui te manque avec un extrait, ses sorties et ses concerts."
+   ],
+   [
+    "shuffle",
+    "La radio sans fin",
+    "Pars d’un morceau : ta musique s’enchaîne par ressemblance, calée sur les temps, et ne s’arrête plus."
+   ],
+   [
+    "edit",
+    "Tes notes",
+    "« Marche bien après Tsunami » : tu l’écris une fois, elle revient sur la platine et s’allume quand Tsunami est en face."
+   ],
+   [
+    "kick",
+    "Même kick",
+    "Pars d’un kick que tu aimes : ceux de ta musique qui tapent pareil, chacun sur son drop."
+   ]
+  ],
+  "en": {
+   "titre": "Your artists, your years, and an endless radio.",
+   "points": [
+    [
+     "Your music through time",
+     "In Music, the “Years” view: a timeline from 1990 to today. Pick a year, a decade, or travel from the oldest to the newest."
+    ],
+    [
+     "The artist page",
+     "Click a name: what you have, what you’re missing with a preview, releases and concerts."
+    ],
+    [
+     "The endless radio",
+     "Start from a track: your music keeps going, one similar track after another, on the beat, and never stops."
+    ],
+    [
+     "Your notes",
+     "“Works well after Tsunami”: you write it once, it comes back on the deck and lights up when Tsunami is on the other one."
+    ],
+    [
+     "Same kick",
+     "Start from a kick you love: the ones in your music that hit the same, each on its drop."
+    ]
+   ]
+  },
+  "nl": {
+   "titre": "Je artiesten, je jaren, en een eindeloze radio.",
+   "points": [
+    [
+     "Je muziek door de tijd",
+     "In Muziek, de weergave “Jaren”: een tijdlijn van 1990 tot vandaag. Kies een jaar, een decennium, of reis van oud naar nieuw."
+    ],
+    [
+     "De artiestenpagina",
+     "Klik op een naam: wat je hebt, wat je mist met een fragment, releases en concerten."
+    ],
+    [
+     "De eindeloze radio",
+     "Vertrek van een nummer: je muziek gaat verder met wat erop lijkt, op de tel, en stopt nooit."
+    ],
+    [
+     "Je notities",
+     "“Werkt goed na Tsunami”: je schrijft het één keer, het komt terug op de draaitafel en licht op als Tsunami op de andere staat."
+    ],
+    [
+     "Zelfde kick",
+     "Vertrek van een kick die je goed vindt: die in je muziek die net zo slaan, elk op zijn drop."
+    ]
+   ]
+  }
+ },
  "8.0.0": {
   "titre": "Un nouveau style, et une page d’accueil.",
   "points": [

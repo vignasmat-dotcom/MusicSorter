@@ -1,74 +1,87 @@
 {
  "app": "MusicSorter",
- "version": "8.0.0",
+ "version": "8.1.0",
  "date": "2027-01-02",
  "moteur": 1,
- "fichier": "MusicSorter-8.0.0.msmaj",
- "taille": 12989919,
- "sha256": "1e773eae962b7b6309cb7d01261c29cb6289556ca00d0dbaa4ef620d92495592",
+ "fichier": "MusicSorter-8.1.0.msmaj",
+ "taille": 13057899,
+ "sha256": "ee035e421ee3086ca89247d07699f7e4e8994f4a878ba3815e814beb4af75ac7",
  "nouveautes": {
-  "titre": "Un nouveau style, et une page d’accueil.",
+  "titre": "Tes artistes, tes années, et une radio sans fin.",
   "points": [
    [
-    "sun",
-    "Le style Couleur",
-    "Tout le logiciel prend la couleur de la pochette qui joue. Le bouton « Nuit », en haut, le passe en sombre pour la cabine."
+    "clock",
+    "Ta musique au fil du temps",
+    "Dans Musique, la vue « Années » : une frise de 1990 à aujourd’hui. Choisis une année, une décennie, ou voyage de la plus ancienne à la plus récente."
    ],
    [
-    "spark",
-    "Une page d’accueil",
-    "Le morceau en cours en grand, ce qui t’attend, tes derniers arrivés et ton dernier mix, à un clic."
+    "heart",
+    "La fiche d’un artiste",
+    "Clique sur son nom : ce que tu as de lui, ce qui te manque avec un extrait, ses sorties et ses concerts."
    ],
    [
-    "decks",
-    "Deux platines, deux couleurs",
-    "Chaque platine a la couleur de son morceau : tu sais d’un coup d’œil laquelle tu touches."
+    "shuffle",
+    "La radio sans fin",
+    "Pars d’un morceau : ta musique s’enchaîne par ressemblance, calée sur les temps, et ne s’arrête plus."
    ],
    [
-    "gear",
-    "À ton goût",
-    "Réglages › Apparence : garde une couleur pour de bon, ou reprends l’ambiance que tu avais avant."
+    "edit",
+    "Tes notes",
+    "« Marche bien après Tsunami » : tu l’écris une fois, elle revient sur la platine et s’allume quand Tsunami est en face."
+   ],
+   [
+    "kick",
+    "Même kick",
+    "Pars d’un kick que tu aimes : ceux de ta musique qui tapent pareil, chacun sur son drop."
    ]
   ],
   "en": {
-   "titre": "A new style, and a home page.",
+   "titre": "Your artists, your years, and an endless radio.",
    "points": [
     [
-     "The Colour style",
-     "The whole app takes the colour of the cover that’s playing. The “Night” button at the top turns it dark for the booth."
+     "Your music through time",
+     "In Music, the “Years” view: a timeline from 1990 to today. Pick a year, a decade, or travel from the oldest to the newest."
     ],
     [
-     "A home page",
-     "The current track writ large, what’s waiting, your latest arrivals and your last mix, one click away."
+     "The artist page",
+     "Click a name: what you have, what you’re missing with a preview, releases and concerts."
     ],
     [
-     "Two decks, two colours",
-     "Each deck wears its track’s colour: one glance tells you which one you’re touching."
+     "The endless radio",
+     "Start from a track: your music keeps going, one similar track after another, on the beat, and never stops."
     ],
     [
-     "Your way",
-     "Settings › Appearance: keep one colour for good, or go back to the mood you had before."
+     "Your notes",
+     "“Works well after Tsunami”: you write it once, it comes back on the deck and lights up when Tsunami is on the other one."
+    ],
+    [
+     "Same kick",
+     "Start from a kick you love: the ones in your music that hit the same, each on its drop."
     ]
    ]
   },
   "nl": {
-   "titre": "Een nieuwe stijl, en een startpagina.",
+   "titre": "Je artiesten, je jaren, en een eindeloze radio.",
    "points": [
     [
-     "De stijl Kleur",
-     "Het hele programma neemt de kleur aan van de hoes die speelt. De knop “Nacht” bovenaan maakt het donker voor in de booth."
+     "Je muziek door de tijd",
+     "In Muziek, de weergave “Jaren”: een tijdlijn van 1990 tot vandaag. Kies een jaar, een decennium, of reis van oud naar nieuw."
     ],
     [
-     "Een startpagina",
-     "Het huidige nummer in het groot, wat er wacht, je laatst toegevoegde nummers en je laatste mix, met één klik."
+     "De artiestenpagina",
+     "Klik op een naam: wat je hebt, wat je mist met een fragment, releases en concerten."
     ],
     [
-     "Twee draaitafels, twee kleuren",
-     "Elke draaitafel krijgt de kleur van zijn nummer: in één oogopslag weet je welke je aanraakt."
+     "De eindeloze radio",
+     "Vertrek van een nummer: je muziek gaat verder met wat erop lijkt, op de tel, en stopt nooit."
     ],
     [
-     "Zoals jij het wilt",
-     "Instellingen › Uiterlijk: houd één kleur voorgoed, of neem de sfeer van vroeger terug."
+     "Je notities",
+     "“Werkt goed na Tsunami”: je schrijft het één keer, het komt terug op de draaitafel en licht op als Tsunami op de andere staat."
+    ],
+    [
+     "Zelfde kick",
+     "Vertrek van een kick die je goed vindt: die in je muziek die net zo slaan, elk op zijn drop."
     ]
    ]
   }

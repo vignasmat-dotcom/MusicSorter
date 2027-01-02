@@ -75,7 +75,7 @@ async function haze(url, c) {
   return `url(${k.toDataURL("image/jpeg", 0.8)})`;
 }
 /* Un titre long se réduit pour tenir en trois lignes. */
-function fit() { const e = el.name; let k = 1; e.style.setProperty("--k", k); const px = () => parseFloat(getComputedStyle(e).fontSize); while (k > 0.4 && (e.offsetHeight > (e.querySelector("small") ? 3.75 : 3.2) * px() || e.scrollWidth > e.clientWidth + 2)) e.style.setProperty("--k", (k -= 0.06)); }
+function fit() { const e = el.name, wide = () => e.scrollWidth > e.clientWidth + 2; let k = 1; e.style.overflowWrap = "normal"; e.style.setProperty("--k", k); const px = () => parseFloat(getComputedStyle(e).fontSize); while (k > 0.4 && (wide() || e.offsetHeight > (e.querySelector("small") ? 3.75 : 3.2) * px())) e.style.setProperty("--k", (k -= 0.06)); if (wide()) e.style.overflowWrap = ""; }          // (un mot trop long rapetisse ; on ne le coupe qu'en dernier recours)
 
 /* ------------------------------------------------------------------ chaque image */
 let last = 0, energy = 0.3, drop = 0, build = 0, level = 0, waveW = 0;
